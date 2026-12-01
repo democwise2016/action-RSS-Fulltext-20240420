@@ -1,0 +1,1367 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0" xmlns:media="http://www.rssboard.org/media-rss" version="2.0">
+  <channel>
+    <title><![CDATA[黑暗執行緒[RSS+]]]></title>
+    <link>undefined</link>
+    <image>
+      <url>https://blog.darkthread.net/img/icon512x512.png</url>
+      <title>黑暗執行緒[RSS+]</title>
+      <link>undefined</link>
+    </image>
+    <language>en-us</language>
+    <atom:link href="https://blog.darkthread.net/feed/rss/" rel="self" type="application/rss+xml"/>
+    <copyright><![CDATA[黑暗執行緒[RSS+]]]></copyright>
+    <itunes:author><![CDATA[黑暗執行緒[RSS+]]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[
+      黑暗執行緒部落格 - 一位在技術領域打滾多年老士官長的生活點滴<br />
+<br />
+<a href="https://blog.darkthread.net/feed/rss/" target="_blank">https://blog.darkthread.net/feed/rss/</a>
+      ]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[
+      黑暗執行緒部落格 - 一位在技術領域打滾多年老士官長的生活點滴<br />
+<br />
+<a href="https://blog.darkthread.net/feed/rss/" target="_blank">https://blog.darkthread.net/feed/rss/</a>
+      ]]>
+    </description>
+    <itunes:owner>
+      <itunes:name><![CDATA[黑暗執行緒[RSS+]]]></itunes:name>
+    </itunes:owner>
+    <itunes:image href="https://blog.darkthread.net/img/icon512x512.png"/>
+<item>
+    <title><![CDATA[服務上網免固定 IP 免開 443 防火牆 - 好用的 Cloudflare Tunnel]]></title>
+    <link>https://blog.darkthread.net/blog/cloudfalre-tunnel/</link>
+    <itunes:title><![CDATA[服務上網免固定 IP 免開 443 防火牆 - 好用的 Cloudflare Tunnel]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
+mcp-fetch:
+build: .
+image: mcp-fetch
+container_name: mcp-fetch
+restart: unless-stopped
+# 不對主機開 port，只能經由同網路的 cloudflared 連入（ClientIpHeader 才不會被偽造）
+# 本機測試時可暫時打開：
+# ports:
+#   - "127.0.0.1:8080:8080"
+environment:
+# 金鑰寫在同目錄的 .env（MCP_API_KEY=...），不要寫進 appsettings.json
+Security__ApiKey: ${MCP_API_KEY:?請在 .env 設定 MCP_API_KEY}
+# 走 Cloudflare Tunnel 時，真實來源 IP 在這個 header
+Security__ClientIpHeader: CF-Connecting-IP
+volumes:
+- ./appsettings.json:/app/appsettings.json:ro
+cloudflared:
+image: cloudflare/cloudflared:latest
+container_name: mcp-fetch-tunnel
+restart: unless-stopped
+command: tunnel --no-autoupdate run
+environment:
+# Tunnel token 寫在 .env（CF_TUNNEL_TOKEN=...）
+TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
+depends_on:
+- mcp-fetch
+</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudfalre-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
+mcp-fetch:
+build: .
+image: mcp-fetch
+container_name: mcp-fetch
+restart: unless-stopped
+# 不對主機開 port，只能經由同網路的 cloudflared 連入（ClientIpHeader 才不會被偽造）
+# 本機測試時可暫時打開：
+# ports:
+#   - "127.0.0.1:8080:8080"
+environment:
+# 金鑰寫在同目錄的 .env（MCP_API_KEY=...），不要寫進 appsettings.json
+Security__ApiKey: ${MCP_API_KEY:?請在 .env 設定 MCP_API_KEY}
+# 走 Cloudflare Tunnel 時，真實來源 IP 在這個 header
+Security__ClientIpHeader: CF-Connecting-IP
+volumes:
+- ./appsettings.json:/app/appsettings.json:ro
+cloudflared:
+image: cloudflare/cloudflared:latest
+container_name: mcp-fetch-tunnel
+restart: unless-stopped
+command: tunnel --no-autoupdate run
+environment:
+# Tunnel token 寫在 .env（CF_TUNNEL_TOKEN=...）
+TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
+depends_on:
+- mcp-fetch
+</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudfalre-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
+mcp-fetch:
+build: .
+image: mcp-fetch
+container_name: mcp-fetch
+restart: unless-stopped
+# 不對主機開 port，只能經由同網路的 cloudflared 連入（ClientIpHeader 才不會被偽造）
+# 本機測試時可暫時打開：
+# ports:
+#   - "127.0.0.1:8080:8080"
+environment:
+# 金鑰寫在同目錄的 .env（MCP_API_KEY=...），不要寫進 appsettings.json
+Security__ApiKey: ${MCP_API_KEY:?請在 .env 設定 MCP_API_KEY}
+# 走 Cloudflare Tunnel 時，真實來源 IP 在這個 header
+Security__ClientIpHeader: CF-Connecting-IP
+volumes:
+- ./appsettings.json:/app/appsettings.json:ro
+cloudflared:
+image: cloudflare/cloudflared:latest
+container_name: mcp-fetch-tunnel
+restart: unless-stopped
+command: tunnel --no-autoupdate run
+environment:
+# Tunnel token 寫在 .env（CF_TUNNEL_TOKEN=...）
+TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
+depends_on:
+- mcp-fetch
+</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudfalre-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp" medium="image"/>
+    <pubDate>Mon, 30 Nov 2026 14:22:59 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[fnm/npm/npx/pnpm 傻傻分不清楚]]></title>
+    <link>https://blog.darkthread.net/blog/about-npx-pnpm/</link>
+    <itunes:title><![CDATA[fnm/npm/npx/pnpm 傻傻分不清楚]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>AI 要我執行某個 npx 指令，我有用 fnm，怕多裝一堆 node_modules 檔案佔空間，問 AI 想確認卻愈問愈困惑，突顯出我馬步沒蹲根基不穩，決定<a href="https://www.facebook.com/share/p/1FgyexD4wq/">請 AI 幫我導正觀念</a>，於是有了這篇，也分享給還沒放棄學習的同學。</p> <p>來說說 fnm、npm、npx、pnpm 到底有什麼不同，想避免裝 node_modules 滿地開花該怎麼做？</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639315229573685469.webp"></p> <p>對照 .NET 生態，解釋一下 Node.js 套件機制的元件與角色：</p> <table><thead><tr><th>Node 生態</th><th>是什麼</th><th>.NET 裡最接近的東西</th></tr></thead><tbody><tr><td>Node.js（<code>node.exe</code>）</td><td>執行環境</td><td>.NET Runtime。<code>node app.js</code> ≈ <code>dotnet app.dll</code></td></tr><tr><td>fnm</td><td>安裝、切換多個 Node 版本</td><td>無直接對應，可透過「多版 SDK + <code>global.json</code>」模擬</td></tr><tr><td><code>.node-version</code> / <code>.nvmrc</code></td><td>專案指定 Node 版本</td><td><code>global.json</code></td></tr><tr><td>npmjs.com</td><td>套件來源</td><td>nuget.org</td></tr><tr><td>npm</td><td>套件管理 CLI，跟 Node 一起裝</td><td><code>dotnet add package</code>、<code>dotnet restore</code></td></tr><tr><td>pnpm</td><td>另一個套件管理 CLI</td><td>想像成另一個 NuGet client，同來源、同專案檔</td></tr><tr><td><code>package.json</code></td><td>依賴宣告 + 指令腳本</td><td><code>.csproj</code> 的 <code>PackageReference</code>。其中 <code>scripts</code> 類似自訂 MSBuild target</td></tr><tr><td><code>package-lock.json</code> / <code>pnpm-lock.yaml</code></td><td>鎖定確切版本</td><td><code>packages.lock.json</code></td></tr><tr><td><code>node_modules</code></td><td>專案的依賴實體</td><td>無直接對應 (後面會說明)</td></tr><tr><td><code>npm i -g</code> / <code>pnpm add -g</code></td><td>全域工具</td><td><code>dotnet tool install -g</code></td></tr><tr><td>devDependencies + <code>npx xxx</code></td><td>專案本地工具</td><td><code>dotnet-tools.json</code> 本地工具</td></tr><tr><td><code>npx</code> / <code>pnpm dlx</code> 執行沒裝過的套件</td><td>不安裝直接跑</td><td><code>dnx</code>（.NET 10 新增）</td></tr></tbody></table> <p>補充重要觀念：</p> <ol><li>每個 Node 版本有自己一份 npm 及 npx，fnm 切換版本時會跟著切換。</li> <li>npx 等於 npm exec，會先找目前專案的 node_modules/.bin，若有就用專案鎖定的版本。找不到時才下載到 _npx 快取。所以在專案裡打 npx vite，行為跟 dotnet tool run 執行本地工具一樣。</li> <li>npm 的存放方式跟 .NET NuGet 有很大不同。NuGet 套件是解壓到全域 ~/.nuget/packages (註：.NET Framework 時代是放在解決方案的 packages，新版 .NET 已集中)，每個版本只有一份，全部專案共同參考；npm：也有全域快取 <code>~/.npm/_cacache</code> 但裡面是壓縮檔(像 NuGet 的 http-cache)。安裝時會把依賴完整解壓、複製到每個專案的 node_modules，10 個專案就有 10 份，是惡名昭彰的吃空間怪獸。</li> <li>pnpm 改成全域 store，每個檔案實體只存一份，專案的 <code>node_modules</code> 改用硬連結或 symlink 指過去。<code>node_modules</code> 目錄還在但不佔重複空間。</li> <li>各 Node 版本的全域工具是分開的，如果是用 <code>npm i -g pnpm</code> 裝 pnpm，若 fnm use 切不同版本要再裝一次。故建議用獨立安裝 pnpm，在 Windows 指令如下： <pre><code># 二擇一
+winget install -e --id pnpm.pnpm
+# 或官方安裝腳本
+Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression
+</code></pre> 獨立安裝 pnpm 為單一執行檔，裡面內嵌自用的 Node，故其不依賴 fnm 切到哪個版本。若之前在某些 Node 版本用 npm i -g pnpm 裝過，記得 npm uninstall -g pnpm。fnm 的路徑在 PATH 最前面，舊的那份會蓋過獨立安裝的版本。裝完用 Get-Command pnpm 確認路徑不在 fnm 目錄底下。</li> <li>若要省空間，記得要全程用 pnpm，誤用 npm 後，安裝目錄一樣是 node_modules，但內容是實體複製檔，且結構也不同。<br> pnpm 在 node_modules 頂層只放直接宣告的套件(symlink)，實體在 node_modules/.pnpm，npm 可能覆寫或報錯。二者的版本鎖定檔也不同，npm 是 package-lock.json、pnpm 是 pnpm-lock.yaml，總之，很容易亂成一鍋粥。<br> 想防止誤用，可在 package.json 加一行，用 npm 或 yarn 安裝時會直接失敗並提示改用 pnpm： <pre><code>{
+"scripts": {
+"preinstall": "npx only-allow pnpm"
+}
+}
+</code></pre> </li> <li>pnpm 想用硬連結省空間的前題是 Store 與 node_modules 必須位於相同磁碟分割。pnpm 想得很周到，當發現專案所在的磁碟和預設 store 不同時，會在該磁碟根目錄自動建一個 store（例如 D:.pnpm-store）。實際上是每個磁碟分割區(磁碟機)一個 store，同一顆硬碟機的專案共用。(在專案目錄執行 pnpm store path 可查位置)<br> <img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639315229575884240.webp"><br> <img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639315229577623785.webp"><br> 註：uv 也有類似問題，參考：<a href="/blog/uv-cache-in-windows/">在 Windows 確保 uv 閃電安裝 Python 套件的小技巧</a></li></ol> <p data-slug="about-npx-pnpm" data-fbimg="https://i.postimg.cc/TwsX2KZt/image.png#1200#857"> </p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>AI 要我執行某個 npx 指令，我有用 fnm，怕多裝一堆 node_modules 檔案佔空間，問 AI 想確認卻愈問愈困惑，突顯出我馬步沒蹲根基不穩，決定<a href="https://www.facebook.com/share/p/1FgyexD4wq/">請 AI 幫我導正觀念</a>，於是有了這篇，也分享給還沒放棄學習的同學。</p> <p>來說說 fnm、npm、npx、pnpm 到底有什麼不同，想避免裝 node_modules 滿地開花該怎麼做？</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639315229573685469.webp"></p> <p>對照 .NET 生態，解釋一下 Node.js 套件機制的元件與角色：</p> <table><thead><tr><th>Node 生態</th><th>是什麼</th><th>.NET 裡最接近的東西</th></tr></thead><tbody><tr><td>Node.js（<code>node.exe</code>）</td><td>執行環境</td><td>.NET Runtime。<code>node app.js</code> ≈ <code>dotnet app.dll</code></td></tr><tr><td>fnm</td><td>安裝、切換多個 Node 版本</td><td>無直接對應，可透過「多版 SDK + <code>global.json</code>」模擬</td></tr><tr><td><code>.node-version</code> / <code>.nvmrc</code></td><td>專案指定 Node 版本</td><td><code>global.json</code></td></tr><tr><td>npmjs.com</td><td>套件來源</td><td>nuget.org</td></tr><tr><td>npm</td><td>套件管理 CLI，跟 Node 一起裝</td><td><code>dotnet add package</code>、<code>dotnet restore</code></td></tr><tr><td>pnpm</td><td>另一個套件管理 CLI</td><td>想像成另一個 NuGet client，同來源、同專案檔</td></tr><tr><td><code>package.json</code></td><td>依賴宣告 + 指令腳本</td><td><code>.csproj</code> 的 <code>PackageReference</code>。其中 <code>scripts</code> 類似自訂 MSBuild target</td></tr><tr><td><code>package-lock.json</code> / <code>pnpm-lock.yaml</code></td><td>鎖定確切版本</td><td><code>packages.lock.json</code></td></tr><tr><td><code>node_modules</code></td><td>專案的依賴實體</td><td>無直接對應 (後面會說明)</td></tr><tr><td><code>npm i -g</code> / <code>pnpm add -g</code></td><td>全域工具</td><td><code>dotnet tool install -g</code></td></tr><tr><td>devDependencies + <code>npx xxx</code></td><td>專案本地工具</td><td><code>dotnet-tools.json</code> 本地工具</td></tr><tr><td><code>npx</code> / <code>pnpm dlx</code> 執行沒裝過的套件</td><td>不安裝直接跑</td><td><code>dnx</code>（.NET 10 新增）</td></tr></tbody></table> <p>補充重要觀念：</p> <ol><li>每個 Node 版本有自己一份 npm 及 npx，fnm 切換版本時會跟著切換。</li> <li>npx 等於 npm exec，會先找目前專案的 node_modules/.bin，若有就用專案鎖定的版本。找不到時才下載到 _npx 快取。所以在專案裡打 npx vite，行為跟 dotnet tool run 執行本地工具一樣。</li> <li>npm 的存放方式跟 .NET NuGet 有很大不同。NuGet 套件是解壓到全域 ~/.nuget/packages (註：.NET Framework 時代是放在解決方案的 packages，新版 .NET 已集中)，每個版本只有一份，全部專案共同參考；npm：也有全域快取 <code>~/.npm/_cacache</code> 但裡面是壓縮檔(像 NuGet 的 http-cache)。安裝時會把依賴完整解壓、複製到每個專案的 node_modules，10 個專案就有 10 份，是惡名昭彰的吃空間怪獸。</li> <li>pnpm 改成全域 store，每個檔案實體只存一份，專案的 <code>node_modules</code> 改用硬連結或 symlink 指過去。<code>node_modules</code> 目錄還在但不佔重複空間。</li> <li>各 Node 版本的全域工具是分開的，如果是用 <code>npm i -g pnpm</code> 裝 pnpm，若 fnm use 切不同版本要再裝一次。故建議用獨立安裝 pnpm，在 Windows 指令如下： <pre><code># 二擇一
+winget install -e --id pnpm.pnpm
+# 或官方安裝腳本
+Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression
+</code></pre> 獨立安裝 pnpm 為單一執行檔，裡面內嵌自用的 Node，故其不依賴 fnm 切到哪個版本。若之前在某些 Node 版本用 npm i -g pnpm 裝過，記得 npm uninstall -g pnpm。fnm 的路徑在 PATH 最前面，舊的那份會蓋過獨立安裝的版本。裝完用 Get-Command pnpm 確認路徑不在 fnm 目錄底下。</li> <li>若要省空間，記得要全程用 pnpm，誤用 npm 後，安裝目錄一樣是 node_modules，但內容是實體複製檔，且結構也不同。<br> pnpm 在 node_modules 頂層只放直接宣告的套件(symlink)，實體在 node_modules/.pnpm，npm 可能覆寫或報錯。二者的版本鎖定檔也不同，npm 是 package-lock.json、pnpm 是 pnpm-lock.yaml，總之，很容易亂成一鍋粥。<br> 想防止誤用，可在 package.json 加一行，用 npm 或 yarn 安裝時會直接失敗並提示改用 pnpm： <pre><code>{
+"scripts": {
+"preinstall": "npx only-allow pnpm"
+}
+}
+</code></pre> </li> <li>pnpm 想用硬連結省空間的前題是 Store 與 node_modules 必須位於相同磁碟分割。pnpm 想得很周到，當發現專案所在的磁碟和預設 store 不同時，會在該磁碟根目錄自動建一個 store（例如 D:.pnpm-store）。實際上是每個磁碟分割區(磁碟機)一個 store，同一顆硬碟機的專案共用。(在專案目錄執行 pnpm store path 可查位置)<br> <img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639315229575884240.webp"><br> <img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639315229577623785.webp"><br> 註：uv 也有類似問題，參考：<a href="/blog/uv-cache-in-windows/">在 Windows 確保 uv 閃電安裝 Python 套件的小技巧</a></li></ol> <p data-slug="about-npx-pnpm" data-fbimg="https://i.postimg.cc/TwsX2KZt/image.png#1200#857"> </p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>AI 要我執行某個 npx 指令，我有用 fnm，怕多裝一堆 node_modules 檔案佔空間，問 AI 想確認卻愈問愈困惑，突顯出我馬步沒蹲根基不穩，決定<a href="https://www.facebook.com/share/p/1FgyexD4wq/">請 AI 幫我導正觀念</a>，於是有了這篇，也分享給還沒放棄學習的同學。</p> <p>來說說 fnm、npm、npx、pnpm 到底有什麼不同，想避免裝 node_modules 滿地開花該怎麼做？</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639315229573685469.webp"></p> <p>對照 .NET 生態，解釋一下 Node.js 套件機制的元件與角色：</p> <table><thead><tr><th>Node 生態</th><th>是什麼</th><th>.NET 裡最接近的東西</th></tr></thead><tbody><tr><td>Node.js（<code>node.exe</code>）</td><td>執行環境</td><td>.NET Runtime。<code>node app.js</code> ≈ <code>dotnet app.dll</code></td></tr><tr><td>fnm</td><td>安裝、切換多個 Node 版本</td><td>無直接對應，可透過「多版 SDK + <code>global.json</code>」模擬</td></tr><tr><td><code>.node-version</code> / <code>.nvmrc</code></td><td>專案指定 Node 版本</td><td><code>global.json</code></td></tr><tr><td>npmjs.com</td><td>套件來源</td><td>nuget.org</td></tr><tr><td>npm</td><td>套件管理 CLI，跟 Node 一起裝</td><td><code>dotnet add package</code>、<code>dotnet restore</code></td></tr><tr><td>pnpm</td><td>另一個套件管理 CLI</td><td>想像成另一個 NuGet client，同來源、同專案檔</td></tr><tr><td><code>package.json</code></td><td>依賴宣告 + 指令腳本</td><td><code>.csproj</code> 的 <code>PackageReference</code>。其中 <code>scripts</code> 類似自訂 MSBuild target</td></tr><tr><td><code>package-lock.json</code> / <code>pnpm-lock.yaml</code></td><td>鎖定確切版本</td><td><code>packages.lock.json</code></td></tr><tr><td><code>node_modules</code></td><td>專案的依賴實體</td><td>無直接對應 (後面會說明)</td></tr><tr><td><code>npm i -g</code> / <code>pnpm add -g</code></td><td>全域工具</td><td><code>dotnet tool install -g</code></td></tr><tr><td>devDependencies + <code>npx xxx</code></td><td>專案本地工具</td><td><code>dotnet-tools.json</code> 本地工具</td></tr><tr><td><code>npx</code> / <code>pnpm dlx</code> 執行沒裝過的套件</td><td>不安裝直接跑</td><td><code>dnx</code>（.NET 10 新增）</td></tr></tbody></table> <p>補充重要觀念：</p> <ol><li>每個 Node 版本有自己一份 npm 及 npx，fnm 切換版本時會跟著切換。</li> <li>npx 等於 npm exec，會先找目前專案的 node_modules/.bin，若有就用專案鎖定的版本。找不到時才下載到 _npx 快取。所以在專案裡打 npx vite，行為跟 dotnet tool run 執行本地工具一樣。</li> <li>npm 的存放方式跟 .NET NuGet 有很大不同。NuGet 套件是解壓到全域 ~/.nuget/packages (註：.NET Framework 時代是放在解決方案的 packages，新版 .NET 已集中)，每個版本只有一份，全部專案共同參考；npm：也有全域快取 <code>~/.npm/_cacache</code> 但裡面是壓縮檔(像 NuGet 的 http-cache)。安裝時會把依賴完整解壓、複製到每個專案的 node_modules，10 個專案就有 10 份，是惡名昭彰的吃空間怪獸。</li> <li>pnpm 改成全域 store，每個檔案實體只存一份，專案的 <code>node_modules</code> 改用硬連結或 symlink 指過去。<code>node_modules</code> 目錄還在但不佔重複空間。</li> <li>各 Node 版本的全域工具是分開的，如果是用 <code>npm i -g pnpm</code> 裝 pnpm，若 fnm use 切不同版本要再裝一次。故建議用獨立安裝 pnpm，在 Windows 指令如下： <pre><code># 二擇一
+winget install -e --id pnpm.pnpm
+# 或官方安裝腳本
+Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression
+</code></pre> 獨立安裝 pnpm 為單一執行檔，裡面內嵌自用的 Node，故其不依賴 fnm 切到哪個版本。若之前在某些 Node 版本用 npm i -g pnpm 裝過，記得 npm uninstall -g pnpm。fnm 的路徑在 PATH 最前面，舊的那份會蓋過獨立安裝的版本。裝完用 Get-Command pnpm 確認路徑不在 fnm 目錄底下。</li> <li>若要省空間，記得要全程用 pnpm，誤用 npm 後，安裝目錄一樣是 node_modules，但內容是實體複製檔，且結構也不同。<br> pnpm 在 node_modules 頂層只放直接宣告的套件(symlink)，實體在 node_modules/.pnpm，npm 可能覆寫或報錯。二者的版本鎖定檔也不同，npm 是 package-lock.json、pnpm 是 pnpm-lock.yaml，總之，很容易亂成一鍋粥。<br> 想防止誤用，可在 package.json 加一行，用 npm 或 yarn 安裝時會直接失敗並提示改用 pnpm： <pre><code>{
+"scripts": {
+"preinstall": "npx only-allow pnpm"
+}
+}
+</code></pre> </li> <li>pnpm 想用硬連結省空間的前題是 Store 與 node_modules 必須位於相同磁碟分割。pnpm 想得很周到，當發現專案所在的磁碟和預設 store 不同時，會在該磁碟根目錄自動建一個 store（例如 D:.pnpm-store）。實際上是每個磁碟分割區(磁碟機)一個 store，同一顆硬碟機的專案共用。(在專案目錄執行 pnpm store path 可查位置)<br> <img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639315229575884240.webp"><br> <img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639315229577623785.webp"><br> 註：uv 也有類似問題，參考：<a href="/blog/uv-cache-in-windows/">在 Windows 確保 uv 閃電安裝 Python 套件的小技巧</a></li></ol> <p data-slug="about-npx-pnpm" data-fbimg="https://i.postimg.cc/TwsX2KZt/image.png#1200#857"> </p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639315229573685469.webp"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639315229573685469.webp" medium="image"/>
+    <pubDate>Sun, 29 Nov 2026 04:12:17 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[Web 臨時對外 HTTPS 端點的方便選擇 - Cloudflare Quick Tunnels]]></title>
+    <link>https://blog.darkthread.net/blog/cloudflare-quick-tunnel/</link>
+    <itunes:title><![CDATA[Web 臨時對外 HTTPS 端點的方便選擇 - Cloudflare Quick Tunnels]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>為第三方服務如 LINE 開發 API 應用，開發測試階段常需要讓 LINE 服務能從 Internet 主動呼叫你寫的 WebAPI，且要求必須是 HTTPS。開發機或測試機幾乎都在內網，不可能直接接收 Internet 來的請求，而要在防火牆打洞或部署到對外主機，步驟繁瑣又耗時；傳統的因應之道是用 ngrok 或 VS Code 內建的 <a href="https://learn.microsoft.com/zh-tw/azure/developer/dev-tunnels/overview?WT.mc_id=DOP-MVP-37580">dev tunnels</a> 連接埠轉送 (Port Forwarding) 服務，暫時把本機連接埠分享成對外 HTTPS 端點，測完馬上關閉，最為省事方便。</p> <p>跟 AI 協作時學到新東西，原來網際網路世界的好心員外，Cloudflare，也有提供類似的免費服務 - <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/">Cloudflare Quick Tunnel</a>。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639314754154336481.webp"></p> <p>Cloudflare Quick Tunnel 與相似服務如微軟 dev tunnels (VS Code、Visual Studio 內建)、ngrok、Tailscale Funnel 相比，其最大優勢應在於完全不需要註冊帳號，以及可以享用全球最大 CDN 的專業基礎建設。</p> <table><thead><tr><th>項目</th><th>Cloudflare Quick Tunnel</th><th>Microsoft dev tunnels</th><th>ngrok (Free)</th><th>Tailscale Funnel</th></tr></thead><tbody><tr><td>帳號</td><td>不需要</td><td>Microsoft 帳號、Entra ID 或 GitHub 帳號</td><td>ngrok 帳號 + authtoken</td><td>Tailscale 帳號 (tailnet)</td></tr><tr><td>使用方式</td><td><code>cloudflared tunnel --url</code></td><td>Visual Studio 內建、<code>devtunnel</code> CLI</td><td><code>ngrok http</code></td><td><code>tailscale funnel</code></td></tr><tr><td>網址</td><td>隨機，每次不同</td><td>臨時 tunnel 每次不同；先 <code>create</code> 可固定</td><td>固定 dev domain (<code>*.ngrok-free.app</code>)</td><td>固定 (<code>&lt;裝置&gt;.&lt;tailnet&gt;.ts.net</code>)</td></tr><tr><td>預設存取</td><td>公開</td><td>私人，需登入同帳號</td><td>公開</td><td>公開</td></tr><tr><td>公開給 API 呼叫</td><td>直接可用</td><td>加 <code>--allow-anonymous</code> 或用 token</td><td>直接可用</td><td>直接可用</td></tr><tr><td>瀏覽器警告頁</td><td>無</td><td>有，可用標頭略過</td><td>有，可用標頭略過</td><td>無</td></tr><tr><td>流量檢視 / 重播</td><td>無</td><td>有 inspect 網址 (瀏覽器 DevTools)</td><td>Web Inspection、Replay</td><td>無</td></tr><tr><td>主要限制</td><td>200 並行請求、不支援 SSE、無 SLA</td><td>Public preview、無 SLA，有頻寬與連線數限制</td><td>每月 1 GB、2 萬次 HTTP 請求、每分鐘 4,000 次</td><td>Beta，僅 443、8443、10000 埠，頻寬限制未公開</td></tr><tr><td>適合</td><td>臨時、一次性測試</td><td>.NET / Visual Studio 開發者</td><td>webhook 除錯、需固定網址</td><td>已在用 Tailscale 的環境</td></tr></tbody></table> <p>要在 Windows 使用的方法很簡單，<code>winget install --id Cloudflare.cloudflared</code> 安裝 <code>cloudflared</code> CLI 工具，先把網站跑起來 (這裡用 VS Code Live Server <code>http://localhost:5500</code> 為例)，接著使用指令 <code>cloudflared tunnel --url http://localhost:5500</code> 將本機的 5500 Port 導向隨機網域名稱的 HTTPS 端點 <code>https://&lt;隨機名稱&gt;.trycloudflare.com</code>，就這麼簡單!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639314754157647994.jpg" alt="thumbnail"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639314754160979182.webp"></p> <p data-slug="cloudflare-quick-tunnel" data-title-en="Cloudflare Quick Tunnel: Expose Localhost over HTTPS with No Account Required" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2017/11/27/22/51/skate-2982419_960_720.jpg#960#720">Need a public HTTPS endpoint to test LINE webhooks from your dev machine? Cloudflare Quick Tunnel exposes a local port with one command and no account. This post compares it with dev tunnels, ngrok, and Tailscale Funnel, and shows how to set it up on Windows.</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>為第三方服務如 LINE 開發 API 應用，開發測試階段常需要讓 LINE 服務能從 Internet 主動呼叫你寫的 WebAPI，且要求必須是 HTTPS。開發機或測試機幾乎都在內網，不可能直接接收 Internet 來的請求，而要在防火牆打洞或部署到對外主機，步驟繁瑣又耗時；傳統的因應之道是用 ngrok 或 VS Code 內建的 <a href="https://learn.microsoft.com/zh-tw/azure/developer/dev-tunnels/overview?WT.mc_id=DOP-MVP-37580">dev tunnels</a> 連接埠轉送 (Port Forwarding) 服務，暫時把本機連接埠分享成對外 HTTPS 端點，測完馬上關閉，最為省事方便。</p> <p>跟 AI 協作時學到新東西，原來網際網路世界的好心員外，Cloudflare，也有提供類似的免費服務 - <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/">Cloudflare Quick Tunnel</a>。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639314754154336481.webp"></p> <p>Cloudflare Quick Tunnel 與相似服務如微軟 dev tunnels (VS Code、Visual Studio 內建)、ngrok、Tailscale Funnel 相比，其最大優勢應在於完全不需要註冊帳號，以及可以享用全球最大 CDN 的專業基礎建設。</p> <table><thead><tr><th>項目</th><th>Cloudflare Quick Tunnel</th><th>Microsoft dev tunnels</th><th>ngrok (Free)</th><th>Tailscale Funnel</th></tr></thead><tbody><tr><td>帳號</td><td>不需要</td><td>Microsoft 帳號、Entra ID 或 GitHub 帳號</td><td>ngrok 帳號 + authtoken</td><td>Tailscale 帳號 (tailnet)</td></tr><tr><td>使用方式</td><td><code>cloudflared tunnel --url</code></td><td>Visual Studio 內建、<code>devtunnel</code> CLI</td><td><code>ngrok http</code></td><td><code>tailscale funnel</code></td></tr><tr><td>網址</td><td>隨機，每次不同</td><td>臨時 tunnel 每次不同；先 <code>create</code> 可固定</td><td>固定 dev domain (<code>*.ngrok-free.app</code>)</td><td>固定 (<code>&lt;裝置&gt;.&lt;tailnet&gt;.ts.net</code>)</td></tr><tr><td>預設存取</td><td>公開</td><td>私人，需登入同帳號</td><td>公開</td><td>公開</td></tr><tr><td>公開給 API 呼叫</td><td>直接可用</td><td>加 <code>--allow-anonymous</code> 或用 token</td><td>直接可用</td><td>直接可用</td></tr><tr><td>瀏覽器警告頁</td><td>無</td><td>有，可用標頭略過</td><td>有，可用標頭略過</td><td>無</td></tr><tr><td>流量檢視 / 重播</td><td>無</td><td>有 inspect 網址 (瀏覽器 DevTools)</td><td>Web Inspection、Replay</td><td>無</td></tr><tr><td>主要限制</td><td>200 並行請求、不支援 SSE、無 SLA</td><td>Public preview、無 SLA，有頻寬與連線數限制</td><td>每月 1 GB、2 萬次 HTTP 請求、每分鐘 4,000 次</td><td>Beta，僅 443、8443、10000 埠，頻寬限制未公開</td></tr><tr><td>適合</td><td>臨時、一次性測試</td><td>.NET / Visual Studio 開發者</td><td>webhook 除錯、需固定網址</td><td>已在用 Tailscale 的環境</td></tr></tbody></table> <p>要在 Windows 使用的方法很簡單，<code>winget install --id Cloudflare.cloudflared</code> 安裝 <code>cloudflared</code> CLI 工具，先把網站跑起來 (這裡用 VS Code Live Server <code>http://localhost:5500</code> 為例)，接著使用指令 <code>cloudflared tunnel --url http://localhost:5500</code> 將本機的 5500 Port 導向隨機網域名稱的 HTTPS 端點 <code>https://&lt;隨機名稱&gt;.trycloudflare.com</code>，就這麼簡單!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639314754157647994.jpg" alt="thumbnail"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639314754160979182.webp"></p> <p data-slug="cloudflare-quick-tunnel" data-title-en="Cloudflare Quick Tunnel: Expose Localhost over HTTPS with No Account Required" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2017/11/27/22/51/skate-2982419_960_720.jpg#960#720">Need a public HTTPS endpoint to test LINE webhooks from your dev machine? Cloudflare Quick Tunnel exposes a local port with one command and no account. This post compares it with dev tunnels, ngrok, and Tailscale Funnel, and shows how to set it up on Windows.</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>為第三方服務如 LINE 開發 API 應用，開發測試階段常需要讓 LINE 服務能從 Internet 主動呼叫你寫的 WebAPI，且要求必須是 HTTPS。開發機或測試機幾乎都在內網，不可能直接接收 Internet 來的請求，而要在防火牆打洞或部署到對外主機，步驟繁瑣又耗時；傳統的因應之道是用 ngrok 或 VS Code 內建的 <a href="https://learn.microsoft.com/zh-tw/azure/developer/dev-tunnels/overview?WT.mc_id=DOP-MVP-37580">dev tunnels</a> 連接埠轉送 (Port Forwarding) 服務，暫時把本機連接埠分享成對外 HTTPS 端點，測完馬上關閉，最為省事方便。</p> <p>跟 AI 協作時學到新東西，原來網際網路世界的好心員外，Cloudflare，也有提供類似的免費服務 - <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/">Cloudflare Quick Tunnel</a>。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639314754154336481.webp"></p> <p>Cloudflare Quick Tunnel 與相似服務如微軟 dev tunnels (VS Code、Visual Studio 內建)、ngrok、Tailscale Funnel 相比，其最大優勢應在於完全不需要註冊帳號，以及可以享用全球最大 CDN 的專業基礎建設。</p> <table><thead><tr><th>項目</th><th>Cloudflare Quick Tunnel</th><th>Microsoft dev tunnels</th><th>ngrok (Free)</th><th>Tailscale Funnel</th></tr></thead><tbody><tr><td>帳號</td><td>不需要</td><td>Microsoft 帳號、Entra ID 或 GitHub 帳號</td><td>ngrok 帳號 + authtoken</td><td>Tailscale 帳號 (tailnet)</td></tr><tr><td>使用方式</td><td><code>cloudflared tunnel --url</code></td><td>Visual Studio 內建、<code>devtunnel</code> CLI</td><td><code>ngrok http</code></td><td><code>tailscale funnel</code></td></tr><tr><td>網址</td><td>隨機，每次不同</td><td>臨時 tunnel 每次不同；先 <code>create</code> 可固定</td><td>固定 dev domain (<code>*.ngrok-free.app</code>)</td><td>固定 (<code>&lt;裝置&gt;.&lt;tailnet&gt;.ts.net</code>)</td></tr><tr><td>預設存取</td><td>公開</td><td>私人，需登入同帳號</td><td>公開</td><td>公開</td></tr><tr><td>公開給 API 呼叫</td><td>直接可用</td><td>加 <code>--allow-anonymous</code> 或用 token</td><td>直接可用</td><td>直接可用</td></tr><tr><td>瀏覽器警告頁</td><td>無</td><td>有，可用標頭略過</td><td>有，可用標頭略過</td><td>無</td></tr><tr><td>流量檢視 / 重播</td><td>無</td><td>有 inspect 網址 (瀏覽器 DevTools)</td><td>Web Inspection、Replay</td><td>無</td></tr><tr><td>主要限制</td><td>200 並行請求、不支援 SSE、無 SLA</td><td>Public preview、無 SLA，有頻寬與連線數限制</td><td>每月 1 GB、2 萬次 HTTP 請求、每分鐘 4,000 次</td><td>Beta，僅 443、8443、10000 埠，頻寬限制未公開</td></tr><tr><td>適合</td><td>臨時、一次性測試</td><td>.NET / Visual Studio 開發者</td><td>webhook 除錯、需固定網址</td><td>已在用 Tailscale 的環境</td></tr></tbody></table> <p>要在 Windows 使用的方法很簡單，<code>winget install --id Cloudflare.cloudflared</code> 安裝 <code>cloudflared</code> CLI 工具，先把網站跑起來 (這裡用 VS Code Live Server <code>http://localhost:5500</code> 為例)，接著使用指令 <code>cloudflared tunnel --url http://localhost:5500</code> 將本機的 5500 Port 導向隨機網域名稱的 HTTPS 端點 <code>https://&lt;隨機名稱&gt;.trycloudflare.com</code>，就這麼簡單!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639314754157647994.jpg" alt="thumbnail"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639314754160979182.webp"></p> <p data-slug="cloudflare-quick-tunnel" data-title-en="Cloudflare Quick Tunnel: Expose Localhost over HTTPS with No Account Required" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2017/11/27/22/51/skate-2982419_960_720.jpg#960#720">Need a public HTTPS endpoint to test LINE webhooks from your dev machine? Cloudflare Quick Tunnel exposes a local port with one command and no account. This post compares it with dev tunnels, ngrok, and Tailscale Funnel, and shows how to set it up on Windows.</p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639314754154336481.webp"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639314754154336481.webp" medium="image"/>
+    <pubDate>Sat, 28 Nov 2026 15:08:53 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[網卡的硬體時戳精確度有多高？來做個實驗吧]]></title>
+    <link>https://blog.darkthread.net/blog/nic-hardware-timestamp-experiment/</link>
+    <itunes:title><![CDATA[網卡的硬體時戳精確度有多高？來做個實驗吧]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>昨天<a href="/blog/fix-linux-igc-module/">提到</a>支援硬時戳(Hardware Timestamp)的網路卡可在接收封包的瞬間記下時間，將 Wireshark/tcpdump 側錄封包的精確度從軟時戳的微秒等級提升到奈秒等級。(奈秒有多小？網路線每多一公尺傳輸時間便會多 5ns)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp"></p> <p>既然有硬時戳網卡還花功夫修好驅動程式的 Bug，自然要親眼看看奈秒級精確度長點見識，才不枉此行。</p> <p>這塊超出我的知識範圍，但 AI 大神教了一招簡單有效的測試法，用 <a href="https://docs.kernel.org/networking/pktgen.html">pktgen</a> 核心模組 (Linux 用來產生高流量封包測試網路效能與驅動程式的工具) 連續無間隔傳送封包，再用 tcpdump 擷取封包觀察時間間隔。為排除 Switch (網路交換器) 的干擾，網路線將 eno1 (主機內建網卡) 與 enp2s0 (I226-V，支援硬時戳) 直接串起來，寫一小段腳本從 eno1 不間斷送出 10 萬個 Ethernet 64 bytes UDP 封包，以 1Gbps 網速計算，64 bytes Data Frame 加上 8 bytes Preamble 和 12 bytes Inter-Frame Gap，封包間隔的理論值約為 84 x 8 x 1ns = 672ns。</p> <pre><code>#!/bin/bash
+# 使用 Linux 核心內建的 pktgen 模組，從 eno1 高速送出 10 萬個最小乙太網路封包 (64 bytes)
+# 傳輸時間：100Mbps 約 6720ns、1Gbps 約 672ns、10Gbps 約 67.2ns
+# 載入 pktgen 核心模組，載入後會產生 /proc/net/pktgen/ 控制介面
+sudo modprobe pktgen
+# 設定 CPU 0 的 pktgen 執行緒：先清除既有綁定的網卡，再加入 eno1
+echo "rem_device_all"  | sudo tee /proc/net/pktgen/kpktgend_0
+echo "add_device eno1" | sudo tee /proc/net/pktgen/kpktgend_0
+# eno1 的 pktgen 參數設定檔
+PG=/proc/net/pktgen/eno1
+echo "count 100000"            | sudo tee $PG   # 總共送 10 萬個封包
+echo "pkt_size 60"             | sudo tee $PG   # 加上 FCS 實際為 64 bytes
+echo "delay 0"                 | sudo tee $PG   # 封包間不加延遲，盡可能全速送出
+echo "dst 10.99.0.2"           | sudo tee $PG   # 任意 IP 即可
+echo "dst_mac 00:11:22:33:44:55" | sudo tee $PG   # enp2s0 的 MAC 地址
+# 開始送出封包；指令會阻塞直到全部送完
+echo "start" | sudo tee /proc/net/pktgen/pgctrl
+</code></pre> <p>用 tcpdump 在 enp2s0 分別以硬時戳及軟時戳同時擷取封包 10 秒，藉以比較二者差異：</p> <pre><code>#!/bin/bash
+# 硬體時間戳，網卡收到時以 PHC(PTP Hardware Clock) 為準
+# 精準到 ns，接收緩衝區 256M，聽 UDP port 9 的封包，收 10 秒
+sudo timeout -s INT 10 tcpdump -i enp2s0 -j adapter_unsynced --time-stamp-precision nano \
+-B 262144 -w hw.pcap 'udp port 9' &amp;
+# 軟體時間戳，kernel 收到封包時以系統時鐘為準
+sudo timeout -s INT 10 tcpdump -i enp2s0 -j host --time-stamp-precision nano \
+-B 262144 -w sw.pcap 'udp port 9' &amp;
+sleep 2   # 等 tcpdump 就緒再返回，讓 run.sh 開始送封包
+</code></pre> <p>分析 hw.pcap 與 sw.pcap 二者的封包間隔，分佈如下：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639312990527373269.webp"></p> <p>下表為封包間隔百分位數(單位: ns)</p> <table><thead><tr><th></th><th>min</th><th>p50</th><th>p95</th><th>p99</th></tr></thead><tbody><tr><td>hw</td><td>707</td><td>720</td><td>730</td><td>4,690.7</td></tr><tr><td>sw</td><td>24</td><td>33</td><td>5,810</td><td>21,901.3</td></tr></tbody></table> <p>硬時戳記錄的間隔接近理想值 672ns，p95 為 730ns，只比 p50 多 10 ns，到 p99 才跳到約 4.7 µs，95% 的封包間隔都很穩定。</p> <p>而軟時戳的間隔分佈明顯分成多個尖峰 (注意 Y 軸已取對數，p50 峰值是 p95 的近 10 倍)，作業系統讀取時會一次讀取 RX Ring 中的 8 個封包，處理一個約 30ns。網卡累積 8 個封包才通知主機，大約是 8 × 720 ns ≈ 5.8 µs 接近 p95 的數字。由此可知軟時戳的時間與真實情況有很大誤差，這也就是硬時戳存在的理由。</p> <p data-slug="nic-hardware-timestamp-experiment" data-fbimg="https://cdn.pixabay.com/photo/2015/07/13/15/24/traffic-843309_960_720.jpg#960#720"> </p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>昨天<a href="/blog/fix-linux-igc-module/">提到</a>支援硬時戳(Hardware Timestamp)的網路卡可在接收封包的瞬間記下時間，將 Wireshark/tcpdump 側錄封包的精確度從軟時戳的微秒等級提升到奈秒等級。(奈秒有多小？網路線每多一公尺傳輸時間便會多 5ns)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp"></p> <p>既然有硬時戳網卡還花功夫修好驅動程式的 Bug，自然要親眼看看奈秒級精確度長點見識，才不枉此行。</p> <p>這塊超出我的知識範圍，但 AI 大神教了一招簡單有效的測試法，用 <a href="https://docs.kernel.org/networking/pktgen.html">pktgen</a> 核心模組 (Linux 用來產生高流量封包測試網路效能與驅動程式的工具) 連續無間隔傳送封包，再用 tcpdump 擷取封包觀察時間間隔。為排除 Switch (網路交換器) 的干擾，網路線將 eno1 (主機內建網卡) 與 enp2s0 (I226-V，支援硬時戳) 直接串起來，寫一小段腳本從 eno1 不間斷送出 10 萬個 Ethernet 64 bytes UDP 封包，以 1Gbps 網速計算，64 bytes Data Frame 加上 8 bytes Preamble 和 12 bytes Inter-Frame Gap，封包間隔的理論值約為 84 x 8 x 1ns = 672ns。</p> <pre><code>#!/bin/bash
+# 使用 Linux 核心內建的 pktgen 模組，從 eno1 高速送出 10 萬個最小乙太網路封包 (64 bytes)
+# 傳輸時間：100Mbps 約 6720ns、1Gbps 約 672ns、10Gbps 約 67.2ns
+# 載入 pktgen 核心模組，載入後會產生 /proc/net/pktgen/ 控制介面
+sudo modprobe pktgen
+# 設定 CPU 0 的 pktgen 執行緒：先清除既有綁定的網卡，再加入 eno1
+echo "rem_device_all"  | sudo tee /proc/net/pktgen/kpktgend_0
+echo "add_device eno1" | sudo tee /proc/net/pktgen/kpktgend_0
+# eno1 的 pktgen 參數設定檔
+PG=/proc/net/pktgen/eno1
+echo "count 100000"            | sudo tee $PG   # 總共送 10 萬個封包
+echo "pkt_size 60"             | sudo tee $PG   # 加上 FCS 實際為 64 bytes
+echo "delay 0"                 | sudo tee $PG   # 封包間不加延遲，盡可能全速送出
+echo "dst 10.99.0.2"           | sudo tee $PG   # 任意 IP 即可
+echo "dst_mac 00:11:22:33:44:55" | sudo tee $PG   # enp2s0 的 MAC 地址
+# 開始送出封包；指令會阻塞直到全部送完
+echo "start" | sudo tee /proc/net/pktgen/pgctrl
+</code></pre> <p>用 tcpdump 在 enp2s0 分別以硬時戳及軟時戳同時擷取封包 10 秒，藉以比較二者差異：</p> <pre><code>#!/bin/bash
+# 硬體時間戳，網卡收到時以 PHC(PTP Hardware Clock) 為準
+# 精準到 ns，接收緩衝區 256M，聽 UDP port 9 的封包，收 10 秒
+sudo timeout -s INT 10 tcpdump -i enp2s0 -j adapter_unsynced --time-stamp-precision nano \
+-B 262144 -w hw.pcap 'udp port 9' &amp;
+# 軟體時間戳，kernel 收到封包時以系統時鐘為準
+sudo timeout -s INT 10 tcpdump -i enp2s0 -j host --time-stamp-precision nano \
+-B 262144 -w sw.pcap 'udp port 9' &amp;
+sleep 2   # 等 tcpdump 就緒再返回，讓 run.sh 開始送封包
+</code></pre> <p>分析 hw.pcap 與 sw.pcap 二者的封包間隔，分佈如下：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639312990527373269.webp"></p> <p>下表為封包間隔百分位數(單位: ns)</p> <table><thead><tr><th></th><th>min</th><th>p50</th><th>p95</th><th>p99</th></tr></thead><tbody><tr><td>hw</td><td>707</td><td>720</td><td>730</td><td>4,690.7</td></tr><tr><td>sw</td><td>24</td><td>33</td><td>5,810</td><td>21,901.3</td></tr></tbody></table> <p>硬時戳記錄的間隔接近理想值 672ns，p95 為 730ns，只比 p50 多 10 ns，到 p99 才跳到約 4.7 µs，95% 的封包間隔都很穩定。</p> <p>而軟時戳的間隔分佈明顯分成多個尖峰 (注意 Y 軸已取對數，p50 峰值是 p95 的近 10 倍)，作業系統讀取時會一次讀取 RX Ring 中的 8 個封包，處理一個約 30ns。網卡累積 8 個封包才通知主機，大約是 8 × 720 ns ≈ 5.8 µs 接近 p95 的數字。由此可知軟時戳的時間與真實情況有很大誤差，這也就是硬時戳存在的理由。</p> <p data-slug="nic-hardware-timestamp-experiment" data-fbimg="https://cdn.pixabay.com/photo/2015/07/13/15/24/traffic-843309_960_720.jpg#960#720"> </p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>昨天<a href="/blog/fix-linux-igc-module/">提到</a>支援硬時戳(Hardware Timestamp)的網路卡可在接收封包的瞬間記下時間，將 Wireshark/tcpdump 側錄封包的精確度從軟時戳的微秒等級提升到奈秒等級。(奈秒有多小？網路線每多一公尺傳輸時間便會多 5ns)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp"></p> <p>既然有硬時戳網卡還花功夫修好驅動程式的 Bug，自然要親眼看看奈秒級精確度長點見識，才不枉此行。</p> <p>這塊超出我的知識範圍，但 AI 大神教了一招簡單有效的測試法，用 <a href="https://docs.kernel.org/networking/pktgen.html">pktgen</a> 核心模組 (Linux 用來產生高流量封包測試網路效能與驅動程式的工具) 連續無間隔傳送封包，再用 tcpdump 擷取封包觀察時間間隔。為排除 Switch (網路交換器) 的干擾，網路線將 eno1 (主機內建網卡) 與 enp2s0 (I226-V，支援硬時戳) 直接串起來，寫一小段腳本從 eno1 不間斷送出 10 萬個 Ethernet 64 bytes UDP 封包，以 1Gbps 網速計算，64 bytes Data Frame 加上 8 bytes Preamble 和 12 bytes Inter-Frame Gap，封包間隔的理論值約為 84 x 8 x 1ns = 672ns。</p> <pre><code>#!/bin/bash
+# 使用 Linux 核心內建的 pktgen 模組，從 eno1 高速送出 10 萬個最小乙太網路封包 (64 bytes)
+# 傳輸時間：100Mbps 約 6720ns、1Gbps 約 672ns、10Gbps 約 67.2ns
+# 載入 pktgen 核心模組，載入後會產生 /proc/net/pktgen/ 控制介面
+sudo modprobe pktgen
+# 設定 CPU 0 的 pktgen 執行緒：先清除既有綁定的網卡，再加入 eno1
+echo "rem_device_all"  | sudo tee /proc/net/pktgen/kpktgend_0
+echo "add_device eno1" | sudo tee /proc/net/pktgen/kpktgend_0
+# eno1 的 pktgen 參數設定檔
+PG=/proc/net/pktgen/eno1
+echo "count 100000"            | sudo tee $PG   # 總共送 10 萬個封包
+echo "pkt_size 60"             | sudo tee $PG   # 加上 FCS 實際為 64 bytes
+echo "delay 0"                 | sudo tee $PG   # 封包間不加延遲，盡可能全速送出
+echo "dst 10.99.0.2"           | sudo tee $PG   # 任意 IP 即可
+echo "dst_mac 00:11:22:33:44:55" | sudo tee $PG   # enp2s0 的 MAC 地址
+# 開始送出封包；指令會阻塞直到全部送完
+echo "start" | sudo tee /proc/net/pktgen/pgctrl
+</code></pre> <p>用 tcpdump 在 enp2s0 分別以硬時戳及軟時戳同時擷取封包 10 秒，藉以比較二者差異：</p> <pre><code>#!/bin/bash
+# 硬體時間戳，網卡收到時以 PHC(PTP Hardware Clock) 為準
+# 精準到 ns，接收緩衝區 256M，聽 UDP port 9 的封包，收 10 秒
+sudo timeout -s INT 10 tcpdump -i enp2s0 -j adapter_unsynced --time-stamp-precision nano \
+-B 262144 -w hw.pcap 'udp port 9' &amp;
+# 軟體時間戳，kernel 收到封包時以系統時鐘為準
+sudo timeout -s INT 10 tcpdump -i enp2s0 -j host --time-stamp-precision nano \
+-B 262144 -w sw.pcap 'udp port 9' &amp;
+sleep 2   # 等 tcpdump 就緒再返回，讓 run.sh 開始送封包
+</code></pre> <p>分析 hw.pcap 與 sw.pcap 二者的封包間隔，分佈如下：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639312990527373269.webp"></p> <p>下表為封包間隔百分位數(單位: ns)</p> <table><thead><tr><th></th><th>min</th><th>p50</th><th>p95</th><th>p99</th></tr></thead><tbody><tr><td>hw</td><td>707</td><td>720</td><td>730</td><td>4,690.7</td></tr><tr><td>sw</td><td>24</td><td>33</td><td>5,810</td><td>21,901.3</td></tr></tbody></table> <p>硬時戳記錄的間隔接近理想值 672ns，p95 為 730ns，只比 p50 多 10 ns，到 p99 才跳到約 4.7 µs，95% 的封包間隔都很穩定。</p> <p>而軟時戳的間隔分佈明顯分成多個尖峰 (注意 Y 軸已取對數，p50 峰值是 p95 的近 10 倍)，作業系統讀取時會一次讀取 RX Ring 中的 8 個封包，處理一個約 30ns。網卡累積 8 個封包才通知主機，大約是 8 × 720 ns ≈ 5.8 µs 接近 p95 的數字。由此可知軟時戳的時間與真實情況有很大誤差，這也就是硬時戳存在的理由。</p> <p data-slug="nic-hardware-timestamp-experiment" data-fbimg="https://cdn.pixabay.com/photo/2015/07/13/15/24/traffic-843309_960_720.jpg#960#720"> </p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp" medium="image"/>
+    <pubDate>Thu, 26 Nov 2026 14:07:24 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[【茶包射手日記】修正 Linux 網卡驅動程式 Bug]]></title>
+    <link>https://blog.darkthread.net/blog/fix-linux-igc-module/</link>
+    <itunes:title><![CDATA[【茶包射手日記】修正 Linux 網卡驅動程式 Bug]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>做夢也沒想過，我居然能找出 Linux 網卡驅動程式的 Bug 並修好它，AI Coding 時代什麼都變可能了。</p> <p>這個年代 Ethernet 網卡是個人電腦的標準配備，幾乎所有主機板都有內建，特地買 PCI-E 網卡所為何來？答案是「硬體時間戳」(Hardware Timestamp，以下簡稱硬時戳)。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639312132037397955.jpg"></p> <p>用 Wireshark 或 tcpdump 之類的抓封包軟體，每個封包都會有收到時間，時間戳則可分為硬體時間戳與軟體時間戳兩種，差別在於記錄時機。有些較高級的網卡晶片有內建硬體時鐘 (PHC，PTP Hardware Clock)，將封包傳給電腦時會註記 PHC 時間；若網卡不支援硬時戳，作業系統會在讀取到封包資料時用系統時鐘押上軟時戳，問題是從收到封包，再經過 DMA 資料傳送、等待系統中斷觸發、CPU 排程等過程，中間會有一段延遲，而延遲長度會隨系統負載變動，誤差和抖動 (Jitter) 通常在數微秒到數十微秒間，系統忙碌時可能更大。因此，若對精確度有較高要求，要靠硬時戳才能達到奈秒至數十奈秒等級。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp"></p> <p>在 Linux 使用 <code>ethtool -T</code> 可以查網卡晶片是否支援硬時戳，像是較平價的 Realtek 晶片通常就只能用軟時戳：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639312132041481133.webp"></p> <p>而我買的這塊 I226-V 便有支援硬時戳：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639312132043399199.webp"></p> <p>只是不幸地，裝好網卡正想用 <code>tcpdump -j adapter_unsynced --time-stamp-precision nano</code> 指令開心體驗硬時戳的奈秒級精確度，馬上被澆了一頭冷水。</p> <p>我用網路線將主機的內建網卡 eno1 跟 I226-V enp2s0 串起來，從 eno1 發出 arping 廣播讓 I226-V 接收(測試程式 arp-test.sh 如下)，得到奇怪的數字。</p> <pre><code>#!/bin/bash
+# 先在 enp2s0 以網卡硬體時間戳 (PHC) 收 5 個 ARP 封包，
+# 再從 eno1 以 arping 廣播 5 個 ARP，觀察兩邊時間差
+# 背景啟動 tcpdump，收滿 5 個 ARP 自動結束
+sudo tcpdump -i enp2s0 -j adapter_unsynced --time-stamp-precision nano -tt -n -c 5 arp &amp;
+TCPDUMP_PID=$!
+sleep 2   # 等 tcpdump 就緒再開始送封包
+# 讀取 PHC 目前時間，當作對照基準
+sudo phc_ctl /dev/ptp0 get
+# 從 eno1 送出 5 個 ARP（-0 以 0.0.0.0 為來源，間隔 0.2 秒）
+sudo arping -i eno1 -0 -c 5 -W 0.2 10.99.0.2
+# 等 tcpdump 收完 5 個封包再結束
+wait $TCPDUMP_PID
+</code></pre> <pre><code>4294836075.092230144 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092226048 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092221952 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092217856 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092213760 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+</code></pre> <p>封包實際間隔 0.2 秒，時間戳卻只差 4096 ns，而且是固定遞減 4096，完全不合理!</p> <p>跟 AI 一起討論兼除錯數小時，見識好多高級 Linux 技巧，檢查驅動程式、網卡韌體版本、寫 Python 直接讀取 PHC 時間... 結論是網卡 PHC 功能正常，應是 kernel 軟體 bug，不是晶片或硬體問題，取時間戳時錯讀到 RX buffer 的位址而不是時間的值。</p> <p>總之，AI 不但查了原始碼、還追到開源專案 Issue (有人提過此問題及修改建議，但還沒被納入)，建議幾種修改方向：改 I226-V 驅動程式 igc、改 Linux Kernel、寫客製版 libpcap，其中改 igc 驅動只要改 5 行程式碼，又可一次解決多個問題，是上策。雖然修改 Linux 驅動程式聽起來非常艱深複雜，但我只負責監工，二話不說立刻開幹。基本上就是把 igc_main.c 兩處改掉，問題就修好了：</p> <pre><code>if (ctx-&gt;rx_ts) {
+skb_shinfo(skb)-&gt;tx_flags |= SKBTX_HW_TSTAMP_NETDEV;
+skb_hwtstamps(skb)-&gt;netdev_data = ctx-&gt;rx_ts;
+}
+</code></pre> <p>改成</p> <pre><code>if (ctx-&gt;rx_ts) {
+struct igc_adapter *adapter = netdev_priv(rx_ring-&gt;netdev);
+skb_hwtstamps(skb)-&gt;hwtstamp =
+igc_ptp_rx_pktstamp(adapter, ctx-&gt;rx_ts-&gt;timer0);
+}
+</code></pre> <p>重新編譯好 igc.ko，用以下方法換掉原本的 igc 驅動模組：</p> <pre><code># ── 暫時切換（重開機後恢復）──
+# 換修正版
+sudo rmmod igc &amp;&amp; sudo insmod ~/lab/igc-fix/src/igc.ko
+# 換回原版（安裝到 updates/ 之前，也可用 sudo rmmod igc &amp;&amp; sudo modprobe igc）
+sudo rmmod igc &amp;&amp; sudo insmod /lib/modules/$(uname -r)/kernel/drivers/net/ethernet/intel/igc/igc.ko.xz
+# 檢查目前載入版本
+cat /sys/module/igc/taint      # 顯示 OE 是修改版，空白是原版
+# 切換後硬體時間戳設定會被重設
+sudo hwstamp_ctl -i enp2s0 -r 1
+# ── 設定開機使用修正版 ──
+sudo mkdir -p /lib/modules/$(uname -r)/updates
+sudo cp ~/lab/igc-fix/src/igc.ko /lib/modules/$(uname -r)/updates/
+# 掃描 /lib/modules/$(uname -r)/ 底下所有模組，重建索引檔（updates/ 優先於 kernel/）
+sudo depmod -a
+# 建立 /etc/initramfs-tools/hooks/zz-exclude-igc，把 igc 排除在 initramfs 外
+# （MODULES=most 照路徑複製 kernel/drivers/net/ethernet/，不看 updates/，
+#   不排除的話開機時會先從 initramfs 載入原版）
+sudo update-initramfs -u -k $(uname -r)
+lsinitramfs /boot/initrd.img-$(uname -r) | grep igc   # 應該沒有輸出
+# 開機流程：initramfs 裡沒有 igc → 根檔案系統掛載後，PCI 偵測到 I226 → udev 拿到 modalias
+#   → modprobe 查 modules.alias 得到 igc → 查 modules.dep 得到 updates/igc.ko → 載入修改版
+# 重開機後用 cat /sys/module/igc/taint 確認是 OE
+# ── 恢復成原版 ──
+sudo rm /lib/modules/$(uname -r)/updates/igc.ko /etc/initramfs-tools/hooks/zz-exclude-igc
+sudo depmod -a &amp;&amp; sudo update-initramfs -u -k $(uname -r)
+# 注意：kernel 更新後，新版本的 /lib/modules/&lt;新版本&gt;/updates/ 裡沒有修改版，
+# 要用新版 kernel 的原始碼重新編譯，再重做上面的步驟。
+</code></pre> <p>/etc/initramfs-tools/hooks/zz-exclude-igc 內容如下</p> <pre><code>#!/bin/sh
+# Keep igc out of the initramfs so it is loaded after the real root is
+# mounted, where modprobe resolves it to the patched /lib/modules/*/updates/igc.ko
+# (MODULES=most copies =drivers/net/ethernet by path and ignores updates/).
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+rm -rf "${DESTDIR}/lib/modules/${version}/kernel/drivers/net/ethernet/intel/igc"
+</code></pre> <p>修正後，I226-V 的硬時戳終於正常了，arp-test.sh 正確測得間隔為 0.2 秒。(灑花)</p> <pre><code>1795483832.747679849 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483832.948066764 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.148557699 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.349012067 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.549397087 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+</code></pre> <p data-slug="fix-linux-igc-module" data-fbimg="https://i.postimg.cc/Vkd2Y6qH/image.png#1024#576"> </p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>做夢也沒想過，我居然能找出 Linux 網卡驅動程式的 Bug 並修好它，AI Coding 時代什麼都變可能了。</p> <p>這個年代 Ethernet 網卡是個人電腦的標準配備，幾乎所有主機板都有內建，特地買 PCI-E 網卡所為何來？答案是「硬體時間戳」(Hardware Timestamp，以下簡稱硬時戳)。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639312132037397955.jpg"></p> <p>用 Wireshark 或 tcpdump 之類的抓封包軟體，每個封包都會有收到時間，時間戳則可分為硬體時間戳與軟體時間戳兩種，差別在於記錄時機。有些較高級的網卡晶片有內建硬體時鐘 (PHC，PTP Hardware Clock)，將封包傳給電腦時會註記 PHC 時間；若網卡不支援硬時戳，作業系統會在讀取到封包資料時用系統時鐘押上軟時戳，問題是從收到封包，再經過 DMA 資料傳送、等待系統中斷觸發、CPU 排程等過程，中間會有一段延遲，而延遲長度會隨系統負載變動，誤差和抖動 (Jitter) 通常在數微秒到數十微秒間，系統忙碌時可能更大。因此，若對精確度有較高要求，要靠硬時戳才能達到奈秒至數十奈秒等級。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp"></p> <p>在 Linux 使用 <code>ethtool -T</code> 可以查網卡晶片是否支援硬時戳，像是較平價的 Realtek 晶片通常就只能用軟時戳：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639312132041481133.webp"></p> <p>而我買的這塊 I226-V 便有支援硬時戳：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639312132043399199.webp"></p> <p>只是不幸地，裝好網卡正想用 <code>tcpdump -j adapter_unsynced --time-stamp-precision nano</code> 指令開心體驗硬時戳的奈秒級精確度，馬上被澆了一頭冷水。</p> <p>我用網路線將主機的內建網卡 eno1 跟 I226-V enp2s0 串起來，從 eno1 發出 arping 廣播讓 I226-V 接收(測試程式 arp-test.sh 如下)，得到奇怪的數字。</p> <pre><code>#!/bin/bash
+# 先在 enp2s0 以網卡硬體時間戳 (PHC) 收 5 個 ARP 封包，
+# 再從 eno1 以 arping 廣播 5 個 ARP，觀察兩邊時間差
+# 背景啟動 tcpdump，收滿 5 個 ARP 自動結束
+sudo tcpdump -i enp2s0 -j adapter_unsynced --time-stamp-precision nano -tt -n -c 5 arp &amp;
+TCPDUMP_PID=$!
+sleep 2   # 等 tcpdump 就緒再開始送封包
+# 讀取 PHC 目前時間，當作對照基準
+sudo phc_ctl /dev/ptp0 get
+# 從 eno1 送出 5 個 ARP（-0 以 0.0.0.0 為來源，間隔 0.2 秒）
+sudo arping -i eno1 -0 -c 5 -W 0.2 10.99.0.2
+# 等 tcpdump 收完 5 個封包再結束
+wait $TCPDUMP_PID
+</code></pre> <pre><code>4294836075.092230144 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092226048 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092221952 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092217856 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092213760 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+</code></pre> <p>封包實際間隔 0.2 秒，時間戳卻只差 4096 ns，而且是固定遞減 4096，完全不合理!</p> <p>跟 AI 一起討論兼除錯數小時，見識好多高級 Linux 技巧，檢查驅動程式、網卡韌體版本、寫 Python 直接讀取 PHC 時間... 結論是網卡 PHC 功能正常，應是 kernel 軟體 bug，不是晶片或硬體問題，取時間戳時錯讀到 RX buffer 的位址而不是時間的值。</p> <p>總之，AI 不但查了原始碼、還追到開源專案 Issue (有人提過此問題及修改建議，但還沒被納入)，建議幾種修改方向：改 I226-V 驅動程式 igc、改 Linux Kernel、寫客製版 libpcap，其中改 igc 驅動只要改 5 行程式碼，又可一次解決多個問題，是上策。雖然修改 Linux 驅動程式聽起來非常艱深複雜，但我只負責監工，二話不說立刻開幹。基本上就是把 igc_main.c 兩處改掉，問題就修好了：</p> <pre><code>if (ctx-&gt;rx_ts) {
+skb_shinfo(skb)-&gt;tx_flags |= SKBTX_HW_TSTAMP_NETDEV;
+skb_hwtstamps(skb)-&gt;netdev_data = ctx-&gt;rx_ts;
+}
+</code></pre> <p>改成</p> <pre><code>if (ctx-&gt;rx_ts) {
+struct igc_adapter *adapter = netdev_priv(rx_ring-&gt;netdev);
+skb_hwtstamps(skb)-&gt;hwtstamp =
+igc_ptp_rx_pktstamp(adapter, ctx-&gt;rx_ts-&gt;timer0);
+}
+</code></pre> <p>重新編譯好 igc.ko，用以下方法換掉原本的 igc 驅動模組：</p> <pre><code># ── 暫時切換（重開機後恢復）──
+# 換修正版
+sudo rmmod igc &amp;&amp; sudo insmod ~/lab/igc-fix/src/igc.ko
+# 換回原版（安裝到 updates/ 之前，也可用 sudo rmmod igc &amp;&amp; sudo modprobe igc）
+sudo rmmod igc &amp;&amp; sudo insmod /lib/modules/$(uname -r)/kernel/drivers/net/ethernet/intel/igc/igc.ko.xz
+# 檢查目前載入版本
+cat /sys/module/igc/taint      # 顯示 OE 是修改版，空白是原版
+# 切換後硬體時間戳設定會被重設
+sudo hwstamp_ctl -i enp2s0 -r 1
+# ── 設定開機使用修正版 ──
+sudo mkdir -p /lib/modules/$(uname -r)/updates
+sudo cp ~/lab/igc-fix/src/igc.ko /lib/modules/$(uname -r)/updates/
+# 掃描 /lib/modules/$(uname -r)/ 底下所有模組，重建索引檔（updates/ 優先於 kernel/）
+sudo depmod -a
+# 建立 /etc/initramfs-tools/hooks/zz-exclude-igc，把 igc 排除在 initramfs 外
+# （MODULES=most 照路徑複製 kernel/drivers/net/ethernet/，不看 updates/，
+#   不排除的話開機時會先從 initramfs 載入原版）
+sudo update-initramfs -u -k $(uname -r)
+lsinitramfs /boot/initrd.img-$(uname -r) | grep igc   # 應該沒有輸出
+# 開機流程：initramfs 裡沒有 igc → 根檔案系統掛載後，PCI 偵測到 I226 → udev 拿到 modalias
+#   → modprobe 查 modules.alias 得到 igc → 查 modules.dep 得到 updates/igc.ko → 載入修改版
+# 重開機後用 cat /sys/module/igc/taint 確認是 OE
+# ── 恢復成原版 ──
+sudo rm /lib/modules/$(uname -r)/updates/igc.ko /etc/initramfs-tools/hooks/zz-exclude-igc
+sudo depmod -a &amp;&amp; sudo update-initramfs -u -k $(uname -r)
+# 注意：kernel 更新後，新版本的 /lib/modules/&lt;新版本&gt;/updates/ 裡沒有修改版，
+# 要用新版 kernel 的原始碼重新編譯，再重做上面的步驟。
+</code></pre> <p>/etc/initramfs-tools/hooks/zz-exclude-igc 內容如下</p> <pre><code>#!/bin/sh
+# Keep igc out of the initramfs so it is loaded after the real root is
+# mounted, where modprobe resolves it to the patched /lib/modules/*/updates/igc.ko
+# (MODULES=most copies =drivers/net/ethernet by path and ignores updates/).
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+rm -rf "${DESTDIR}/lib/modules/${version}/kernel/drivers/net/ethernet/intel/igc"
+</code></pre> <p>修正後，I226-V 的硬時戳終於正常了，arp-test.sh 正確測得間隔為 0.2 秒。(灑花)</p> <pre><code>1795483832.747679849 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483832.948066764 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.148557699 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.349012067 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.549397087 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+</code></pre> <p data-slug="fix-linux-igc-module" data-fbimg="https://i.postimg.cc/Vkd2Y6qH/image.png#1024#576"> </p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>做夢也沒想過，我居然能找出 Linux 網卡驅動程式的 Bug 並修好它，AI Coding 時代什麼都變可能了。</p> <p>這個年代 Ethernet 網卡是個人電腦的標準配備，幾乎所有主機板都有內建，特地買 PCI-E 網卡所為何來？答案是「硬體時間戳」(Hardware Timestamp，以下簡稱硬時戳)。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639312132037397955.jpg"></p> <p>用 Wireshark 或 tcpdump 之類的抓封包軟體，每個封包都會有收到時間，時間戳則可分為硬體時間戳與軟體時間戳兩種，差別在於記錄時機。有些較高級的網卡晶片有內建硬體時鐘 (PHC，PTP Hardware Clock)，將封包傳給電腦時會註記 PHC 時間；若網卡不支援硬時戳，作業系統會在讀取到封包資料時用系統時鐘押上軟時戳，問題是從收到封包，再經過 DMA 資料傳送、等待系統中斷觸發、CPU 排程等過程，中間會有一段延遲，而延遲長度會隨系統負載變動，誤差和抖動 (Jitter) 通常在數微秒到數十微秒間，系統忙碌時可能更大。因此，若對精確度有較高要求，要靠硬時戳才能達到奈秒至數十奈秒等級。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639312132039303534.webp"></p> <p>在 Linux 使用 <code>ethtool -T</code> 可以查網卡晶片是否支援硬時戳，像是較平價的 Realtek 晶片通常就只能用軟時戳：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639312132041481133.webp"></p> <p>而我買的這塊 I226-V 便有支援硬時戳：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639312132043399199.webp"></p> <p>只是不幸地，裝好網卡正想用 <code>tcpdump -j adapter_unsynced --time-stamp-precision nano</code> 指令開心體驗硬時戳的奈秒級精確度，馬上被澆了一頭冷水。</p> <p>我用網路線將主機的內建網卡 eno1 跟 I226-V enp2s0 串起來，從 eno1 發出 arping 廣播讓 I226-V 接收(測試程式 arp-test.sh 如下)，得到奇怪的數字。</p> <pre><code>#!/bin/bash
+# 先在 enp2s0 以網卡硬體時間戳 (PHC) 收 5 個 ARP 封包，
+# 再從 eno1 以 arping 廣播 5 個 ARP，觀察兩邊時間差
+# 背景啟動 tcpdump，收滿 5 個 ARP 自動結束
+sudo tcpdump -i enp2s0 -j adapter_unsynced --time-stamp-precision nano -tt -n -c 5 arp &amp;
+TCPDUMP_PID=$!
+sleep 2   # 等 tcpdump 就緒再開始送封包
+# 讀取 PHC 目前時間，當作對照基準
+sudo phc_ctl /dev/ptp0 get
+# 從 eno1 送出 5 個 ARP（-0 以 0.0.0.0 為來源，間隔 0.2 秒）
+sudo arping -i eno1 -0 -c 5 -W 0.2 10.99.0.2
+# 等 tcpdump 收完 5 個封包再結束
+wait $TCPDUMP_PID
+</code></pre> <pre><code>4294836075.092230144 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092226048 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092221952 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092217856 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+4294836075.092213760 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+</code></pre> <p>封包實際間隔 0.2 秒，時間戳卻只差 4096 ns，而且是固定遞減 4096，完全不合理!</p> <p>跟 AI 一起討論兼除錯數小時，見識好多高級 Linux 技巧，檢查驅動程式、網卡韌體版本、寫 Python 直接讀取 PHC 時間... 結論是網卡 PHC 功能正常，應是 kernel 軟體 bug，不是晶片或硬體問題，取時間戳時錯讀到 RX buffer 的位址而不是時間的值。</p> <p>總之，AI 不但查了原始碼、還追到開源專案 Issue (有人提過此問題及修改建議，但還沒被納入)，建議幾種修改方向：改 I226-V 驅動程式 igc、改 Linux Kernel、寫客製版 libpcap，其中改 igc 驅動只要改 5 行程式碼，又可一次解決多個問題，是上策。雖然修改 Linux 驅動程式聽起來非常艱深複雜，但我只負責監工，二話不說立刻開幹。基本上就是把 igc_main.c 兩處改掉，問題就修好了：</p> <pre><code>if (ctx-&gt;rx_ts) {
+skb_shinfo(skb)-&gt;tx_flags |= SKBTX_HW_TSTAMP_NETDEV;
+skb_hwtstamps(skb)-&gt;netdev_data = ctx-&gt;rx_ts;
+}
+</code></pre> <p>改成</p> <pre><code>if (ctx-&gt;rx_ts) {
+struct igc_adapter *adapter = netdev_priv(rx_ring-&gt;netdev);
+skb_hwtstamps(skb)-&gt;hwtstamp =
+igc_ptp_rx_pktstamp(adapter, ctx-&gt;rx_ts-&gt;timer0);
+}
+</code></pre> <p>重新編譯好 igc.ko，用以下方法換掉原本的 igc 驅動模組：</p> <pre><code># ── 暫時切換（重開機後恢復）──
+# 換修正版
+sudo rmmod igc &amp;&amp; sudo insmod ~/lab/igc-fix/src/igc.ko
+# 換回原版（安裝到 updates/ 之前，也可用 sudo rmmod igc &amp;&amp; sudo modprobe igc）
+sudo rmmod igc &amp;&amp; sudo insmod /lib/modules/$(uname -r)/kernel/drivers/net/ethernet/intel/igc/igc.ko.xz
+# 檢查目前載入版本
+cat /sys/module/igc/taint      # 顯示 OE 是修改版，空白是原版
+# 切換後硬體時間戳設定會被重設
+sudo hwstamp_ctl -i enp2s0 -r 1
+# ── 設定開機使用修正版 ──
+sudo mkdir -p /lib/modules/$(uname -r)/updates
+sudo cp ~/lab/igc-fix/src/igc.ko /lib/modules/$(uname -r)/updates/
+# 掃描 /lib/modules/$(uname -r)/ 底下所有模組，重建索引檔（updates/ 優先於 kernel/）
+sudo depmod -a
+# 建立 /etc/initramfs-tools/hooks/zz-exclude-igc，把 igc 排除在 initramfs 外
+# （MODULES=most 照路徑複製 kernel/drivers/net/ethernet/，不看 updates/，
+#   不排除的話開機時會先從 initramfs 載入原版）
+sudo update-initramfs -u -k $(uname -r)
+lsinitramfs /boot/initrd.img-$(uname -r) | grep igc   # 應該沒有輸出
+# 開機流程：initramfs 裡沒有 igc → 根檔案系統掛載後，PCI 偵測到 I226 → udev 拿到 modalias
+#   → modprobe 查 modules.alias 得到 igc → 查 modules.dep 得到 updates/igc.ko → 載入修改版
+# 重開機後用 cat /sys/module/igc/taint 確認是 OE
+# ── 恢復成原版 ──
+sudo rm /lib/modules/$(uname -r)/updates/igc.ko /etc/initramfs-tools/hooks/zz-exclude-igc
+sudo depmod -a &amp;&amp; sudo update-initramfs -u -k $(uname -r)
+# 注意：kernel 更新後，新版本的 /lib/modules/&lt;新版本&gt;/updates/ 裡沒有修改版，
+# 要用新版 kernel 的原始碼重新編譯，再重做上面的步驟。
+</code></pre> <p>/etc/initramfs-tools/hooks/zz-exclude-igc 內容如下</p> <pre><code>#!/bin/sh
+# Keep igc out of the initramfs so it is loaded after the real root is
+# mounted, where modprobe resolves it to the patched /lib/modules/*/updates/igc.ko
+# (MODULES=most copies =drivers/net/ethernet by path and ignores updates/).
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+rm -rf "${DESTDIR}/lib/modules/${version}/kernel/drivers/net/ethernet/intel/igc"
+</code></pre> <p>修正後，I226-V 的硬時戳終於正常了，arp-test.sh 正確測得間隔為 0.2 秒。(灑花)</p> <pre><code>1795483832.747679849 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483832.948066764 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.148557699 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.349012067 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+1795483833.549397087 ARP, Request who-has 10.99.0.2 tell 0.0.0.0, length 46
+</code></pre> <p data-slug="fix-linux-igc-module" data-fbimg="https://i.postimg.cc/Vkd2Y6qH/image.png#1024#576"> </p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639312132037397955.jpg"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639312132037397955.jpg" medium="image"/>
+    <pubDate>Wed, 25 Nov 2026 14:15:37 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[2026 重回創世紀 IV (攜械入宋?)]]></title>
+    <link>https://blog.darkthread.net/blog/revisit-ultima-4/</link>
+    <itunes:title><![CDATA[2026 重回創世紀 IV (攜械入宋?)]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>之前提過我迷上寫程式，有一大原因源自學生時代為了破解 RPG 遊戲，用 BASIC 寫程式從資料檔抓地圖、偷看對話找線索，跟修改進度存檔加 HP/MP 加錢加道具。到後來本末倒置，花在寫程式的時間是玩遊戲的十倍，但驚喜發現樂趣也變十倍，自此深陷其中無法自拔，寫程式成了我的興趣、技能，和賴以維生的本事，直到三十多年後 AI 問世，風雲變色... (算了，先不提傷心事) 延伸閱讀：<a href="/blog/tetris-dos-game/">超級任務 - 修復三十年前自製 ASCII 版俄羅斯方塊</a></p> <p>而當年我最瘋的遊戲非創世紀 (Ultima) 莫屬，我是從創世紀四入坑的，那時沒有網路，也沒認識很會玩電腦的同學朋友，對 RPG 一無所知，純粹就是學校在光華商場旁邊，三不五時可以去逛電腦店買遊戲回家玩精訊跟智冠那種一片磁碟片 80 元、兩片 150 元、三片 230 元的遊戲回家玩。(幾十年後才知那些根本是盜版，<a href="https://www.sfoxstudio.com/10403/">盜版遊戲拷貝小弟的故事</a>)</p> <p>某年元旦剛好有幾天連假，想說還沒玩過 RPG，憑著封面挑了創世紀四 (天人合一) 回家，理由是感覺內容豐富比較耐玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" alt="thumbnail"><br> (在骨灰集散地找到<a href="https://endlessfight.org/discuz/forum.php?mod=viewthread&amp;tid=2194&amp;extra">完整說明書掃描</a>，好懷念)</p> <p>記得很清楚，從沒玩過類似遊戲，一頭栽進去發現根本被傳送到另一個世界，數不盡的 NPC，每個人有名字有故事，在廣闊的 Britannia 大陸四處奔波蒐集材料解謎解任務，還慢慢理解這遊戲不是打怪升級就能破關，你還得施捨乞丐捐血救人誠實不欺不貪不取，當個聖人才能拿到通關入場券。總之，那幾天除了吃飯跟累到不得不睡，我沒離開過電腦，幾天後假期結束回到現實恍如隔世... 後來因為錯過重要資訊找錯方向，開始鬼打牆一直無法推展進度，我開始朝另個方向發展，寫程式解析遊戲檔案看地圖找線索，偷改遊戲存檔加錢加糧升級變強，意外學會另一種領域的技能，而現在許多射茶包查問題的技巧，也是在當年就養成的。</p> <p>只是當時沒有網路資訊少，也沒有社群可以分享切磋，術德兼修之路太磨人又久攻不下，後來遇到其他好玩新遊戲，創四就被我棄坑了，始終沒破關。</p> <p>前陣子因為創世紀原作者 Garriott 計劃於 35 年著作權期滿後無償收回權利，為此 EA 決定把握機會賺最後一筆，在 Steam 跟 GOG 重新上架了全套 Ultima，價格還下殺到白菜價，我就一口氣把年少時光曾玩過的<a href="https://www.facebook.com/share/p/1GxR8eYwdM/">創四 ~ 創七全部買回來</a>珍藏。</p> <p>惦記著創四還沒有破關，或許還是該認真把劇情走完，人生才不留遺憾。不過，要我乖乖無限四處跋涉打怪升級收集藥材已經是不可能的，人生苦短，經不起這麼消耗。我重回當年的老路，寫程式解地圖、抓對話，必要時改錢改道具，自由選擇享受自己喜歡的部分而不要變成一場苦行。快四十年過去，我現在已非當年初識 BASICA 的小菜雞，而是程式技巧成熟的開發老鳥，這兩年還多了 AI 武器在手，感覺像是領著現代化部隊重回古戰場。類似有部老電影<a href="https://zh.wikipedia.org/zh-tw/%E6%9C%80%E5%90%8E%E7%9A%84%E5%80%92%E8%AE%A1%E6%97%B6">碧血長天</a>，尼米茲號航空母艦穿越至珍珠港事件前一天的情節，年輕讀者們應該沒什麼人看過(真想看看 YouTube 有<a href="https://www.youtube.com/watch?v=cQWj26605gc">完整版</a>)，但若說到近期當紅的 AI 短劇「攜械入宋」大家應該就能想像了。</p> <p>用 DOSBox 跑 DOS EXE 動手複雜度較高，我發現有個 <a href="https://github.com/xu4-engine/u4">XU4 開源專案</a>，用現代 C++ 重製了 Ultima IV 的遊戲引擎，配合原始 DOS 資料檔，可以在 Windows/Linux 直接執行遊戲，而遊戲引擎是開源專案，代表我們可以任意修改擴充，運用 AI Coding，動動嘴巴就可以寫出任何想要的破解功能。在 XU4 加入網路呼叫與接收功能，另外用 Python + <a href="https://docs.python.org/zh-tw/3/library/tkinter.html">tkinter</a>(Python 內建 GUI 工具集)寫一個破解工具，在不同頁籤實作 NPC 對話窺探、地圖顯示、HP/MP/金錢/武器/防具/物品修改器、存檔管理工具，與 XU4 之間透過 UDP 傳輸溝通，消除遊戲枯燥乏味的環節，玩起來更有趣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214966598298.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639309214968623781.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639309214970584851.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639309214972567078.webp"></p> <p>程式是丟給 AI 寫的，細節不值一提，人知道架構與運作原理，真要介入不至於毫無頭緒就夠了，這大概就是我現在面對非重要性日常程式工具的態度。</p> <p data-slug="revisit-ultima-4" data-fbimg="https://i.postimg.cc/bNSfRVDH/thumbnail.jpg#1280#720"> </p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>之前提過我迷上寫程式，有一大原因源自學生時代為了破解 RPG 遊戲，用 BASIC 寫程式從資料檔抓地圖、偷看對話找線索，跟修改進度存檔加 HP/MP 加錢加道具。到後來本末倒置，花在寫程式的時間是玩遊戲的十倍，但驚喜發現樂趣也變十倍，自此深陷其中無法自拔，寫程式成了我的興趣、技能，和賴以維生的本事，直到三十多年後 AI 問世，風雲變色... (算了，先不提傷心事) 延伸閱讀：<a href="/blog/tetris-dos-game/">超級任務 - 修復三十年前自製 ASCII 版俄羅斯方塊</a></p> <p>而當年我最瘋的遊戲非創世紀 (Ultima) 莫屬，我是從創世紀四入坑的，那時沒有網路，也沒認識很會玩電腦的同學朋友，對 RPG 一無所知，純粹就是學校在光華商場旁邊，三不五時可以去逛電腦店買遊戲回家玩精訊跟智冠那種一片磁碟片 80 元、兩片 150 元、三片 230 元的遊戲回家玩。(幾十年後才知那些根本是盜版，<a href="https://www.sfoxstudio.com/10403/">盜版遊戲拷貝小弟的故事</a>)</p> <p>某年元旦剛好有幾天連假，想說還沒玩過 RPG，憑著封面挑了創世紀四 (天人合一) 回家，理由是感覺內容豐富比較耐玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" alt="thumbnail"><br> (在骨灰集散地找到<a href="https://endlessfight.org/discuz/forum.php?mod=viewthread&amp;tid=2194&amp;extra">完整說明書掃描</a>，好懷念)</p> <p>記得很清楚，從沒玩過類似遊戲，一頭栽進去發現根本被傳送到另一個世界，數不盡的 NPC，每個人有名字有故事，在廣闊的 Britannia 大陸四處奔波蒐集材料解謎解任務，還慢慢理解這遊戲不是打怪升級就能破關，你還得施捨乞丐捐血救人誠實不欺不貪不取，當個聖人才能拿到通關入場券。總之，那幾天除了吃飯跟累到不得不睡，我沒離開過電腦，幾天後假期結束回到現實恍如隔世... 後來因為錯過重要資訊找錯方向，開始鬼打牆一直無法推展進度，我開始朝另個方向發展，寫程式解析遊戲檔案看地圖找線索，偷改遊戲存檔加錢加糧升級變強，意外學會另一種領域的技能，而現在許多射茶包查問題的技巧，也是在當年就養成的。</p> <p>只是當時沒有網路資訊少，也沒有社群可以分享切磋，術德兼修之路太磨人又久攻不下，後來遇到其他好玩新遊戲，創四就被我棄坑了，始終沒破關。</p> <p>前陣子因為創世紀原作者 Garriott 計劃於 35 年著作權期滿後無償收回權利，為此 EA 決定把握機會賺最後一筆，在 Steam 跟 GOG 重新上架了全套 Ultima，價格還下殺到白菜價，我就一口氣把年少時光曾玩過的<a href="https://www.facebook.com/share/p/1GxR8eYwdM/">創四 ~ 創七全部買回來</a>珍藏。</p> <p>惦記著創四還沒有破關，或許還是該認真把劇情走完，人生才不留遺憾。不過，要我乖乖無限四處跋涉打怪升級收集藥材已經是不可能的，人生苦短，經不起這麼消耗。我重回當年的老路，寫程式解地圖、抓對話，必要時改錢改道具，自由選擇享受自己喜歡的部分而不要變成一場苦行。快四十年過去，我現在已非當年初識 BASICA 的小菜雞，而是程式技巧成熟的開發老鳥，這兩年還多了 AI 武器在手，感覺像是領著現代化部隊重回古戰場。類似有部老電影<a href="https://zh.wikipedia.org/zh-tw/%E6%9C%80%E5%90%8E%E7%9A%84%E5%80%92%E8%AE%A1%E6%97%B6">碧血長天</a>，尼米茲號航空母艦穿越至珍珠港事件前一天的情節，年輕讀者們應該沒什麼人看過(真想看看 YouTube 有<a href="https://www.youtube.com/watch?v=cQWj26605gc">完整版</a>)，但若說到近期當紅的 AI 短劇「攜械入宋」大家應該就能想像了。</p> <p>用 DOSBox 跑 DOS EXE 動手複雜度較高，我發現有個 <a href="https://github.com/xu4-engine/u4">XU4 開源專案</a>，用現代 C++ 重製了 Ultima IV 的遊戲引擎，配合原始 DOS 資料檔，可以在 Windows/Linux 直接執行遊戲，而遊戲引擎是開源專案，代表我們可以任意修改擴充，運用 AI Coding，動動嘴巴就可以寫出任何想要的破解功能。在 XU4 加入網路呼叫與接收功能，另外用 Python + <a href="https://docs.python.org/zh-tw/3/library/tkinter.html">tkinter</a>(Python 內建 GUI 工具集)寫一個破解工具，在不同頁籤實作 NPC 對話窺探、地圖顯示、HP/MP/金錢/武器/防具/物品修改器、存檔管理工具，與 XU4 之間透過 UDP 傳輸溝通，消除遊戲枯燥乏味的環節，玩起來更有趣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214966598298.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639309214968623781.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639309214970584851.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639309214972567078.webp"></p> <p>程式是丟給 AI 寫的，細節不值一提，人知道架構與運作原理，真要介入不至於毫無頭緒就夠了，這大概就是我現在面對非重要性日常程式工具的態度。</p> <p data-slug="revisit-ultima-4" data-fbimg="https://i.postimg.cc/bNSfRVDH/thumbnail.jpg#1280#720"> </p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>之前提過我迷上寫程式，有一大原因源自學生時代為了破解 RPG 遊戲，用 BASIC 寫程式從資料檔抓地圖、偷看對話找線索，跟修改進度存檔加 HP/MP 加錢加道具。到後來本末倒置，花在寫程式的時間是玩遊戲的十倍，但驚喜發現樂趣也變十倍，自此深陷其中無法自拔，寫程式成了我的興趣、技能，和賴以維生的本事，直到三十多年後 AI 問世，風雲變色... (算了，先不提傷心事) 延伸閱讀：<a href="/blog/tetris-dos-game/">超級任務 - 修復三十年前自製 ASCII 版俄羅斯方塊</a></p> <p>而當年我最瘋的遊戲非創世紀 (Ultima) 莫屬，我是從創世紀四入坑的，那時沒有網路，也沒認識很會玩電腦的同學朋友，對 RPG 一無所知，純粹就是學校在光華商場旁邊，三不五時可以去逛電腦店買遊戲回家玩精訊跟智冠那種一片磁碟片 80 元、兩片 150 元、三片 230 元的遊戲回家玩。(幾十年後才知那些根本是盜版，<a href="https://www.sfoxstudio.com/10403/">盜版遊戲拷貝小弟的故事</a>)</p> <p>某年元旦剛好有幾天連假，想說還沒玩過 RPG，憑著封面挑了創世紀四 (天人合一) 回家，理由是感覺內容豐富比較耐玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" alt="thumbnail"><br> (在骨灰集散地找到<a href="https://endlessfight.org/discuz/forum.php?mod=viewthread&amp;tid=2194&amp;extra">完整說明書掃描</a>，好懷念)</p> <p>記得很清楚，從沒玩過類似遊戲，一頭栽進去發現根本被傳送到另一個世界，數不盡的 NPC，每個人有名字有故事，在廣闊的 Britannia 大陸四處奔波蒐集材料解謎解任務，還慢慢理解這遊戲不是打怪升級就能破關，你還得施捨乞丐捐血救人誠實不欺不貪不取，當個聖人才能拿到通關入場券。總之，那幾天除了吃飯跟累到不得不睡，我沒離開過電腦，幾天後假期結束回到現實恍如隔世... 後來因為錯過重要資訊找錯方向，開始鬼打牆一直無法推展進度，我開始朝另個方向發展，寫程式解析遊戲檔案看地圖找線索，偷改遊戲存檔加錢加糧升級變強，意外學會另一種領域的技能，而現在許多射茶包查問題的技巧，也是在當年就養成的。</p> <p>只是當時沒有網路資訊少，也沒有社群可以分享切磋，術德兼修之路太磨人又久攻不下，後來遇到其他好玩新遊戲，創四就被我棄坑了，始終沒破關。</p> <p>前陣子因為創世紀原作者 Garriott 計劃於 35 年著作權期滿後無償收回權利，為此 EA 決定把握機會賺最後一筆，在 Steam 跟 GOG 重新上架了全套 Ultima，價格還下殺到白菜價，我就一口氣把年少時光曾玩過的<a href="https://www.facebook.com/share/p/1GxR8eYwdM/">創四 ~ 創七全部買回來</a>珍藏。</p> <p>惦記著創四還沒有破關，或許還是該認真把劇情走完，人生才不留遺憾。不過，要我乖乖無限四處跋涉打怪升級收集藥材已經是不可能的，人生苦短，經不起這麼消耗。我重回當年的老路，寫程式解地圖、抓對話，必要時改錢改道具，自由選擇享受自己喜歡的部分而不要變成一場苦行。快四十年過去，我現在已非當年初識 BASICA 的小菜雞，而是程式技巧成熟的開發老鳥，這兩年還多了 AI 武器在手，感覺像是領著現代化部隊重回古戰場。類似有部老電影<a href="https://zh.wikipedia.org/zh-tw/%E6%9C%80%E5%90%8E%E7%9A%84%E5%80%92%E8%AE%A1%E6%97%B6">碧血長天</a>，尼米茲號航空母艦穿越至珍珠港事件前一天的情節，年輕讀者們應該沒什麼人看過(真想看看 YouTube 有<a href="https://www.youtube.com/watch?v=cQWj26605gc">完整版</a>)，但若說到近期當紅的 AI 短劇「攜械入宋」大家應該就能想像了。</p> <p>用 DOSBox 跑 DOS EXE 動手複雜度較高，我發現有個 <a href="https://github.com/xu4-engine/u4">XU4 開源專案</a>，用現代 C++ 重製了 Ultima IV 的遊戲引擎，配合原始 DOS 資料檔，可以在 Windows/Linux 直接執行遊戲，而遊戲引擎是開源專案，代表我們可以任意修改擴充，運用 AI Coding，動動嘴巴就可以寫出任何想要的破解功能。在 XU4 加入網路呼叫與接收功能，另外用 Python + <a href="https://docs.python.org/zh-tw/3/library/tkinter.html">tkinter</a>(Python 內建 GUI 工具集)寫一個破解工具，在不同頁籤實作 NPC 對話窺探、地圖顯示、HP/MP/金錢/武器/防具/物品修改器、存檔管理工具，與 XU4 之間透過 UDP 傳輸溝通，消除遊戲枯燥乏味的環節，玩起來更有趣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214966598298.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639309214968623781.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639309214970584851.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639309214972567078.webp"></p> <p>程式是丟給 AI 寫的，細節不值一提，人知道架構與運作原理，真要介入不至於毫無頭緒就夠了，這大概就是我現在面對非重要性日常程式工具的態度。</p> <p data-slug="revisit-ultima-4" data-fbimg="https://i.postimg.cc/bNSfRVDH/thumbnail.jpg#1280#720"> </p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" medium="image"/>
+    <pubDate>Sun, 22 Nov 2026 05:15:05 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[使用羅技賽車方向盤操作程式]]></title>
+    <link>https://blog.darkthread.net/blog/logitech-wingman-formula/</link>
+    <itunes:title><![CDATA[使用羅技賽車方向盤操作程式]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>之前在臉書社群拾荒撿了網友不要的古董級的初代羅技賽車方向盤(WingMan Formula 黃色款，1998 年出生，含油門煞車踏板)，想說接 ESP32 用它玩無線遙控車應該很好玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" alt="thumbnail"><br> <a href="https://www.reddit.com/r/simracing/comments/pwmwqt/were_these_the_official_pedals_of_the_logitech/">照片來源</a></p> <p>但到手後也沒測試過就丟在角落吃灰擱了好幾年，最近斷捨離重新盤點，看它挺佔空間便想檢查一下，若是壞掉的就丟掉。搖動方向盤聽到內部有零件咔咔聲，偶爾會從縫隙掉出黃色塑膠小碎塊，推測是某個零件脆化碎化，拆開沒看到，可能整個零件已粉碎消失，至少不會再咔咔響跟掉噴裝，呵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639308696338694393.jpg" alt="thumbnail"></p> <p>方向盤有附 25 PIN 序列埠接頭轉 USB，插上電腦，令人驚喜的是 Windows 11 居然可直接認出它 (但換個角度，連 30 年前的裝置都要繼續支援，Windows 的時代包袱真大 😛)，用主控台 joy.cpl 管理測試，進退檔撥片無法使用(不確定是壞了還是需要特殊方法讀取)，方向盤油門煞車跟四顆鈕都正常。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639308696340512395.webp"></p> <p>那可以用它玩賽車嗎？問了 AI，發現居然有個 GPL 開源賽車遊戲 - <a href="https://www.speed-dreams.org/">Speed Dreams</a>，用我的 i5 12 代內顯也能跑，就醬，沒多花半毛錢，我體驗了用專用方向盤玩賽車遊戲的感覺，哈~ (但瞧這駕駛技術，很明顯我不配擁有它 XD)</p> <p><a href="https://www.youtube.com/watch?v=RENh36BDpp0">Speed Dreams 試玩</a></p> <p>那麼，我可以寫支 C# 程式用它當輸入嗎？Windows Runtime（WinRT）API 內建型別 <a href="https://learn.microsoft.com/zh-tw/uwp/api/windows.gaming.input.rawgamecontroller?WT.mc_id=DOP-MVP-37580">Windows.Gaming.Input.RawGameController</a> 方便存取遊戲控制器輸入，透過 GetCurrentReading() 可讀取按鈕、開關及軸等三種陣列，就這麼簡單。</p> <pre><code>// 使用 Windows.Gaming.Input.RawGameController 可直接讀取系統內建 HID 驅動之裝置
+using Windows.Gaming.Input;
+// 鎖定 Logitech WingMan Formula (Yellow) 的 Vendor ID 與 Product ID
+const ushort LogitechVid = 0x046D;
+const ushort WingmanFormulaYellowPid = 0xC202;
+RawGameController? wheel = null;
+using var found = new ManualResetEventSlim();
+void TryPick(RawGameController c)
+{
+// 限定 Logitech WingMan Formula (Yellow)
+if (c.HardwareVendorId == LogitechVid &amp;&amp; c.HardwareProductId == WingmanFormulaYellowPid)
+{
+wheel = c;
+found.Set();
+}
+}
+// 先掛事件，允許 foreach 後加入的裝置有機會被捕捉，若還是沒找到就等三秒
+RawGameController.RawGameControllerAdded += (_, c) =&gt; TryPick(c);
+foreach (var c in RawGameController.RawGameControllers) TryPick(c);
+if (!found.Wait(TimeSpan.FromSeconds(3)) || wheel is null)
+{
+Console.WriteLine("找不到 WingMan Formula (Yellow)。目前偵測到的控制器：");
+foreach (var c in RawGameController.RawGameControllers)
+Console.WriteLine($"  {c.DisplayName}  VID={c.HardwareVendorId:X4} PID={c.HardwareProductId:X4}");
+return;
+}
+var buttons = new bool[wheel.ButtonCount];
+var switches = new GameControllerSwitchPosition[wheel.SwitchCount];
+var axes = new double[wheel.AxisCount];
+Console.Clear();
+Console.CursorVisible = false;
+Console.WriteLine($"{wheel.DisplayName}");
+Console.WriteLine($"Axes={wheel.AxisCount}  Buttons={wheel.ButtonCount}  Switches={wheel.SwitchCount}   (Ctrl+C 結束)");
+Console.WriteLine();
+var running = true;
+Console.CancelKeyPress += (_, e) =&gt; { e.Cancel = true; running = false; };
+while (running)
+{
+// 讀取目前的按鈕、開關與軸狀態，有可能為快照值未更新，可由 timestamp 判斷是否新資料
+ulong timestamp = wheel.GetCurrentReading(buttons, switches, axes);
+Console.SetCursorPosition(0, 3);
+// 軸的原始值範圍是 0.0 ~ 1.0；方向盤通常是 Axis 0，另轉成 -1 ~ +1 方便看中心
+for (int i = 0; i &lt; axes.Length; i++)
+{
+double v = axes[i];
+string bar = new string('#', (int)Math.Round(v * 40)).PadRight(40, '.');
+Console.WriteLine($"Axis {i}: {v,6:0.000}  ({v * 2 - 1,6:+0.000;-0.000})  [{bar}]");
+}
+// 按鈕編號以 1 起算，與 joy.cpl 的顯示一致
+Console.Write("Buttons: ");
+for (int i = 0; i &lt; buttons.Length; i++)
+Console.Write(buttons[i] ? $"[{i + 1}] " : $" {i + 1}  ");
+Console.WriteLine();
+for (int i = 0; i &lt; switches.Length; i++)
+Console.WriteLine($"Switch {i}: {switches[i],-12}");
+Console.WriteLine($"Timestamp: {timestamp}        ");
+Thread.Sleep(16); // 約 60 Hz 輪詢
+}
+Console.CursorVisible = true;
+</code></pre> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639308696342270364.webp"></p> <p>再來，就是一句話叫 AI 寫個用方向盤控制的賽車遊戲了~ (順便試了先前做的 <a href="/blog/hello-photino-net/">Photino + Vue</a> Skill)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639308696344122258.webp"></p> <p>花了大約 15 分鐘，驗收!</p> <p><a href="https://www.youtube.com/watch?v=MAe4F7FU2b4">Vibe Coding 賽車遊戲</a></p> <p data-slug="logitech-wingman-formula" data-title-en="From Dusty Junk to Racing Rig: Reading a 1998 Logitech Wheel with C#" data-catg=".NET" data-fbimg="https://i.postimg.cc/CMHQWYND/image.png#1263#774">Revived a 1998 Logitech WingMan Formula Yellow wheel rescued from a Facebook giveaway. Windows 11 recognized it instantly. I tested it with joy.cpl, raced in the open-source Speed Dreams, read its inputs in C# via RawGameController, and had AI build a wheel-controlled racing game in 15 minutes.</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>之前在臉書社群拾荒撿了網友不要的古董級的初代羅技賽車方向盤(WingMan Formula 黃色款，1998 年出生，含油門煞車踏板)，想說接 ESP32 用它玩無線遙控車應該很好玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" alt="thumbnail"><br> <a href="https://www.reddit.com/r/simracing/comments/pwmwqt/were_these_the_official_pedals_of_the_logitech/">照片來源</a></p> <p>但到手後也沒測試過就丟在角落吃灰擱了好幾年，最近斷捨離重新盤點，看它挺佔空間便想檢查一下，若是壞掉的就丟掉。搖動方向盤聽到內部有零件咔咔聲，偶爾會從縫隙掉出黃色塑膠小碎塊，推測是某個零件脆化碎化，拆開沒看到，可能整個零件已粉碎消失，至少不會再咔咔響跟掉噴裝，呵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639308696338694393.jpg" alt="thumbnail"></p> <p>方向盤有附 25 PIN 序列埠接頭轉 USB，插上電腦，令人驚喜的是 Windows 11 居然可直接認出它 (但換個角度，連 30 年前的裝置都要繼續支援，Windows 的時代包袱真大 😛)，用主控台 joy.cpl 管理測試，進退檔撥片無法使用(不確定是壞了還是需要特殊方法讀取)，方向盤油門煞車跟四顆鈕都正常。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639308696340512395.webp"></p> <p>那可以用它玩賽車嗎？問了 AI，發現居然有個 GPL 開源賽車遊戲 - <a href="https://www.speed-dreams.org/">Speed Dreams</a>，用我的 i5 12 代內顯也能跑，就醬，沒多花半毛錢，我體驗了用專用方向盤玩賽車遊戲的感覺，哈~ (但瞧這駕駛技術，很明顯我不配擁有它 XD)</p> <p><a href="https://www.youtube.com/watch?v=RENh36BDpp0">Speed Dreams 試玩</a></p> <p>那麼，我可以寫支 C# 程式用它當輸入嗎？Windows Runtime（WinRT）API 內建型別 <a href="https://learn.microsoft.com/zh-tw/uwp/api/windows.gaming.input.rawgamecontroller?WT.mc_id=DOP-MVP-37580">Windows.Gaming.Input.RawGameController</a> 方便存取遊戲控制器輸入，透過 GetCurrentReading() 可讀取按鈕、開關及軸等三種陣列，就這麼簡單。</p> <pre><code>// 使用 Windows.Gaming.Input.RawGameController 可直接讀取系統內建 HID 驅動之裝置
+using Windows.Gaming.Input;
+// 鎖定 Logitech WingMan Formula (Yellow) 的 Vendor ID 與 Product ID
+const ushort LogitechVid = 0x046D;
+const ushort WingmanFormulaYellowPid = 0xC202;
+RawGameController? wheel = null;
+using var found = new ManualResetEventSlim();
+void TryPick(RawGameController c)
+{
+// 限定 Logitech WingMan Formula (Yellow)
+if (c.HardwareVendorId == LogitechVid &amp;&amp; c.HardwareProductId == WingmanFormulaYellowPid)
+{
+wheel = c;
+found.Set();
+}
+}
+// 先掛事件，允許 foreach 後加入的裝置有機會被捕捉，若還是沒找到就等三秒
+RawGameController.RawGameControllerAdded += (_, c) =&gt; TryPick(c);
+foreach (var c in RawGameController.RawGameControllers) TryPick(c);
+if (!found.Wait(TimeSpan.FromSeconds(3)) || wheel is null)
+{
+Console.WriteLine("找不到 WingMan Formula (Yellow)。目前偵測到的控制器：");
+foreach (var c in RawGameController.RawGameControllers)
+Console.WriteLine($"  {c.DisplayName}  VID={c.HardwareVendorId:X4} PID={c.HardwareProductId:X4}");
+return;
+}
+var buttons = new bool[wheel.ButtonCount];
+var switches = new GameControllerSwitchPosition[wheel.SwitchCount];
+var axes = new double[wheel.AxisCount];
+Console.Clear();
+Console.CursorVisible = false;
+Console.WriteLine($"{wheel.DisplayName}");
+Console.WriteLine($"Axes={wheel.AxisCount}  Buttons={wheel.ButtonCount}  Switches={wheel.SwitchCount}   (Ctrl+C 結束)");
+Console.WriteLine();
+var running = true;
+Console.CancelKeyPress += (_, e) =&gt; { e.Cancel = true; running = false; };
+while (running)
+{
+// 讀取目前的按鈕、開關與軸狀態，有可能為快照值未更新，可由 timestamp 判斷是否新資料
+ulong timestamp = wheel.GetCurrentReading(buttons, switches, axes);
+Console.SetCursorPosition(0, 3);
+// 軸的原始值範圍是 0.0 ~ 1.0；方向盤通常是 Axis 0，另轉成 -1 ~ +1 方便看中心
+for (int i = 0; i &lt; axes.Length; i++)
+{
+double v = axes[i];
+string bar = new string('#', (int)Math.Round(v * 40)).PadRight(40, '.');
+Console.WriteLine($"Axis {i}: {v,6:0.000}  ({v * 2 - 1,6:+0.000;-0.000})  [{bar}]");
+}
+// 按鈕編號以 1 起算，與 joy.cpl 的顯示一致
+Console.Write("Buttons: ");
+for (int i = 0; i &lt; buttons.Length; i++)
+Console.Write(buttons[i] ? $"[{i + 1}] " : $" {i + 1}  ");
+Console.WriteLine();
+for (int i = 0; i &lt; switches.Length; i++)
+Console.WriteLine($"Switch {i}: {switches[i],-12}");
+Console.WriteLine($"Timestamp: {timestamp}        ");
+Thread.Sleep(16); // 約 60 Hz 輪詢
+}
+Console.CursorVisible = true;
+</code></pre> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639308696342270364.webp"></p> <p>再來，就是一句話叫 AI 寫個用方向盤控制的賽車遊戲了~ (順便試了先前做的 <a href="/blog/hello-photino-net/">Photino + Vue</a> Skill)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639308696344122258.webp"></p> <p>花了大約 15 分鐘，驗收!</p> <p><a href="https://www.youtube.com/watch?v=MAe4F7FU2b4">Vibe Coding 賽車遊戲</a></p> <p data-slug="logitech-wingman-formula" data-title-en="From Dusty Junk to Racing Rig: Reading a 1998 Logitech Wheel with C#" data-catg=".NET" data-fbimg="https://i.postimg.cc/CMHQWYND/image.png#1263#774">Revived a 1998 Logitech WingMan Formula Yellow wheel rescued from a Facebook giveaway. Windows 11 recognized it instantly. I tested it with joy.cpl, raced in the open-source Speed Dreams, read its inputs in C# via RawGameController, and had AI build a wheel-controlled racing game in 15 minutes.</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>之前在臉書社群拾荒撿了網友不要的古董級的初代羅技賽車方向盤(WingMan Formula 黃色款，1998 年出生，含油門煞車踏板)，想說接 ESP32 用它玩無線遙控車應該很好玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" alt="thumbnail"><br> <a href="https://www.reddit.com/r/simracing/comments/pwmwqt/were_these_the_official_pedals_of_the_logitech/">照片來源</a></p> <p>但到手後也沒測試過就丟在角落吃灰擱了好幾年，最近斷捨離重新盤點，看它挺佔空間便想檢查一下，若是壞掉的就丟掉。搖動方向盤聽到內部有零件咔咔聲，偶爾會從縫隙掉出黃色塑膠小碎塊，推測是某個零件脆化碎化，拆開沒看到，可能整個零件已粉碎消失，至少不會再咔咔響跟掉噴裝，呵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639308696338694393.jpg" alt="thumbnail"></p> <p>方向盤有附 25 PIN 序列埠接頭轉 USB，插上電腦，令人驚喜的是 Windows 11 居然可直接認出它 (但換個角度，連 30 年前的裝置都要繼續支援，Windows 的時代包袱真大 😛)，用主控台 joy.cpl 管理測試，進退檔撥片無法使用(不確定是壞了還是需要特殊方法讀取)，方向盤油門煞車跟四顆鈕都正常。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639308696340512395.webp"></p> <p>那可以用它玩賽車嗎？問了 AI，發現居然有個 GPL 開源賽車遊戲 - <a href="https://www.speed-dreams.org/">Speed Dreams</a>，用我的 i5 12 代內顯也能跑，就醬，沒多花半毛錢，我體驗了用專用方向盤玩賽車遊戲的感覺，哈~ (但瞧這駕駛技術，很明顯我不配擁有它 XD)</p> <p><a href="https://www.youtube.com/watch?v=RENh36BDpp0">Speed Dreams 試玩</a></p> <p>那麼，我可以寫支 C# 程式用它當輸入嗎？Windows Runtime（WinRT）API 內建型別 <a href="https://learn.microsoft.com/zh-tw/uwp/api/windows.gaming.input.rawgamecontroller?WT.mc_id=DOP-MVP-37580">Windows.Gaming.Input.RawGameController</a> 方便存取遊戲控制器輸入，透過 GetCurrentReading() 可讀取按鈕、開關及軸等三種陣列，就這麼簡單。</p> <pre><code>// 使用 Windows.Gaming.Input.RawGameController 可直接讀取系統內建 HID 驅動之裝置
+using Windows.Gaming.Input;
+// 鎖定 Logitech WingMan Formula (Yellow) 的 Vendor ID 與 Product ID
+const ushort LogitechVid = 0x046D;
+const ushort WingmanFormulaYellowPid = 0xC202;
+RawGameController? wheel = null;
+using var found = new ManualResetEventSlim();
+void TryPick(RawGameController c)
+{
+// 限定 Logitech WingMan Formula (Yellow)
+if (c.HardwareVendorId == LogitechVid &amp;&amp; c.HardwareProductId == WingmanFormulaYellowPid)
+{
+wheel = c;
+found.Set();
+}
+}
+// 先掛事件，允許 foreach 後加入的裝置有機會被捕捉，若還是沒找到就等三秒
+RawGameController.RawGameControllerAdded += (_, c) =&gt; TryPick(c);
+foreach (var c in RawGameController.RawGameControllers) TryPick(c);
+if (!found.Wait(TimeSpan.FromSeconds(3)) || wheel is null)
+{
+Console.WriteLine("找不到 WingMan Formula (Yellow)。目前偵測到的控制器：");
+foreach (var c in RawGameController.RawGameControllers)
+Console.WriteLine($"  {c.DisplayName}  VID={c.HardwareVendorId:X4} PID={c.HardwareProductId:X4}");
+return;
+}
+var buttons = new bool[wheel.ButtonCount];
+var switches = new GameControllerSwitchPosition[wheel.SwitchCount];
+var axes = new double[wheel.AxisCount];
+Console.Clear();
+Console.CursorVisible = false;
+Console.WriteLine($"{wheel.DisplayName}");
+Console.WriteLine($"Axes={wheel.AxisCount}  Buttons={wheel.ButtonCount}  Switches={wheel.SwitchCount}   (Ctrl+C 結束)");
+Console.WriteLine();
+var running = true;
+Console.CancelKeyPress += (_, e) =&gt; { e.Cancel = true; running = false; };
+while (running)
+{
+// 讀取目前的按鈕、開關與軸狀態，有可能為快照值未更新，可由 timestamp 判斷是否新資料
+ulong timestamp = wheel.GetCurrentReading(buttons, switches, axes);
+Console.SetCursorPosition(0, 3);
+// 軸的原始值範圍是 0.0 ~ 1.0；方向盤通常是 Axis 0，另轉成 -1 ~ +1 方便看中心
+for (int i = 0; i &lt; axes.Length; i++)
+{
+double v = axes[i];
+string bar = new string('#', (int)Math.Round(v * 40)).PadRight(40, '.');
+Console.WriteLine($"Axis {i}: {v,6:0.000}  ({v * 2 - 1,6:+0.000;-0.000})  [{bar}]");
+}
+// 按鈕編號以 1 起算，與 joy.cpl 的顯示一致
+Console.Write("Buttons: ");
+for (int i = 0; i &lt; buttons.Length; i++)
+Console.Write(buttons[i] ? $"[{i + 1}] " : $" {i + 1}  ");
+Console.WriteLine();
+for (int i = 0; i &lt; switches.Length; i++)
+Console.WriteLine($"Switch {i}: {switches[i],-12}");
+Console.WriteLine($"Timestamp: {timestamp}        ");
+Thread.Sleep(16); // 約 60 Hz 輪詢
+}
+Console.CursorVisible = true;
+</code></pre> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639308696342270364.webp"></p> <p>再來，就是一句話叫 AI 寫個用方向盤控制的賽車遊戲了~ (順便試了先前做的 <a href="/blog/hello-photino-net/">Photino + Vue</a> Skill)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639308696344122258.webp"></p> <p>花了大約 15 分鐘，驗收!</p> <p><a href="https://www.youtube.com/watch?v=MAe4F7FU2b4">Vibe Coding 賽車遊戲</a></p> <p data-slug="logitech-wingman-formula" data-title-en="From Dusty Junk to Racing Rig: Reading a 1998 Logitech Wheel with C#" data-catg=".NET" data-fbimg="https://i.postimg.cc/CMHQWYND/image.png#1263#774">Revived a 1998 Logitech WingMan Formula Yellow wheel rescued from a Facebook giveaway. Windows 11 recognized it instantly. I tested it with joy.cpl, raced in the open-source Speed Dreams, read its inputs in C# via RawGameController, and had AI build a wheel-controlled racing game in 15 minutes.</p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" medium="image"/>
+    <pubDate>Sat, 21 Nov 2026 14:48:47 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[nmcli 常用指令]]></title>
+    <link>https://blog.darkthread.net/blog/nmcli/</link>
+    <itunes:title><![CDATA[nmcli 常用指令]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>最近的主要工作環境搬到 RHEL，設定管理與除錯指令跟 Debian/Ubuntu 有點不同，雖然問 AI 都能解決，但問事、無腦貼指令的人肉 Proxy 當多了，覺得自己很廢。類似動作做過三五次卻沒進腦子，下次再遇到得重新問一次巴望著 AI 搞定，人沒半點能力處理，堂堂茶包射手淪落至此，令人不勝唏噓! 想想，還是花點時間把這點基本技能學起來吧。</p> <p>我對 Linux 的網路設定印象還留在古代，是用 net-tools 的 <code>ifconfig</code>、<code>route</code> 臨時設定，重開機後失效：</p> <pre><code>ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up
+route add default gw 192.168.1.1
+ifconfig eth0:0 192.168.1.101 netmask 255.255.255.0          # 以別名介面加第二個 IP
+route add -net 172.16.0.0 netmask 255.255.0.0 gw 192.168.1.254
+echo "nameserver 8.8.8.8" &gt; /etc/resolv.conf
+</code></pre> <p>永久設定則要改設定檔，RHEL / CentOS：</p> <pre><code># /etc/sysconfig/network-scripts/ifcfg-eth0
+DEVICE=eth0
+BOOTPROTO=none     # dhcp 為 DHCP
+ONBOOT=yes
+IPADDR=192.168.1.100
+PREFIX=24
+GATEWAY=192.168.1.1
+DNS1=8.8.8.8
+</code></pre> <p>用 <code>service network restart</code> 或 <code>ifdown eth0 &amp;&amp; ifup eth0</code> 套用，靜態路由另寫在 <code>route-eth0</code>。</p> <p>而 Debian / Ubuntu 則是：</p> <pre><code># /etc/network/interfaces
+auto eth0
+iface eth0 inet static
+address 192.168.1.100
+netmask 255.255.255.0
+gateway 192.168.1.1
+</code></pre> <p><code>/etc/init.d/networking restart</code> 或 <code>ifdown eth0 &amp;&amp; ifup eth0</code> 套用。</p> <p>近代的 Linux 許多改用 NetworkManager 管理(尤其是桌面版)，ssh 登入操作則有 <code>nmcli</code> 指令，比編輯設定檔友善許多。不同 Linux 發行版採用的做法不同，整理如下：</p> <table><thead><tr><th>發行版</th><th>預設網路管理</th><th>永久設定位置</th><th>主要設定方式</th></tr></thead><tbody><tr><td>RHEL 9 / 10、Rocky、AlmaLinux、Fedora</td><td>NetworkManager</td><td><code>/etc/NetworkManager/system-connections/*.nmconnection</code></td><td><code>nmcli</code>、<code>nmtui</code></td></tr><tr><td>SLES 16、openSUSE Leap 16</td><td>NetworkManager (wicked 已移除)</td><td>同上</td><td><code>nmcli</code></td></tr><tr><td>SLES 15</td><td>wicked 或 NetworkManager</td><td><code>/etc/sysconfig/network/ifcfg-*</code> (wicked)</td><td>YaST、wicked</td></tr><tr><td>Debian 12 / 13 (未裝桌面)</td><td>ifupdown</td><td><code>/etc/network/interfaces</code></td><td>編輯檔案後 <code>ifdown</code> / <code>ifup</code></td></tr><tr><td>Debian 12 / 13 (有裝桌面)</td><td>NetworkManager</td><td>keyfile</td><td><code>nmcli</code>、GUI</td></tr><tr><td>Ubuntu Server 18.04 以後</td><td>Netplan + systemd-networkd</td><td><code>/etc/netplan/*.yaml</code></td><td>編輯 YAML 後 <code>netplan apply</code></td></tr><tr><td>Ubuntu Desktop 23.10 以後</td><td>Netplan + NetworkManager</td><td><code>/etc/netplan/</code> (NetworkManager 寫回 YAML)</td><td><code>nmcli</code>、GUI 或 Netplan</td></tr></tbody></table> <p>Red Hat 從 2014 RHEL 7 起預設使用 NetworkManager (CLI 工具為 nmcli，預設沒裝 net-tools，難怪我連 ifconfig 都找不到) 管理網卡設定。指令工具從 <code>ifconfig</code> 換成 <code>ip</code>，從手改設定檔換成由 NetworkManager 統一管理，這篇便會以 <code>nmcli</code> 為主。</p> <p><code>nmcli</code> 是 NetworkManager 的命令列工具，設定會永久保存，重開機後仍有效。操作上有兩個核心物件：</p> <ul><li>device：實體或虛擬網卡 (如 <code>eth0</code>、<code>wlan0</code>)。</li> <li>connection：連線設定檔 (profile)，IP、DNS、路由等都存在這裡，一張網卡可有多個 profile，但同時只能啟用一個。修改 connection 後須重新啟用 (<code>nmcli connection up</code>) 才會生效。</li></ul> <p>輸入指令時可善用縮寫，如 <code>nmcli c</code> = <code>nmcli connection</code>、<code>nmcli d</code> = <code>nmcli device</code>。以下假設網卡為 <code>eth0</code>、連線名稱為 <code>LAN</code>，整理常用到的操作：</p> <p>一、列舉網卡</p> <pre><code># 列出所有網卡及狀態
+nmcli device status
+# 查看指定網卡詳細資訊 (MAC、IP、閘道器、DNS)
+nmcli device show eth0
+# 列出所有連線設定檔
+nmcli connection show
+# 只列出啟用中的連線
+nmcli connection show --active
+# 查看指定連線的完整設定
+nmcli connection show LAN
+</code></pre> <p>二、啟用與停用網卡</p> <pre><code># 以 device 層級連線 / 中斷
+nmcli device connect eth0
+nmcli device disconnect eth0
+# 以 connection 層級啟用 / 停用
+nmcli connection up LAN
+nmcli connection down LAN
+# 開機時是否自動連線
+nmcli connection modify LAN connection.autoconnect yes
+# 無線網卡電源開關
+nmcli radio wifi off
+nmcli radio wifi on
+# 整體網路開關 (會中斷所有連線，遠端操作時小心)
+nmcli networking off
+nmcli networking on
+</code></pre> <p>註：<code>device disconnect</code> 會阻止該網卡自動重連，直到手動 <code>connect</code> 為止；<code>connection down</code> 則只停用該 profile。</p> <p>三、設定無線連線 (SSID 及密碼)</p> <pre><code># 掃描附近基地台
+nmcli device wifi list
+nmcli device wifi rescan
+# 一行完成連線，並自動建立 connection profile
+nmcli device wifi connect "MySSID" password "MyPassword" ifname wlan0
+# 隱藏 SSID
+nmcli device wifi connect "MySSID" password "MyPassword" hidden yes
+# 互動式輸入密碼 (避免密碼留在 shell history)
+nmcli --ask device wifi connect "MySSID"
+</code></pre> <p>以 <code>connection add</code> 手動建立 (適合寫成 script)：</p> <pre><code>nmcli connection add type wifi con-name HomeWiFi ifname wlan0 ssid "MySSID" \
+wifi-sec.key-mgmt wpa-psk wifi-sec.psk "MyPassword"
+nmcli connection up HomeWiFi
+</code></pre> <p>四、設定網卡使用 DHCP</p> <pre><code># 新建 DHCP 連線
+nmcli connection add type ethernet con-name LAN ifname eth0 ipv4.method auto
+# 將既有固定 IP 連線改回 DHCP (須清除固定設定，否則會與 DHCP 位址並存)
+nmcli connection modify LAN ipv4.method auto \
+ipv4.addresses "" ipv4.gateway "" ipv4.dns ""
+nmcli connection up LAN
+</code></pre> <p>提醒：若使用 DHCP 取得 IP，但 DNS 改用自訂值：</p> <pre><code>nmcli connection modify LAN ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 8.8.8.8"
+</code></pre> <p>五、設定固定 IP (含閘道器、DNS)</p> <pre><code># 新建
+nmcli connection add type ethernet con-name LAN ifname eth0 \
+ipv4.method manual \
+ipv4.addresses 192.168.1.100/24 \
+ipv4.gateway 192.168.1.1 \
+ipv4.dns "192.168.1.1 8.8.8.8" \
+ipv4.dns-search "example.local"
+# 修改既有連線
+nmcli connection modify LAN ipv4.method manual \
+ipv4.addresses 192.168.1.100/24 \
+ipv4.gateway 192.168.1.1 \
+ipv4.dns "192.168.1.1 8.8.8.8"
+nmcli connection up LAN
+# 驗證
+ip addr show eth0
+ip route
+nmcli device show eth0 | grep DNS # 或 cat /etc/resolv.conf
+</code></pre> <p>注意 <code>ipv4.method manual</code> 必須搭配 <code>ipv4.addresses</code>，否則指令會失敗。</p> <p>六、為網卡加入額外 IP</p> <p>屬性前加 <code>+</code> 為附加，加 <code>-</code> 為移除；不加則整個覆寫。</p> <pre><code># 加入第二、第三個 IP
+nmcli connection modify LAN +ipv4.addresses 192.168.1.101/24
+nmcli connection modify LAN +ipv4.addresses "10.0.0.5/24, 10.0.0.6/24"
+nmcli connection up LAN
+# 移除其中一個
+nmcli connection modify LAN -ipv4.addresses 192.168.1.101/24
+nmcli connection up LAN
+</code></pre> <p>不想中斷連線時，可改用 <code>nmcli device reapply eth0</code> 套用變更。</p> <p>七、加入指定路由規則</p> <p>語法：<code>ipv4.routes "目的網段[/prefix] [下一跳] [metric] [屬性=值] ..."</code></p> <pre><code># 加入靜態路由：往 172.16.0.0/16 經 192.168.1.254
+nmcli connection modify LAN +ipv4.routes "172.16.0.0/16 192.168.1.254"
+# 指定 metric (數字小的優先)
+nmcli connection modify LAN +ipv4.routes "10.10.0.0/16 192.168.1.253 100"
+# 一次加入多筆 (逗號分隔)
+nmcli connection modify LAN +ipv4.routes "172.16.0.0/16 192.168.1.254, 10.20.0.0/16 192.168.1.253"
+# 移除指定路由
+nmcli connection modify LAN -ipv4.routes "172.16.0.0/16 192.168.1.254"
+# 套用並驗證
+nmcli connection up LAN
+ip route
+</code></pre> <p>進階：Policy-based routing (依來源位址走不同路由表)：</p> <pre><code>nmcli connection modify LAN \
+ipv4.routes "0.0.0.0/0 192.168.1.254 table=5000" \
+ipv4.routing-rules "priority 5 from 192.168.1.0/24 table 5000"
+</code></pre> <p>其他常用選項：</p> <pre><code># 此連線不作為預設閘道 (多網卡時常用)
+nmcli connection modify LAN ipv4.never-default yes
+# 忽略 DHCP 給的路由
+nmcli connection modify LAN ipv4.ignore-auto-routes yes
+</code></pre> <p data-slug="nmcli" data-fbimg="https://cdn.pixabay.com/photo/2016/08/05/16/51/network-1572617_1280.jpg#1280#720"> </p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>最近的主要工作環境搬到 RHEL，設定管理與除錯指令跟 Debian/Ubuntu 有點不同，雖然問 AI 都能解決，但問事、無腦貼指令的人肉 Proxy 當多了，覺得自己很廢。類似動作做過三五次卻沒進腦子，下次再遇到得重新問一次巴望著 AI 搞定，人沒半點能力處理，堂堂茶包射手淪落至此，令人不勝唏噓! 想想，還是花點時間把這點基本技能學起來吧。</p> <p>我對 Linux 的網路設定印象還留在古代，是用 net-tools 的 <code>ifconfig</code>、<code>route</code> 臨時設定，重開機後失效：</p> <pre><code>ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up
+route add default gw 192.168.1.1
+ifconfig eth0:0 192.168.1.101 netmask 255.255.255.0          # 以別名介面加第二個 IP
+route add -net 172.16.0.0 netmask 255.255.0.0 gw 192.168.1.254
+echo "nameserver 8.8.8.8" &gt; /etc/resolv.conf
+</code></pre> <p>永久設定則要改設定檔，RHEL / CentOS：</p> <pre><code># /etc/sysconfig/network-scripts/ifcfg-eth0
+DEVICE=eth0
+BOOTPROTO=none     # dhcp 為 DHCP
+ONBOOT=yes
+IPADDR=192.168.1.100
+PREFIX=24
+GATEWAY=192.168.1.1
+DNS1=8.8.8.8
+</code></pre> <p>用 <code>service network restart</code> 或 <code>ifdown eth0 &amp;&amp; ifup eth0</code> 套用，靜態路由另寫在 <code>route-eth0</code>。</p> <p>而 Debian / Ubuntu 則是：</p> <pre><code># /etc/network/interfaces
+auto eth0
+iface eth0 inet static
+address 192.168.1.100
+netmask 255.255.255.0
+gateway 192.168.1.1
+</code></pre> <p><code>/etc/init.d/networking restart</code> 或 <code>ifdown eth0 &amp;&amp; ifup eth0</code> 套用。</p> <p>近代的 Linux 許多改用 NetworkManager 管理(尤其是桌面版)，ssh 登入操作則有 <code>nmcli</code> 指令，比編輯設定檔友善許多。不同 Linux 發行版採用的做法不同，整理如下：</p> <table><thead><tr><th>發行版</th><th>預設網路管理</th><th>永久設定位置</th><th>主要設定方式</th></tr></thead><tbody><tr><td>RHEL 9 / 10、Rocky、AlmaLinux、Fedora</td><td>NetworkManager</td><td><code>/etc/NetworkManager/system-connections/*.nmconnection</code></td><td><code>nmcli</code>、<code>nmtui</code></td></tr><tr><td>SLES 16、openSUSE Leap 16</td><td>NetworkManager (wicked 已移除)</td><td>同上</td><td><code>nmcli</code></td></tr><tr><td>SLES 15</td><td>wicked 或 NetworkManager</td><td><code>/etc/sysconfig/network/ifcfg-*</code> (wicked)</td><td>YaST、wicked</td></tr><tr><td>Debian 12 / 13 (未裝桌面)</td><td>ifupdown</td><td><code>/etc/network/interfaces</code></td><td>編輯檔案後 <code>ifdown</code> / <code>ifup</code></td></tr><tr><td>Debian 12 / 13 (有裝桌面)</td><td>NetworkManager</td><td>keyfile</td><td><code>nmcli</code>、GUI</td></tr><tr><td>Ubuntu Server 18.04 以後</td><td>Netplan + systemd-networkd</td><td><code>/etc/netplan/*.yaml</code></td><td>編輯 YAML 後 <code>netplan apply</code></td></tr><tr><td>Ubuntu Desktop 23.10 以後</td><td>Netplan + NetworkManager</td><td><code>/etc/netplan/</code> (NetworkManager 寫回 YAML)</td><td><code>nmcli</code>、GUI 或 Netplan</td></tr></tbody></table> <p>Red Hat 從 2014 RHEL 7 起預設使用 NetworkManager (CLI 工具為 nmcli，預設沒裝 net-tools，難怪我連 ifconfig 都找不到) 管理網卡設定。指令工具從 <code>ifconfig</code> 換成 <code>ip</code>，從手改設定檔換成由 NetworkManager 統一管理，這篇便會以 <code>nmcli</code> 為主。</p> <p><code>nmcli</code> 是 NetworkManager 的命令列工具，設定會永久保存，重開機後仍有效。操作上有兩個核心物件：</p> <ul><li>device：實體或虛擬網卡 (如 <code>eth0</code>、<code>wlan0</code>)。</li> <li>connection：連線設定檔 (profile)，IP、DNS、路由等都存在這裡，一張網卡可有多個 profile，但同時只能啟用一個。修改 connection 後須重新啟用 (<code>nmcli connection up</code>) 才會生效。</li></ul> <p>輸入指令時可善用縮寫，如 <code>nmcli c</code> = <code>nmcli connection</code>、<code>nmcli d</code> = <code>nmcli device</code>。以下假設網卡為 <code>eth0</code>、連線名稱為 <code>LAN</code>，整理常用到的操作：</p> <p>一、列舉網卡</p> <pre><code># 列出所有網卡及狀態
+nmcli device status
+# 查看指定網卡詳細資訊 (MAC、IP、閘道器、DNS)
+nmcli device show eth0
+# 列出所有連線設定檔
+nmcli connection show
+# 只列出啟用中的連線
+nmcli connection show --active
+# 查看指定連線的完整設定
+nmcli connection show LAN
+</code></pre> <p>二、啟用與停用網卡</p> <pre><code># 以 device 層級連線 / 中斷
+nmcli device connect eth0
+nmcli device disconnect eth0
+# 以 connection 層級啟用 / 停用
+nmcli connection up LAN
+nmcli connection down LAN
+# 開機時是否自動連線
+nmcli connection modify LAN connection.autoconnect yes
+# 無線網卡電源開關
+nmcli radio wifi off
+nmcli radio wifi on
+# 整體網路開關 (會中斷所有連線，遠端操作時小心)
+nmcli networking off
+nmcli networking on
+</code></pre> <p>註：<code>device disconnect</code> 會阻止該網卡自動重連，直到手動 <code>connect</code> 為止；<code>connection down</code> 則只停用該 profile。</p> <p>三、設定無線連線 (SSID 及密碼)</p> <pre><code># 掃描附近基地台
+nmcli device wifi list
+nmcli device wifi rescan
+# 一行完成連線，並自動建立 connection profile
+nmcli device wifi connect "MySSID" password "MyPassword" ifname wlan0
+# 隱藏 SSID
+nmcli device wifi connect "MySSID" password "MyPassword" hidden yes
+# 互動式輸入密碼 (避免密碼留在 shell history)
+nmcli --ask device wifi connect "MySSID"
+</code></pre> <p>以 <code>connection add</code> 手動建立 (適合寫成 script)：</p> <pre><code>nmcli connection add type wifi con-name HomeWiFi ifname wlan0 ssid "MySSID" \
+wifi-sec.key-mgmt wpa-psk wifi-sec.psk "MyPassword"
+nmcli connection up HomeWiFi
+</code></pre> <p>四、設定網卡使用 DHCP</p> <pre><code># 新建 DHCP 連線
+nmcli connection add type ethernet con-name LAN ifname eth0 ipv4.method auto
+# 將既有固定 IP 連線改回 DHCP (須清除固定設定，否則會與 DHCP 位址並存)
+nmcli connection modify LAN ipv4.method auto \
+ipv4.addresses "" ipv4.gateway "" ipv4.dns ""
+nmcli connection up LAN
+</code></pre> <p>提醒：若使用 DHCP 取得 IP，但 DNS 改用自訂值：</p> <pre><code>nmcli connection modify LAN ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 8.8.8.8"
+</code></pre> <p>五、設定固定 IP (含閘道器、DNS)</p> <pre><code># 新建
+nmcli connection add type ethernet con-name LAN ifname eth0 \
+ipv4.method manual \
+ipv4.addresses 192.168.1.100/24 \
+ipv4.gateway 192.168.1.1 \
+ipv4.dns "192.168.1.1 8.8.8.8" \
+ipv4.dns-search "example.local"
+# 修改既有連線
+nmcli connection modify LAN ipv4.method manual \
+ipv4.addresses 192.168.1.100/24 \
+ipv4.gateway 192.168.1.1 \
+ipv4.dns "192.168.1.1 8.8.8.8"
+nmcli connection up LAN
+# 驗證
+ip addr show eth0
+ip route
+nmcli device show eth0 | grep DNS # 或 cat /etc/resolv.conf
+</code></pre> <p>注意 <code>ipv4.method manual</code> 必須搭配 <code>ipv4.addresses</code>，否則指令會失敗。</p> <p>六、為網卡加入額外 IP</p> <p>屬性前加 <code>+</code> 為附加，加 <code>-</code> 為移除；不加則整個覆寫。</p> <pre><code># 加入第二、第三個 IP
+nmcli connection modify LAN +ipv4.addresses 192.168.1.101/24
+nmcli connection modify LAN +ipv4.addresses "10.0.0.5/24, 10.0.0.6/24"
+nmcli connection up LAN
+# 移除其中一個
+nmcli connection modify LAN -ipv4.addresses 192.168.1.101/24
+nmcli connection up LAN
+</code></pre> <p>不想中斷連線時，可改用 <code>nmcli device reapply eth0</code> 套用變更。</p> <p>七、加入指定路由規則</p> <p>語法：<code>ipv4.routes "目的網段[/prefix] [下一跳] [metric] [屬性=值] ..."</code></p> <pre><code># 加入靜態路由：往 172.16.0.0/16 經 192.168.1.254
+nmcli connection modify LAN +ipv4.routes "172.16.0.0/16 192.168.1.254"
+# 指定 metric (數字小的優先)
+nmcli connection modify LAN +ipv4.routes "10.10.0.0/16 192.168.1.253 100"
+# 一次加入多筆 (逗號分隔)
+nmcli connection modify LAN +ipv4.routes "172.16.0.0/16 192.168.1.254, 10.20.0.0/16 192.168.1.253"
+# 移除指定路由
+nmcli connection modify LAN -ipv4.routes "172.16.0.0/16 192.168.1.254"
+# 套用並驗證
+nmcli connection up LAN
+ip route
+</code></pre> <p>進階：Policy-based routing (依來源位址走不同路由表)：</p> <pre><code>nmcli connection modify LAN \
+ipv4.routes "0.0.0.0/0 192.168.1.254 table=5000" \
+ipv4.routing-rules "priority 5 from 192.168.1.0/24 table 5000"
+</code></pre> <p>其他常用選項：</p> <pre><code># 此連線不作為預設閘道 (多網卡時常用)
+nmcli connection modify LAN ipv4.never-default yes
+# 忽略 DHCP 給的路由
+nmcli connection modify LAN ipv4.ignore-auto-routes yes
+</code></pre> <p data-slug="nmcli" data-fbimg="https://cdn.pixabay.com/photo/2016/08/05/16/51/network-1572617_1280.jpg#1280#720"> </p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>最近的主要工作環境搬到 RHEL，設定管理與除錯指令跟 Debian/Ubuntu 有點不同，雖然問 AI 都能解決，但問事、無腦貼指令的人肉 Proxy 當多了，覺得自己很廢。類似動作做過三五次卻沒進腦子，下次再遇到得重新問一次巴望著 AI 搞定，人沒半點能力處理，堂堂茶包射手淪落至此，令人不勝唏噓! 想想，還是花點時間把這點基本技能學起來吧。</p> <p>我對 Linux 的網路設定印象還留在古代，是用 net-tools 的 <code>ifconfig</code>、<code>route</code> 臨時設定，重開機後失效：</p> <pre><code>ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up
+route add default gw 192.168.1.1
+ifconfig eth0:0 192.168.1.101 netmask 255.255.255.0          # 以別名介面加第二個 IP
+route add -net 172.16.0.0 netmask 255.255.0.0 gw 192.168.1.254
+echo "nameserver 8.8.8.8" &gt; /etc/resolv.conf
+</code></pre> <p>永久設定則要改設定檔，RHEL / CentOS：</p> <pre><code># /etc/sysconfig/network-scripts/ifcfg-eth0
+DEVICE=eth0
+BOOTPROTO=none     # dhcp 為 DHCP
+ONBOOT=yes
+IPADDR=192.168.1.100
+PREFIX=24
+GATEWAY=192.168.1.1
+DNS1=8.8.8.8
+</code></pre> <p>用 <code>service network restart</code> 或 <code>ifdown eth0 &amp;&amp; ifup eth0</code> 套用，靜態路由另寫在 <code>route-eth0</code>。</p> <p>而 Debian / Ubuntu 則是：</p> <pre><code># /etc/network/interfaces
+auto eth0
+iface eth0 inet static
+address 192.168.1.100
+netmask 255.255.255.0
+gateway 192.168.1.1
+</code></pre> <p><code>/etc/init.d/networking restart</code> 或 <code>ifdown eth0 &amp;&amp; ifup eth0</code> 套用。</p> <p>近代的 Linux 許多改用 NetworkManager 管理(尤其是桌面版)，ssh 登入操作則有 <code>nmcli</code> 指令，比編輯設定檔友善許多。不同 Linux 發行版採用的做法不同，整理如下：</p> <table><thead><tr><th>發行版</th><th>預設網路管理</th><th>永久設定位置</th><th>主要設定方式</th></tr></thead><tbody><tr><td>RHEL 9 / 10、Rocky、AlmaLinux、Fedora</td><td>NetworkManager</td><td><code>/etc/NetworkManager/system-connections/*.nmconnection</code></td><td><code>nmcli</code>、<code>nmtui</code></td></tr><tr><td>SLES 16、openSUSE Leap 16</td><td>NetworkManager (wicked 已移除)</td><td>同上</td><td><code>nmcli</code></td></tr><tr><td>SLES 15</td><td>wicked 或 NetworkManager</td><td><code>/etc/sysconfig/network/ifcfg-*</code> (wicked)</td><td>YaST、wicked</td></tr><tr><td>Debian 12 / 13 (未裝桌面)</td><td>ifupdown</td><td><code>/etc/network/interfaces</code></td><td>編輯檔案後 <code>ifdown</code> / <code>ifup</code></td></tr><tr><td>Debian 12 / 13 (有裝桌面)</td><td>NetworkManager</td><td>keyfile</td><td><code>nmcli</code>、GUI</td></tr><tr><td>Ubuntu Server 18.04 以後</td><td>Netplan + systemd-networkd</td><td><code>/etc/netplan/*.yaml</code></td><td>編輯 YAML 後 <code>netplan apply</code></td></tr><tr><td>Ubuntu Desktop 23.10 以後</td><td>Netplan + NetworkManager</td><td><code>/etc/netplan/</code> (NetworkManager 寫回 YAML)</td><td><code>nmcli</code>、GUI 或 Netplan</td></tr></tbody></table> <p>Red Hat 從 2014 RHEL 7 起預設使用 NetworkManager (CLI 工具為 nmcli，預設沒裝 net-tools，難怪我連 ifconfig 都找不到) 管理網卡設定。指令工具從 <code>ifconfig</code> 換成 <code>ip</code>，從手改設定檔換成由 NetworkManager 統一管理，這篇便會以 <code>nmcli</code> 為主。</p> <p><code>nmcli</code> 是 NetworkManager 的命令列工具，設定會永久保存，重開機後仍有效。操作上有兩個核心物件：</p> <ul><li>device：實體或虛擬網卡 (如 <code>eth0</code>、<code>wlan0</code>)。</li> <li>connection：連線設定檔 (profile)，IP、DNS、路由等都存在這裡，一張網卡可有多個 profile，但同時只能啟用一個。修改 connection 後須重新啟用 (<code>nmcli connection up</code>) 才會生效。</li></ul> <p>輸入指令時可善用縮寫，如 <code>nmcli c</code> = <code>nmcli connection</code>、<code>nmcli d</code> = <code>nmcli device</code>。以下假設網卡為 <code>eth0</code>、連線名稱為 <code>LAN</code>，整理常用到的操作：</p> <p>一、列舉網卡</p> <pre><code># 列出所有網卡及狀態
+nmcli device status
+# 查看指定網卡詳細資訊 (MAC、IP、閘道器、DNS)
+nmcli device show eth0
+# 列出所有連線設定檔
+nmcli connection show
+# 只列出啟用中的連線
+nmcli connection show --active
+# 查看指定連線的完整設定
+nmcli connection show LAN
+</code></pre> <p>二、啟用與停用網卡</p> <pre><code># 以 device 層級連線 / 中斷
+nmcli device connect eth0
+nmcli device disconnect eth0
+# 以 connection 層級啟用 / 停用
+nmcli connection up LAN
+nmcli connection down LAN
+# 開機時是否自動連線
+nmcli connection modify LAN connection.autoconnect yes
+# 無線網卡電源開關
+nmcli radio wifi off
+nmcli radio wifi on
+# 整體網路開關 (會中斷所有連線，遠端操作時小心)
+nmcli networking off
+nmcli networking on
+</code></pre> <p>註：<code>device disconnect</code> 會阻止該網卡自動重連，直到手動 <code>connect</code> 為止；<code>connection down</code> 則只停用該 profile。</p> <p>三、設定無線連線 (SSID 及密碼)</p> <pre><code># 掃描附近基地台
+nmcli device wifi list
+nmcli device wifi rescan
+# 一行完成連線，並自動建立 connection profile
+nmcli device wifi connect "MySSID" password "MyPassword" ifname wlan0
+# 隱藏 SSID
+nmcli device wifi connect "MySSID" password "MyPassword" hidden yes
+# 互動式輸入密碼 (避免密碼留在 shell history)
+nmcli --ask device wifi connect "MySSID"
+</code></pre> <p>以 <code>connection add</code> 手動建立 (適合寫成 script)：</p> <pre><code>nmcli connection add type wifi con-name HomeWiFi ifname wlan0 ssid "MySSID" \
+wifi-sec.key-mgmt wpa-psk wifi-sec.psk "MyPassword"
+nmcli connection up HomeWiFi
+</code></pre> <p>四、設定網卡使用 DHCP</p> <pre><code># 新建 DHCP 連線
+nmcli connection add type ethernet con-name LAN ifname eth0 ipv4.method auto
+# 將既有固定 IP 連線改回 DHCP (須清除固定設定，否則會與 DHCP 位址並存)
+nmcli connection modify LAN ipv4.method auto \
+ipv4.addresses "" ipv4.gateway "" ipv4.dns ""
+nmcli connection up LAN
+</code></pre> <p>提醒：若使用 DHCP 取得 IP，但 DNS 改用自訂值：</p> <pre><code>nmcli connection modify LAN ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 8.8.8.8"
+</code></pre> <p>五、設定固定 IP (含閘道器、DNS)</p> <pre><code># 新建
+nmcli connection add type ethernet con-name LAN ifname eth0 \
+ipv4.method manual \
+ipv4.addresses 192.168.1.100/24 \
+ipv4.gateway 192.168.1.1 \
+ipv4.dns "192.168.1.1 8.8.8.8" \
+ipv4.dns-search "example.local"
+# 修改既有連線
+nmcli connection modify LAN ipv4.method manual \
+ipv4.addresses 192.168.1.100/24 \
+ipv4.gateway 192.168.1.1 \
+ipv4.dns "192.168.1.1 8.8.8.8"
+nmcli connection up LAN
+# 驗證
+ip addr show eth0
+ip route
+nmcli device show eth0 | grep DNS # 或 cat /etc/resolv.conf
+</code></pre> <p>注意 <code>ipv4.method manual</code> 必須搭配 <code>ipv4.addresses</code>，否則指令會失敗。</p> <p>六、為網卡加入額外 IP</p> <p>屬性前加 <code>+</code> 為附加，加 <code>-</code> 為移除；不加則整個覆寫。</p> <pre><code># 加入第二、第三個 IP
+nmcli connection modify LAN +ipv4.addresses 192.168.1.101/24
+nmcli connection modify LAN +ipv4.addresses "10.0.0.5/24, 10.0.0.6/24"
+nmcli connection up LAN
+# 移除其中一個
+nmcli connection modify LAN -ipv4.addresses 192.168.1.101/24
+nmcli connection up LAN
+</code></pre> <p>不想中斷連線時，可改用 <code>nmcli device reapply eth0</code> 套用變更。</p> <p>七、加入指定路由規則</p> <p>語法：<code>ipv4.routes "目的網段[/prefix] [下一跳] [metric] [屬性=值] ..."</code></p> <pre><code># 加入靜態路由：往 172.16.0.0/16 經 192.168.1.254
+nmcli connection modify LAN +ipv4.routes "172.16.0.0/16 192.168.1.254"
+# 指定 metric (數字小的優先)
+nmcli connection modify LAN +ipv4.routes "10.10.0.0/16 192.168.1.253 100"
+# 一次加入多筆 (逗號分隔)
+nmcli connection modify LAN +ipv4.routes "172.16.0.0/16 192.168.1.254, 10.20.0.0/16 192.168.1.253"
+# 移除指定路由
+nmcli connection modify LAN -ipv4.routes "172.16.0.0/16 192.168.1.254"
+# 套用並驗證
+nmcli connection up LAN
+ip route
+</code></pre> <p>進階：Policy-based routing (依來源位址走不同路由表)：</p> <pre><code>nmcli connection modify LAN \
+ipv4.routes "0.0.0.0/0 192.168.1.254 table=5000" \
+ipv4.routing-rules "priority 5 from 192.168.1.0/24 table 5000"
+</code></pre> <p>其他常用選項：</p> <pre><code># 此連線不作為預設閘道 (多網卡時常用)
+nmcli connection modify LAN ipv4.never-default yes
+# 忽略 DHCP 給的路由
+nmcli connection modify LAN ipv4.ignore-auto-routes yes
+</code></pre> <p data-slug="nmcli" data-fbimg="https://cdn.pixabay.com/photo/2016/08/05/16/51/network-1572617_1280.jpg#1280#720"> </p>]]></content:encoded>
+    
+    <pubDate>Fri, 20 Nov 2026 14:25:40 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[.NET 11 正式發佈]]></title>
+    <link>https://blog.darkthread.net/blog/dotnet-11-whats-new/</link>
+    <itunes:title><![CDATA[.NET 11 正式發佈]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>一如 .NET Core 開始的 <a href="/blog/netcore-3-release/">Roadmap 規劃</a>，.NET 固定於每年 11 月發佈新版，單數版號為 STS、雙數為 LTS (長期支援版，提供三年支援)，.NET 11 於 2026-11-10 在 .NET Conf 2026 正式發佈，搭配 C# 15、F# 11、EF Core 11。</p> <p>AI 時代，為程式語言新版寫筆記顯得有點尷尬，套句好口貝雪瑞的名言「零人在乎」，哈!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>不過，考慮在企業裡 .NET 能再戰十年沒問題，多懂一點 C# 讓你在 AI 裁員潮下提高一些存活機率，或許可當成動機。XD</p> <p>本次發行的 .NET 11 屬 STS (Standard Term Support) 版本，支援期兩年；而 .NET 10 仍是 LTS，.NET 8 與 .NET 9 則於 2026-11-10 終止支援。</p> <p>先介紹 C# 15 的新功能。其中 Memory safety 為預覽性質，需加註 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，其餘皆為正式功能。</p> <ol><li>Union types<br> 可使用 <code>union</code> 關鍵字宣告「值必為數種型別之一」，各 case 型別可隱含轉換；<code>switch</code> 運算式由編譯器檢查是否涵蓋所有 case，不需 default 分支。 <pre><code>public record class Cat(string Name);
+public record class Dog(string Name);
+public record class Bird(string Name);
+public union Pet(Cat, Dog, Bird);
+Pet pet = new Dog("Rex");
+string name = pet switch
+{
+Dog d =&gt; d.Name,
+Cat c =&gt; c.Name,
+Bird b =&gt; b.Name,
+};
+</code></pre> </li> <li>Closed hierarchies<br> <code>closed</code> 修飾詞限制類別只能在宣告的組件內被繼承，編譯器掌握所有直接子型別，可進行完整性檢查。<br> <code>closed</code> 類別隱含 <code>abstract</code>，不可與 <code>sealed</code>、<code>static</code>、明確的 <code>abstract</code> 併用，且不具遞移性，中間層子類別要再標 <code>closed</code> 才會往下檢查。 <pre><code>// === Gates.dll（宣告 closed 的組件）===
+public closed record class GateState;
+public record class Closed : GateState;
+public record class Open(float Percent) : GateState;
+// === App.exe（參考 Gates.dll 的其他組件）===
+public record class HalfOpen : GateState;   // 編譯錯誤：不能在宣告組件以外繼承 closed 類別
+// 外部不能新增子型別，編譯器可確認以下 switch 已涵蓋所有情況
+string Describe(GateState state) =&gt; state switch
+{
+Closed =&gt; "closed",
+Open(var percent) =&gt; $"{percent}% open",
+};
+</code></pre> </li> <li>Collection expression arguments<br> 集合運算式第一個元素可寫 <code>with(...)</code>，將引數傳給建構式或 Factory 方法 (例如集合型別、Comparer)。 <pre><code>string[] values = ["one", "two", "three"];
+// C# 14 以前：要傳建構式引數，就不能用集合運算式
+var names = new List&lt;string&gt;(capacity: values.Length * 2);
+names.AddRange(values);
+var set = new HashSet&lt;string&gt;(StringComparer.OrdinalIgnoreCase) { "Hello", "HELLO" };
+// C# 15：with(...) 的內容就是建構式引數
+List&lt;string&gt; names2 = [with(capacity: values.Length * 2), .. values];
+HashSet&lt;string&gt; set2 = [with(StringComparer.OrdinalIgnoreCase), "Hello", "HELLO"];
+</code></pre> </li> <li>Extension indexers<br> <code>extension</code> 區塊內可宣告索引子，需有具名的 receiver 參數。 <pre><code>// C# 14：extension 區塊內只能用方法代替索引子
+public static class SequenceExtensions
+{
+extension(IEnumerable&lt;int&gt; sequence)
+{
+public int At(int index) =&gt; sequence.ElementAt(index);
+}
+}
+int third = Enumerable.Range(1, 10).At(2);   // 3
+// C# 15：extension 區塊內可宣告索引子
+public static class SequenceIndexer
+{
+extension(IEnumerable&lt;int&gt; sequence)
+{
+public int this[int index] =&gt; sequence.ElementAt(index);
+}
+}
+int third2 = Enumerable.Range(1, 10)[2];     // 3
+</code></pre> </li> <li>Labeled break / continue<br> <code>break</code>、<code>continue</code> 可指定外層迴圈或 <code>switch</code> 的標籤，免除旗標變數或 <code>goto</code>。 <pre><code>outer: for (int row = 0; row &lt; grid.Height; row++)
+{
+for (int col = 0; col &lt; grid.Width; col++)
+{
+// 指定 continue 或 break 更外層的迴圈
+if (grid[row, col].IsBlocked) continue outer;
+if (grid[row, col].IsGoal) break outer;
+}
+}
+</code></pre> </li> <li>Memory safety (Preview)<br> <code>unsafe</code> 的意義從「這裡有指標」改為「實際存取 Unmanaged 記憶體的操作」。(需 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，新規則另需 <code>updated-memory-safety-rules</code> 功能旗標。)<br> 宣告指標型別、<code>&amp;</code>、<code>fixed</code>、<code>stackalloc</code> 轉指標、<code>sizeof</code> 不再需要 <code>unsafe</code>。<br> 指標取值 (<code>*p</code>、<code>p-&gt;m</code>、<code>p[i]</code>) 與函式指標呼叫仍需 <code>unsafe</code>。<br> 新增 <code>unsafe(expression)</code> 運算式寫法。</li> <li>其他 <ul><li>介面的非 virtual 靜態成員，可在不支援 Default Interface Implementation 的舊 Runtime 上宣告與呼叫。</li></ul> </li></ol> <p>.NET Runtime 部分，有一些調整與強化，但提高了最低硬體需求：</p> <ul><li>x86/x64：JIT/AOT 基準由 <code>x86-64-v1</code> 升為 <code>x86-64-v2</code> (需 SSE4.2、POPCNT 等)；Windows / Linux 的 ReadyToRun 目標升為 <code>x86-64-v3</code> (AVX2 等)。(x86-64-v* 是 AMD、Intel、Red Hat、SUSE 共同在原始 x86-64 基準之上定義的微架構等級)</li> <li>Arm64：Windows 需 <code>LSE</code> (Large System Extensions)；Linux 最低需求不變 (Raspberry Pi 仍可用)；Apple 不變。</li></ul> <p>不符基準的 CPU 會無法執行，並可能顯示缺少 baseline instruction sets 的訊息。</p> <p>另外，.NET 11 的 async 的暫停 / 恢復可改由 Runtime 處理：Stack Trace 更乾淨、負擔更低。此為 Preview 功能，但 <code>net11.0</code> 專案不需 <code>EnablePreviewFeatures</code>，加下列設定即可啟用；Runtime 程式庫本身已用此模式編譯。 <code>xml &lt;PropertyGroup&gt; &lt;Features&gt;runtime-async=on&lt;/Features&gt; &lt;/PropertyGroup&gt;</code></p> <p>還有一些看不見的底層強化：</p> <ul><li>JIT：減少多餘的邊界檢查與分支、強化 Devirtualization、常數摺疊 (含 <code>SequenceEqual</code>)。</li> <li>Native AOT：共用介面分派 Helper，提升大量使用介面的程式效能。</li> <li>硬體指令：<code>Half</code> 使用 FP16 指令、Arm SVE2、AVX-VNNI-512，以及 <code>Vector128&lt;T&gt;</code> 等新增 <code>Zip</code>、<code>Unzip</code>、<code>Concat</code>、<code>CreateGeometricSequence</code>。</li> <li>In-process crash report (Managed Stack Trace 與 Runtime 狀態) 擴及 Linux 與 macOS。</li></ul> <p>至於程式庫 (BCL) 有一些小改良，我看到的亮點是 <code>Process.RunAndCaptureText</code>，這功能超實用，以前得自己寫，現在內建了。其餘有些偏冷僻，可能沒啥機會用到。</p> <ul><li>Process：新增一次完成「執行並擷取輸出」的 <code>RunAndCaptureText</code> (大推) 以及 <code>ProcessStartInfo.StartSuspended</code>、<code>Process.Signal(PosixSignal)</code>、<code>Process.TryGetProcessById</code>、<code>ProcessExitStatus</code>。 <pre><code>// 同步版，可指定逾時
+ProcessTextOutput result = Process.RunAndCaptureText(
+"dotnet", ["--info"], timeout: TimeSpan.FromSeconds(30));
+Console.WriteLine(result.StandardOutput);
+Console.WriteLine(result.StandardError);
+Console.WriteLine(result.ExitStatus.ExitCode);
+// 非同步版，以 CancellationToken 控制
+ProcessTextOutput r2 = await Process.RunAndCaptureTextAsync("git", ["status"], ct);
+</code></pre> </li> <li>壓縮：<code>System.IO.Compression</code> 內建 Zstandard；讀取 ZIP 會驗證 CRC32 (行為變更)；Base64 API 擴充。</li> <li>Stream：<code>ReadOnlyMemoryStream</code>、<code>WritableMemoryStream</code>、<code>ReadOnlySequenceStream</code>、<code>StringStream</code>，包裝記憶體資料免複製。</li> <li>System.Text.Json：支援 C# union 與 F# discriminated union、JSON Lines (JSONL) 輸出、多型與 Source Generation 擴充。</li> <li>LINQ：<code>FullJoin</code> (保留兩側未配對元素)，以及回傳 Tuple 的 <code>Join</code> / <code>GroupJoin</code> 多載。</li> <li>數值：<code>Decimal32</code>、<code>Decimal64</code>、<code>Decimal128</code>、泛型 <code>Complex&lt;T&gt;</code>、<code>Random.NextInteger&lt;T&gt;</code>。</li> <li>驗證：<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>、<code>Validator.ValidateObjectAsync</code>；Options 非同步驗證 <code>IAsyncStartupValidator</code>。</li> <li>網路：<code>DnsResolver</code> 支援具型別的 DNS 記錄查詢、HTTP Request Body 壓縮、<code>QuicStream.Priority</code>、<code>SocketsHttpHandler.InitialHttp2MaxConcurrentStreams</code>。</li> <li>加密：<code>X25519DiffieHellman</code>、<code>Aes.EncryptKeyWrap</code> / <code>DecryptKeyWrap</code>；複合 ML-KEM 與 HPKE (Experimental)。</li> <li>集合：<code>EqualityComparer&lt;T&gt;.Create</code> (Key Selector)、<code>BitArray</code> 可由 Span 建構。</li> <li>診斷：<code>MemoryCache</code> 內建 OpenTelemetry Metrics；<code>Microsoft.Extensions.Diagnostics</code> 可宣告式設定 Activity 追蹤規則。</li> <li>其他：CBOR 增量讀取、Tar 格式選擇、Console 支援 <code>FORCE_COLOR</code>。</li></ul> <p>SDK 與 CLI 有一些小加強：</p> <ul><li>CLI 啟動加速：預設啟用 Native AOT CLI Host 與常駐 MSBuild Server。</li> <li>Linux / macOS 安裝檔縮小 (組件去重複)。</li> <li>File-based apps：<code>#:include</code> 可跨多個原始檔，另支援直接參考 DLL、<code>dotnet format</code>。</li> <li><code>dotnet run -e</code> 傳入環境變數；<code>dotnet sln</code> 可建立、編輯 Solution Filter (<code>.slnf</code>)。</li> <li><code>dotnet watch</code>：整合 Aspire AppHost、當機自動恢復、行動裝置選擇。</li> <li><code>dotnet test</code> (Microsoft.Testing.Platform)：<code>--timeout</code>、<code>--maximum-failed-tests</code>、<code>--results-directory-layout per-module</code>；選項與 VSTest 不互通。</li> <li>容器發佈：<code>SOURCE_DATE_EPOCH</code> 產生可重現的 Image Digest、Podman 多架構建置。</li> <li>NuGet：可設定套件最短發佈時間 (<code>--min-publish-age-hours</code>)，延後採用剛發佈的版本。</li> <li>CLI 遙測由 Application Insights 改為 OpenTelemetry。</li></ul> <p>最後是 ASP.NET Core。</p> <ul><li>Minimal APIs<br> JSON Request / Response Body 支援 C# union，OpenAPI 以 <code>anyOf</code> 表示；不支援 Route、Query、Header、Form 繫結。<br> 新增 <code>[ShortCircuit]</code> 屬性可在路由後略過其餘 Middleware。而 Endpoint Filter 改為在參數繫結失敗時也會執行，可改寫 400 回應。 <pre><code>public union UnionIntString(int, string);
+app.MapGet("/value", () =&gt; new UnionIntString(42));
+app.MapGet("/health", [ShortCircuit] () =&gt; "Healthy");
+</code></pre> </li> <li>提供非同步驗證 (<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>)，Minimal APIs 與 Blazor 表單皆適用；內建訊息多語系。</li> <li>OpenAPI：預設改產生 3.2 版本但可指定回 3.1；支援 SSE 事件 Schema、HTTP QUERY 方法、二進位檔案回應；<code>[Obsolete]</code> 對應 <code>deprecated: true</code>。</li> <li>SignalR：連線不需重連即可更新驗證資訊 (<code>EnableAuthenticationRefresh</code>)；取消 <code>InvokeAsync</code> 的 <code>CancellationToken</code> 可取消一般 Hub 方法。</li> <li>驗證授權：Identity 改用 <code>TimeProvider</code>；Passkey 顯示名稱自動推斷；Device Bound Session Credentials (Experimental)。</li> <li>觀測：HTTP Server Activity 內建 OpenTelemetry 語意屬性，<code>.AddSource("Microsoft.AspNetCore")</code> 即可收集。</li> <li>其他：<code>IOutputCachePolicyProvider</code>、WSL 開發憑證自動信任、<code>Microsoft.AspNetCore.Grpc.Swagger</code> 標為 Deprecated。</li></ul> <p>【ASP.NET Core 升級注意事項】</p> <ul><li>OpenAPI 預設 3.2，且 <code>Microsoft.OpenApi</code> 升級至 3.3.1，需確認 Client 產生器與 API Gateway 相容。</li> <li>QuickGrid 欄位標題與分頁由 <code>&lt;button&gt;</code> 改為 <code>&lt;a&gt;</code>，CSS Selector 需調整；同頁多個 Grid 需設不同 <code>QueryParameterNameOptions</code>。</li> <li><code>Virtualize.OverscanCount</code> 預設值由 3 改為 15。</li> <li>Blazor Web App 範本不再呼叫 <code>app.UseAntiforgery()</code>，CSRF 保護自動處理。</li></ul> <p>Blazor、桌面與行動裝置 App 也有一些更新，目前我沒用到，先跳過。</p> <p>EF Core 11 部分的改良包含：</p> <ul><li>查詢：移除更多不必要的 JOIN、改善 <code>GroupBy</code> 轉譯、支援 <code>FullJoin</code> (視 Provider)。</li> <li>Complex Type 與 JSON 欄位可搭配 TPT / TPC 繼承。</li> <li>Migration 工具與各 Provider 的 JSON 改善。</li> <li>SQL Server 向量索引與近似向量搜尋 (Experimental)。</li></ul> <p>【可能要注意的 Breaking Changes】</p> <ul><li><code>IHost.RunAsync</code> / <code>StopAsync</code> 在 <code>BackgroundService</code> 失敗時會拋出例外。</li> <li>部分 <code>Microsoft.Extensions.*</code> 套件併入 Shared Framework。</li> <li><code>DateOnly</code> / <code>TimeOnly</code> 的 <code>TryParse</code> 對無效輸入會拋出例外。</li> <li><code>MemoryStream</code> 最大容量與例外行為調整。</li> <li>TAR 讀取會驗證 Header Checksum；<code>ZipArchive.CreateAsync</code> 改為立即載入 Entry。</li> <li><code>SslStream</code> Server 端預設停用 AIA 憑證下載。</li> <li>macOS 移除 DSA。</li> <li>Native AOT 在 Unix 的原生程式庫輸出加上 <code>lib</code> 前綴。</li> <li>VSTest 移除 Newtonsoft.Json 相依。</li></ul> <p>【延伸閱讀】</p> <ul><li><a href="https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/?WT.mc_id=DOP-MVP-37580">Announcing .NET 11 - .NET Blog</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview?WT.mc_id=DOP-MVP-37580">What's new in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime?WT.mc_id=DOP-MVP-37580">What's new in the .NET 11 runtime - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15?WT.mc_id=DOP-MVP-37580">What's new in C# 15 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11?WT.mc_id=DOP-MVP-37580">What's new in ASP.NET Core in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/compatibility/11?WT.mc_id=DOP-MVP-37580">Breaking changes in .NET 11 - MS Learn</a></li></ul> <p data-slug="dotnet-11-whats-new" data-title-en="What’s New in .NET 11 and C# 15" data-catg=".NET" data-fbimg="https://i.postimg.cc/kgr2g6gv/thumbnail.jpg#1280#720">Notes on .NET 11 (STS, released Nov 2026) and C# 15. Covers union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, runtime async, higher CPU baselines, Process.RunAndCaptureText, and updates to the SDK, ASP.NET Core and EF Core 11, plus breaking changes.</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>一如 .NET Core 開始的 <a href="/blog/netcore-3-release/">Roadmap 規劃</a>，.NET 固定於每年 11 月發佈新版，單數版號為 STS、雙數為 LTS (長期支援版，提供三年支援)，.NET 11 於 2026-11-10 在 .NET Conf 2026 正式發佈，搭配 C# 15、F# 11、EF Core 11。</p> <p>AI 時代，為程式語言新版寫筆記顯得有點尷尬，套句好口貝雪瑞的名言「零人在乎」，哈!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>不過，考慮在企業裡 .NET 能再戰十年沒問題，多懂一點 C# 讓你在 AI 裁員潮下提高一些存活機率，或許可當成動機。XD</p> <p>本次發行的 .NET 11 屬 STS (Standard Term Support) 版本，支援期兩年；而 .NET 10 仍是 LTS，.NET 8 與 .NET 9 則於 2026-11-10 終止支援。</p> <p>先介紹 C# 15 的新功能。其中 Memory safety 為預覽性質，需加註 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，其餘皆為正式功能。</p> <ol><li>Union types<br> 可使用 <code>union</code> 關鍵字宣告「值必為數種型別之一」，各 case 型別可隱含轉換；<code>switch</code> 運算式由編譯器檢查是否涵蓋所有 case，不需 default 分支。 <pre><code>public record class Cat(string Name);
+public record class Dog(string Name);
+public record class Bird(string Name);
+public union Pet(Cat, Dog, Bird);
+Pet pet = new Dog("Rex");
+string name = pet switch
+{
+Dog d =&gt; d.Name,
+Cat c =&gt; c.Name,
+Bird b =&gt; b.Name,
+};
+</code></pre> </li> <li>Closed hierarchies<br> <code>closed</code> 修飾詞限制類別只能在宣告的組件內被繼承，編譯器掌握所有直接子型別，可進行完整性檢查。<br> <code>closed</code> 類別隱含 <code>abstract</code>，不可與 <code>sealed</code>、<code>static</code>、明確的 <code>abstract</code> 併用，且不具遞移性，中間層子類別要再標 <code>closed</code> 才會往下檢查。 <pre><code>// === Gates.dll（宣告 closed 的組件）===
+public closed record class GateState;
+public record class Closed : GateState;
+public record class Open(float Percent) : GateState;
+// === App.exe（參考 Gates.dll 的其他組件）===
+public record class HalfOpen : GateState;   // 編譯錯誤：不能在宣告組件以外繼承 closed 類別
+// 外部不能新增子型別，編譯器可確認以下 switch 已涵蓋所有情況
+string Describe(GateState state) =&gt; state switch
+{
+Closed =&gt; "closed",
+Open(var percent) =&gt; $"{percent}% open",
+};
+</code></pre> </li> <li>Collection expression arguments<br> 集合運算式第一個元素可寫 <code>with(...)</code>，將引數傳給建構式或 Factory 方法 (例如集合型別、Comparer)。 <pre><code>string[] values = ["one", "two", "three"];
+// C# 14 以前：要傳建構式引數，就不能用集合運算式
+var names = new List&lt;string&gt;(capacity: values.Length * 2);
+names.AddRange(values);
+var set = new HashSet&lt;string&gt;(StringComparer.OrdinalIgnoreCase) { "Hello", "HELLO" };
+// C# 15：with(...) 的內容就是建構式引數
+List&lt;string&gt; names2 = [with(capacity: values.Length * 2), .. values];
+HashSet&lt;string&gt; set2 = [with(StringComparer.OrdinalIgnoreCase), "Hello", "HELLO"];
+</code></pre> </li> <li>Extension indexers<br> <code>extension</code> 區塊內可宣告索引子，需有具名的 receiver 參數。 <pre><code>// C# 14：extension 區塊內只能用方法代替索引子
+public static class SequenceExtensions
+{
+extension(IEnumerable&lt;int&gt; sequence)
+{
+public int At(int index) =&gt; sequence.ElementAt(index);
+}
+}
+int third = Enumerable.Range(1, 10).At(2);   // 3
+// C# 15：extension 區塊內可宣告索引子
+public static class SequenceIndexer
+{
+extension(IEnumerable&lt;int&gt; sequence)
+{
+public int this[int index] =&gt; sequence.ElementAt(index);
+}
+}
+int third2 = Enumerable.Range(1, 10)[2];     // 3
+</code></pre> </li> <li>Labeled break / continue<br> <code>break</code>、<code>continue</code> 可指定外層迴圈或 <code>switch</code> 的標籤，免除旗標變數或 <code>goto</code>。 <pre><code>outer: for (int row = 0; row &lt; grid.Height; row++)
+{
+for (int col = 0; col &lt; grid.Width; col++)
+{
+// 指定 continue 或 break 更外層的迴圈
+if (grid[row, col].IsBlocked) continue outer;
+if (grid[row, col].IsGoal) break outer;
+}
+}
+</code></pre> </li> <li>Memory safety (Preview)<br> <code>unsafe</code> 的意義從「這裡有指標」改為「實際存取 Unmanaged 記憶體的操作」。(需 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，新規則另需 <code>updated-memory-safety-rules</code> 功能旗標。)<br> 宣告指標型別、<code>&amp;</code>、<code>fixed</code>、<code>stackalloc</code> 轉指標、<code>sizeof</code> 不再需要 <code>unsafe</code>。<br> 指標取值 (<code>*p</code>、<code>p-&gt;m</code>、<code>p[i]</code>) 與函式指標呼叫仍需 <code>unsafe</code>。<br> 新增 <code>unsafe(expression)</code> 運算式寫法。</li> <li>其他 <ul><li>介面的非 virtual 靜態成員，可在不支援 Default Interface Implementation 的舊 Runtime 上宣告與呼叫。</li></ul> </li></ol> <p>.NET Runtime 部分，有一些調整與強化，但提高了最低硬體需求：</p> <ul><li>x86/x64：JIT/AOT 基準由 <code>x86-64-v1</code> 升為 <code>x86-64-v2</code> (需 SSE4.2、POPCNT 等)；Windows / Linux 的 ReadyToRun 目標升為 <code>x86-64-v3</code> (AVX2 等)。(x86-64-v* 是 AMD、Intel、Red Hat、SUSE 共同在原始 x86-64 基準之上定義的微架構等級)</li> <li>Arm64：Windows 需 <code>LSE</code> (Large System Extensions)；Linux 最低需求不變 (Raspberry Pi 仍可用)；Apple 不變。</li></ul> <p>不符基準的 CPU 會無法執行，並可能顯示缺少 baseline instruction sets 的訊息。</p> <p>另外，.NET 11 的 async 的暫停 / 恢復可改由 Runtime 處理：Stack Trace 更乾淨、負擔更低。此為 Preview 功能，但 <code>net11.0</code> 專案不需 <code>EnablePreviewFeatures</code>，加下列設定即可啟用；Runtime 程式庫本身已用此模式編譯。 <code>xml &lt;PropertyGroup&gt; &lt;Features&gt;runtime-async=on&lt;/Features&gt; &lt;/PropertyGroup&gt;</code></p> <p>還有一些看不見的底層強化：</p> <ul><li>JIT：減少多餘的邊界檢查與分支、強化 Devirtualization、常數摺疊 (含 <code>SequenceEqual</code>)。</li> <li>Native AOT：共用介面分派 Helper，提升大量使用介面的程式效能。</li> <li>硬體指令：<code>Half</code> 使用 FP16 指令、Arm SVE2、AVX-VNNI-512，以及 <code>Vector128&lt;T&gt;</code> 等新增 <code>Zip</code>、<code>Unzip</code>、<code>Concat</code>、<code>CreateGeometricSequence</code>。</li> <li>In-process crash report (Managed Stack Trace 與 Runtime 狀態) 擴及 Linux 與 macOS。</li></ul> <p>至於程式庫 (BCL) 有一些小改良，我看到的亮點是 <code>Process.RunAndCaptureText</code>，這功能超實用，以前得自己寫，現在內建了。其餘有些偏冷僻，可能沒啥機會用到。</p> <ul><li>Process：新增一次完成「執行並擷取輸出」的 <code>RunAndCaptureText</code> (大推) 以及 <code>ProcessStartInfo.StartSuspended</code>、<code>Process.Signal(PosixSignal)</code>、<code>Process.TryGetProcessById</code>、<code>ProcessExitStatus</code>。 <pre><code>// 同步版，可指定逾時
+ProcessTextOutput result = Process.RunAndCaptureText(
+"dotnet", ["--info"], timeout: TimeSpan.FromSeconds(30));
+Console.WriteLine(result.StandardOutput);
+Console.WriteLine(result.StandardError);
+Console.WriteLine(result.ExitStatus.ExitCode);
+// 非同步版，以 CancellationToken 控制
+ProcessTextOutput r2 = await Process.RunAndCaptureTextAsync("git", ["status"], ct);
+</code></pre> </li> <li>壓縮：<code>System.IO.Compression</code> 內建 Zstandard；讀取 ZIP 會驗證 CRC32 (行為變更)；Base64 API 擴充。</li> <li>Stream：<code>ReadOnlyMemoryStream</code>、<code>WritableMemoryStream</code>、<code>ReadOnlySequenceStream</code>、<code>StringStream</code>，包裝記憶體資料免複製。</li> <li>System.Text.Json：支援 C# union 與 F# discriminated union、JSON Lines (JSONL) 輸出、多型與 Source Generation 擴充。</li> <li>LINQ：<code>FullJoin</code> (保留兩側未配對元素)，以及回傳 Tuple 的 <code>Join</code> / <code>GroupJoin</code> 多載。</li> <li>數值：<code>Decimal32</code>、<code>Decimal64</code>、<code>Decimal128</code>、泛型 <code>Complex&lt;T&gt;</code>、<code>Random.NextInteger&lt;T&gt;</code>。</li> <li>驗證：<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>、<code>Validator.ValidateObjectAsync</code>；Options 非同步驗證 <code>IAsyncStartupValidator</code>。</li> <li>網路：<code>DnsResolver</code> 支援具型別的 DNS 記錄查詢、HTTP Request Body 壓縮、<code>QuicStream.Priority</code>、<code>SocketsHttpHandler.InitialHttp2MaxConcurrentStreams</code>。</li> <li>加密：<code>X25519DiffieHellman</code>、<code>Aes.EncryptKeyWrap</code> / <code>DecryptKeyWrap</code>；複合 ML-KEM 與 HPKE (Experimental)。</li> <li>集合：<code>EqualityComparer&lt;T&gt;.Create</code> (Key Selector)、<code>BitArray</code> 可由 Span 建構。</li> <li>診斷：<code>MemoryCache</code> 內建 OpenTelemetry Metrics；<code>Microsoft.Extensions.Diagnostics</code> 可宣告式設定 Activity 追蹤規則。</li> <li>其他：CBOR 增量讀取、Tar 格式選擇、Console 支援 <code>FORCE_COLOR</code>。</li></ul> <p>SDK 與 CLI 有一些小加強：</p> <ul><li>CLI 啟動加速：預設啟用 Native AOT CLI Host 與常駐 MSBuild Server。</li> <li>Linux / macOS 安裝檔縮小 (組件去重複)。</li> <li>File-based apps：<code>#:include</code> 可跨多個原始檔，另支援直接參考 DLL、<code>dotnet format</code>。</li> <li><code>dotnet run -e</code> 傳入環境變數；<code>dotnet sln</code> 可建立、編輯 Solution Filter (<code>.slnf</code>)。</li> <li><code>dotnet watch</code>：整合 Aspire AppHost、當機自動恢復、行動裝置選擇。</li> <li><code>dotnet test</code> (Microsoft.Testing.Platform)：<code>--timeout</code>、<code>--maximum-failed-tests</code>、<code>--results-directory-layout per-module</code>；選項與 VSTest 不互通。</li> <li>容器發佈：<code>SOURCE_DATE_EPOCH</code> 產生可重現的 Image Digest、Podman 多架構建置。</li> <li>NuGet：可設定套件最短發佈時間 (<code>--min-publish-age-hours</code>)，延後採用剛發佈的版本。</li> <li>CLI 遙測由 Application Insights 改為 OpenTelemetry。</li></ul> <p>最後是 ASP.NET Core。</p> <ul><li>Minimal APIs<br> JSON Request / Response Body 支援 C# union，OpenAPI 以 <code>anyOf</code> 表示；不支援 Route、Query、Header、Form 繫結。<br> 新增 <code>[ShortCircuit]</code> 屬性可在路由後略過其餘 Middleware。而 Endpoint Filter 改為在參數繫結失敗時也會執行，可改寫 400 回應。 <pre><code>public union UnionIntString(int, string);
+app.MapGet("/value", () =&gt; new UnionIntString(42));
+app.MapGet("/health", [ShortCircuit] () =&gt; "Healthy");
+</code></pre> </li> <li>提供非同步驗證 (<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>)，Minimal APIs 與 Blazor 表單皆適用；內建訊息多語系。</li> <li>OpenAPI：預設改產生 3.2 版本但可指定回 3.1；支援 SSE 事件 Schema、HTTP QUERY 方法、二進位檔案回應；<code>[Obsolete]</code> 對應 <code>deprecated: true</code>。</li> <li>SignalR：連線不需重連即可更新驗證資訊 (<code>EnableAuthenticationRefresh</code>)；取消 <code>InvokeAsync</code> 的 <code>CancellationToken</code> 可取消一般 Hub 方法。</li> <li>驗證授權：Identity 改用 <code>TimeProvider</code>；Passkey 顯示名稱自動推斷；Device Bound Session Credentials (Experimental)。</li> <li>觀測：HTTP Server Activity 內建 OpenTelemetry 語意屬性，<code>.AddSource("Microsoft.AspNetCore")</code> 即可收集。</li> <li>其他：<code>IOutputCachePolicyProvider</code>、WSL 開發憑證自動信任、<code>Microsoft.AspNetCore.Grpc.Swagger</code> 標為 Deprecated。</li></ul> <p>【ASP.NET Core 升級注意事項】</p> <ul><li>OpenAPI 預設 3.2，且 <code>Microsoft.OpenApi</code> 升級至 3.3.1，需確認 Client 產生器與 API Gateway 相容。</li> <li>QuickGrid 欄位標題與分頁由 <code>&lt;button&gt;</code> 改為 <code>&lt;a&gt;</code>，CSS Selector 需調整；同頁多個 Grid 需設不同 <code>QueryParameterNameOptions</code>。</li> <li><code>Virtualize.OverscanCount</code> 預設值由 3 改為 15。</li> <li>Blazor Web App 範本不再呼叫 <code>app.UseAntiforgery()</code>，CSRF 保護自動處理。</li></ul> <p>Blazor、桌面與行動裝置 App 也有一些更新，目前我沒用到，先跳過。</p> <p>EF Core 11 部分的改良包含：</p> <ul><li>查詢：移除更多不必要的 JOIN、改善 <code>GroupBy</code> 轉譯、支援 <code>FullJoin</code> (視 Provider)。</li> <li>Complex Type 與 JSON 欄位可搭配 TPT / TPC 繼承。</li> <li>Migration 工具與各 Provider 的 JSON 改善。</li> <li>SQL Server 向量索引與近似向量搜尋 (Experimental)。</li></ul> <p>【可能要注意的 Breaking Changes】</p> <ul><li><code>IHost.RunAsync</code> / <code>StopAsync</code> 在 <code>BackgroundService</code> 失敗時會拋出例外。</li> <li>部分 <code>Microsoft.Extensions.*</code> 套件併入 Shared Framework。</li> <li><code>DateOnly</code> / <code>TimeOnly</code> 的 <code>TryParse</code> 對無效輸入會拋出例外。</li> <li><code>MemoryStream</code> 最大容量與例外行為調整。</li> <li>TAR 讀取會驗證 Header Checksum；<code>ZipArchive.CreateAsync</code> 改為立即載入 Entry。</li> <li><code>SslStream</code> Server 端預設停用 AIA 憑證下載。</li> <li>macOS 移除 DSA。</li> <li>Native AOT 在 Unix 的原生程式庫輸出加上 <code>lib</code> 前綴。</li> <li>VSTest 移除 Newtonsoft.Json 相依。</li></ul> <p>【延伸閱讀】</p> <ul><li><a href="https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/?WT.mc_id=DOP-MVP-37580">Announcing .NET 11 - .NET Blog</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview?WT.mc_id=DOP-MVP-37580">What's new in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime?WT.mc_id=DOP-MVP-37580">What's new in the .NET 11 runtime - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15?WT.mc_id=DOP-MVP-37580">What's new in C# 15 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11?WT.mc_id=DOP-MVP-37580">What's new in ASP.NET Core in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/compatibility/11?WT.mc_id=DOP-MVP-37580">Breaking changes in .NET 11 - MS Learn</a></li></ul> <p data-slug="dotnet-11-whats-new" data-title-en="What’s New in .NET 11 and C# 15" data-catg=".NET" data-fbimg="https://i.postimg.cc/kgr2g6gv/thumbnail.jpg#1280#720">Notes on .NET 11 (STS, released Nov 2026) and C# 15. Covers union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, runtime async, higher CPU baselines, Process.RunAndCaptureText, and updates to the SDK, ASP.NET Core and EF Core 11, plus breaking changes.</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>一如 .NET Core 開始的 <a href="/blog/netcore-3-release/">Roadmap 規劃</a>，.NET 固定於每年 11 月發佈新版，單數版號為 STS、雙數為 LTS (長期支援版，提供三年支援)，.NET 11 於 2026-11-10 在 .NET Conf 2026 正式發佈，搭配 C# 15、F# 11、EF Core 11。</p> <p>AI 時代，為程式語言新版寫筆記顯得有點尷尬，套句好口貝雪瑞的名言「零人在乎」，哈!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>不過，考慮在企業裡 .NET 能再戰十年沒問題，多懂一點 C# 讓你在 AI 裁員潮下提高一些存活機率，或許可當成動機。XD</p> <p>本次發行的 .NET 11 屬 STS (Standard Term Support) 版本，支援期兩年；而 .NET 10 仍是 LTS，.NET 8 與 .NET 9 則於 2026-11-10 終止支援。</p> <p>先介紹 C# 15 的新功能。其中 Memory safety 為預覽性質，需加註 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，其餘皆為正式功能。</p> <ol><li>Union types<br> 可使用 <code>union</code> 關鍵字宣告「值必為數種型別之一」，各 case 型別可隱含轉換；<code>switch</code> 運算式由編譯器檢查是否涵蓋所有 case，不需 default 分支。 <pre><code>public record class Cat(string Name);
+public record class Dog(string Name);
+public record class Bird(string Name);
+public union Pet(Cat, Dog, Bird);
+Pet pet = new Dog("Rex");
+string name = pet switch
+{
+Dog d =&gt; d.Name,
+Cat c =&gt; c.Name,
+Bird b =&gt; b.Name,
+};
+</code></pre> </li> <li>Closed hierarchies<br> <code>closed</code> 修飾詞限制類別只能在宣告的組件內被繼承，編譯器掌握所有直接子型別，可進行完整性檢查。<br> <code>closed</code> 類別隱含 <code>abstract</code>，不可與 <code>sealed</code>、<code>static</code>、明確的 <code>abstract</code> 併用，且不具遞移性，中間層子類別要再標 <code>closed</code> 才會往下檢查。 <pre><code>// === Gates.dll（宣告 closed 的組件）===
+public closed record class GateState;
+public record class Closed : GateState;
+public record class Open(float Percent) : GateState;
+// === App.exe（參考 Gates.dll 的其他組件）===
+public record class HalfOpen : GateState;   // 編譯錯誤：不能在宣告組件以外繼承 closed 類別
+// 外部不能新增子型別，編譯器可確認以下 switch 已涵蓋所有情況
+string Describe(GateState state) =&gt; state switch
+{
+Closed =&gt; "closed",
+Open(var percent) =&gt; $"{percent}% open",
+};
+</code></pre> </li> <li>Collection expression arguments<br> 集合運算式第一個元素可寫 <code>with(...)</code>，將引數傳給建構式或 Factory 方法 (例如集合型別、Comparer)。 <pre><code>string[] values = ["one", "two", "three"];
+// C# 14 以前：要傳建構式引數，就不能用集合運算式
+var names = new List&lt;string&gt;(capacity: values.Length * 2);
+names.AddRange(values);
+var set = new HashSet&lt;string&gt;(StringComparer.OrdinalIgnoreCase) { "Hello", "HELLO" };
+// C# 15：with(...) 的內容就是建構式引數
+List&lt;string&gt; names2 = [with(capacity: values.Length * 2), .. values];
+HashSet&lt;string&gt; set2 = [with(StringComparer.OrdinalIgnoreCase), "Hello", "HELLO"];
+</code></pre> </li> <li>Extension indexers<br> <code>extension</code> 區塊內可宣告索引子，需有具名的 receiver 參數。 <pre><code>// C# 14：extension 區塊內只能用方法代替索引子
+public static class SequenceExtensions
+{
+extension(IEnumerable&lt;int&gt; sequence)
+{
+public int At(int index) =&gt; sequence.ElementAt(index);
+}
+}
+int third = Enumerable.Range(1, 10).At(2);   // 3
+// C# 15：extension 區塊內可宣告索引子
+public static class SequenceIndexer
+{
+extension(IEnumerable&lt;int&gt; sequence)
+{
+public int this[int index] =&gt; sequence.ElementAt(index);
+}
+}
+int third2 = Enumerable.Range(1, 10)[2];     // 3
+</code></pre> </li> <li>Labeled break / continue<br> <code>break</code>、<code>continue</code> 可指定外層迴圈或 <code>switch</code> 的標籤，免除旗標變數或 <code>goto</code>。 <pre><code>outer: for (int row = 0; row &lt; grid.Height; row++)
+{
+for (int col = 0; col &lt; grid.Width; col++)
+{
+// 指定 continue 或 break 更外層的迴圈
+if (grid[row, col].IsBlocked) continue outer;
+if (grid[row, col].IsGoal) break outer;
+}
+}
+</code></pre> </li> <li>Memory safety (Preview)<br> <code>unsafe</code> 的意義從「這裡有指標」改為「實際存取 Unmanaged 記憶體的操作」。(需 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，新規則另需 <code>updated-memory-safety-rules</code> 功能旗標。)<br> 宣告指標型別、<code>&amp;</code>、<code>fixed</code>、<code>stackalloc</code> 轉指標、<code>sizeof</code> 不再需要 <code>unsafe</code>。<br> 指標取值 (<code>*p</code>、<code>p-&gt;m</code>、<code>p[i]</code>) 與函式指標呼叫仍需 <code>unsafe</code>。<br> 新增 <code>unsafe(expression)</code> 運算式寫法。</li> <li>其他 <ul><li>介面的非 virtual 靜態成員，可在不支援 Default Interface Implementation 的舊 Runtime 上宣告與呼叫。</li></ul> </li></ol> <p>.NET Runtime 部分，有一些調整與強化，但提高了最低硬體需求：</p> <ul><li>x86/x64：JIT/AOT 基準由 <code>x86-64-v1</code> 升為 <code>x86-64-v2</code> (需 SSE4.2、POPCNT 等)；Windows / Linux 的 ReadyToRun 目標升為 <code>x86-64-v3</code> (AVX2 等)。(x86-64-v* 是 AMD、Intel、Red Hat、SUSE 共同在原始 x86-64 基準之上定義的微架構等級)</li> <li>Arm64：Windows 需 <code>LSE</code> (Large System Extensions)；Linux 最低需求不變 (Raspberry Pi 仍可用)；Apple 不變。</li></ul> <p>不符基準的 CPU 會無法執行，並可能顯示缺少 baseline instruction sets 的訊息。</p> <p>另外，.NET 11 的 async 的暫停 / 恢復可改由 Runtime 處理：Stack Trace 更乾淨、負擔更低。此為 Preview 功能，但 <code>net11.0</code> 專案不需 <code>EnablePreviewFeatures</code>，加下列設定即可啟用；Runtime 程式庫本身已用此模式編譯。 <code>xml &lt;PropertyGroup&gt; &lt;Features&gt;runtime-async=on&lt;/Features&gt; &lt;/PropertyGroup&gt;</code></p> <p>還有一些看不見的底層強化：</p> <ul><li>JIT：減少多餘的邊界檢查與分支、強化 Devirtualization、常數摺疊 (含 <code>SequenceEqual</code>)。</li> <li>Native AOT：共用介面分派 Helper，提升大量使用介面的程式效能。</li> <li>硬體指令：<code>Half</code> 使用 FP16 指令、Arm SVE2、AVX-VNNI-512，以及 <code>Vector128&lt;T&gt;</code> 等新增 <code>Zip</code>、<code>Unzip</code>、<code>Concat</code>、<code>CreateGeometricSequence</code>。</li> <li>In-process crash report (Managed Stack Trace 與 Runtime 狀態) 擴及 Linux 與 macOS。</li></ul> <p>至於程式庫 (BCL) 有一些小改良，我看到的亮點是 <code>Process.RunAndCaptureText</code>，這功能超實用，以前得自己寫，現在內建了。其餘有些偏冷僻，可能沒啥機會用到。</p> <ul><li>Process：新增一次完成「執行並擷取輸出」的 <code>RunAndCaptureText</code> (大推) 以及 <code>ProcessStartInfo.StartSuspended</code>、<code>Process.Signal(PosixSignal)</code>、<code>Process.TryGetProcessById</code>、<code>ProcessExitStatus</code>。 <pre><code>// 同步版，可指定逾時
+ProcessTextOutput result = Process.RunAndCaptureText(
+"dotnet", ["--info"], timeout: TimeSpan.FromSeconds(30));
+Console.WriteLine(result.StandardOutput);
+Console.WriteLine(result.StandardError);
+Console.WriteLine(result.ExitStatus.ExitCode);
+// 非同步版，以 CancellationToken 控制
+ProcessTextOutput r2 = await Process.RunAndCaptureTextAsync("git", ["status"], ct);
+</code></pre> </li> <li>壓縮：<code>System.IO.Compression</code> 內建 Zstandard；讀取 ZIP 會驗證 CRC32 (行為變更)；Base64 API 擴充。</li> <li>Stream：<code>ReadOnlyMemoryStream</code>、<code>WritableMemoryStream</code>、<code>ReadOnlySequenceStream</code>、<code>StringStream</code>，包裝記憶體資料免複製。</li> <li>System.Text.Json：支援 C# union 與 F# discriminated union、JSON Lines (JSONL) 輸出、多型與 Source Generation 擴充。</li> <li>LINQ：<code>FullJoin</code> (保留兩側未配對元素)，以及回傳 Tuple 的 <code>Join</code> / <code>GroupJoin</code> 多載。</li> <li>數值：<code>Decimal32</code>、<code>Decimal64</code>、<code>Decimal128</code>、泛型 <code>Complex&lt;T&gt;</code>、<code>Random.NextInteger&lt;T&gt;</code>。</li> <li>驗證：<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>、<code>Validator.ValidateObjectAsync</code>；Options 非同步驗證 <code>IAsyncStartupValidator</code>。</li> <li>網路：<code>DnsResolver</code> 支援具型別的 DNS 記錄查詢、HTTP Request Body 壓縮、<code>QuicStream.Priority</code>、<code>SocketsHttpHandler.InitialHttp2MaxConcurrentStreams</code>。</li> <li>加密：<code>X25519DiffieHellman</code>、<code>Aes.EncryptKeyWrap</code> / <code>DecryptKeyWrap</code>；複合 ML-KEM 與 HPKE (Experimental)。</li> <li>集合：<code>EqualityComparer&lt;T&gt;.Create</code> (Key Selector)、<code>BitArray</code> 可由 Span 建構。</li> <li>診斷：<code>MemoryCache</code> 內建 OpenTelemetry Metrics；<code>Microsoft.Extensions.Diagnostics</code> 可宣告式設定 Activity 追蹤規則。</li> <li>其他：CBOR 增量讀取、Tar 格式選擇、Console 支援 <code>FORCE_COLOR</code>。</li></ul> <p>SDK 與 CLI 有一些小加強：</p> <ul><li>CLI 啟動加速：預設啟用 Native AOT CLI Host 與常駐 MSBuild Server。</li> <li>Linux / macOS 安裝檔縮小 (組件去重複)。</li> <li>File-based apps：<code>#:include</code> 可跨多個原始檔，另支援直接參考 DLL、<code>dotnet format</code>。</li> <li><code>dotnet run -e</code> 傳入環境變數；<code>dotnet sln</code> 可建立、編輯 Solution Filter (<code>.slnf</code>)。</li> <li><code>dotnet watch</code>：整合 Aspire AppHost、當機自動恢復、行動裝置選擇。</li> <li><code>dotnet test</code> (Microsoft.Testing.Platform)：<code>--timeout</code>、<code>--maximum-failed-tests</code>、<code>--results-directory-layout per-module</code>；選項與 VSTest 不互通。</li> <li>容器發佈：<code>SOURCE_DATE_EPOCH</code> 產生可重現的 Image Digest、Podman 多架構建置。</li> <li>NuGet：可設定套件最短發佈時間 (<code>--min-publish-age-hours</code>)，延後採用剛發佈的版本。</li> <li>CLI 遙測由 Application Insights 改為 OpenTelemetry。</li></ul> <p>最後是 ASP.NET Core。</p> <ul><li>Minimal APIs<br> JSON Request / Response Body 支援 C# union，OpenAPI 以 <code>anyOf</code> 表示；不支援 Route、Query、Header、Form 繫結。<br> 新增 <code>[ShortCircuit]</code> 屬性可在路由後略過其餘 Middleware。而 Endpoint Filter 改為在參數繫結失敗時也會執行，可改寫 400 回應。 <pre><code>public union UnionIntString(int, string);
+app.MapGet("/value", () =&gt; new UnionIntString(42));
+app.MapGet("/health", [ShortCircuit] () =&gt; "Healthy");
+</code></pre> </li> <li>提供非同步驗證 (<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>)，Minimal APIs 與 Blazor 表單皆適用；內建訊息多語系。</li> <li>OpenAPI：預設改產生 3.2 版本但可指定回 3.1；支援 SSE 事件 Schema、HTTP QUERY 方法、二進位檔案回應；<code>[Obsolete]</code> 對應 <code>deprecated: true</code>。</li> <li>SignalR：連線不需重連即可更新驗證資訊 (<code>EnableAuthenticationRefresh</code>)；取消 <code>InvokeAsync</code> 的 <code>CancellationToken</code> 可取消一般 Hub 方法。</li> <li>驗證授權：Identity 改用 <code>TimeProvider</code>；Passkey 顯示名稱自動推斷；Device Bound Session Credentials (Experimental)。</li> <li>觀測：HTTP Server Activity 內建 OpenTelemetry 語意屬性，<code>.AddSource("Microsoft.AspNetCore")</code> 即可收集。</li> <li>其他：<code>IOutputCachePolicyProvider</code>、WSL 開發憑證自動信任、<code>Microsoft.AspNetCore.Grpc.Swagger</code> 標為 Deprecated。</li></ul> <p>【ASP.NET Core 升級注意事項】</p> <ul><li>OpenAPI 預設 3.2，且 <code>Microsoft.OpenApi</code> 升級至 3.3.1，需確認 Client 產生器與 API Gateway 相容。</li> <li>QuickGrid 欄位標題與分頁由 <code>&lt;button&gt;</code> 改為 <code>&lt;a&gt;</code>，CSS Selector 需調整；同頁多個 Grid 需設不同 <code>QueryParameterNameOptions</code>。</li> <li><code>Virtualize.OverscanCount</code> 預設值由 3 改為 15。</li> <li>Blazor Web App 範本不再呼叫 <code>app.UseAntiforgery()</code>，CSRF 保護自動處理。</li></ul> <p>Blazor、桌面與行動裝置 App 也有一些更新，目前我沒用到，先跳過。</p> <p>EF Core 11 部分的改良包含：</p> <ul><li>查詢：移除更多不必要的 JOIN、改善 <code>GroupBy</code> 轉譯、支援 <code>FullJoin</code> (視 Provider)。</li> <li>Complex Type 與 JSON 欄位可搭配 TPT / TPC 繼承。</li> <li>Migration 工具與各 Provider 的 JSON 改善。</li> <li>SQL Server 向量索引與近似向量搜尋 (Experimental)。</li></ul> <p>【可能要注意的 Breaking Changes】</p> <ul><li><code>IHost.RunAsync</code> / <code>StopAsync</code> 在 <code>BackgroundService</code> 失敗時會拋出例外。</li> <li>部分 <code>Microsoft.Extensions.*</code> 套件併入 Shared Framework。</li> <li><code>DateOnly</code> / <code>TimeOnly</code> 的 <code>TryParse</code> 對無效輸入會拋出例外。</li> <li><code>MemoryStream</code> 最大容量與例外行為調整。</li> <li>TAR 讀取會驗證 Header Checksum；<code>ZipArchive.CreateAsync</code> 改為立即載入 Entry。</li> <li><code>SslStream</code> Server 端預設停用 AIA 憑證下載。</li> <li>macOS 移除 DSA。</li> <li>Native AOT 在 Unix 的原生程式庫輸出加上 <code>lib</code> 前綴。</li> <li>VSTest 移除 Newtonsoft.Json 相依。</li></ul> <p>【延伸閱讀】</p> <ul><li><a href="https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/?WT.mc_id=DOP-MVP-37580">Announcing .NET 11 - .NET Blog</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview?WT.mc_id=DOP-MVP-37580">What's new in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime?WT.mc_id=DOP-MVP-37580">What's new in the .NET 11 runtime - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15?WT.mc_id=DOP-MVP-37580">What's new in C# 15 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11?WT.mc_id=DOP-MVP-37580">What's new in ASP.NET Core in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/compatibility/11?WT.mc_id=DOP-MVP-37580">Breaking changes in .NET 11 - MS Learn</a></li></ul> <p data-slug="dotnet-11-whats-new" data-title-en="What’s New in .NET 11 and C# 15" data-catg=".NET" data-fbimg="https://i.postimg.cc/kgr2g6gv/thumbnail.jpg#1280#720">Notes on .NET 11 (STS, released Nov 2026) and C# 15. Covers union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, runtime async, higher CPU baselines, Process.RunAndCaptureText, and updates to the SDK, ASP.NET Core and EF Core 11, plus breaking changes.</p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg" medium="image"/>
+    <pubDate>Sun, 15 Nov 2026 01:15:47 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[在 Linux / Windows 建立 TCP Port 重導跳板]]></title>
+    <link>https://blog.darkthread.net/blog/port-proxy/</link>
+    <itunes:title><![CDATA[在 Linux / Windows 建立 TCP Port 重導跳板]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>有 AI 之後排除電腦疑難雜症的速度愈來愈快，但漸漸覺得自己愈來愈置身事外，像是水電壞了花錢找人來修，師傅沒三兩下說弄好了收 300 Token，我回了一聲「哦」，船過水無痕，怎麼壞的不知、怎麼修好的不知，什麼知識也沒留下。對連換燈泡都不想自己動手的人來說，這真是美極了，但我大半輩子沈迷於搞懂運作原理以及把東西修好的樂趣，一時無法適應這種空虛感。在戒掉這種「惡習」之前，我就繼續維持處理完問題寫篇筆記的習慣吧。</p> <p>最近在弄一個實驗環境，靠一堆古董裝置：22 歲的 <a href="https://www.mobile01.com/topicdetail.php?f=110&amp;t=108370">Buffallo WHR-G54S 無線路由器</a>、10 歲的 <a href="/blog/be58u-v2/">AC66U</a>、8 歲<a href="/blog/minipc-as-centos-server/">迷你電腦 N3150</a>，一群老兵搞出一個雙網段拓樸。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639298265006073519.jpg" alt="thumbnail"></p> <p>實際狀況複雜得多，為方便說明簡化如下。兩個網段各自有路由器，彼此不互通：</p> <ul><li>LAN 2 (192.168.2.0/24，Router 192.168.2.254)：我的 Windows 客戶端 192.168.2.168。</li> <li>LAN 1 (192.168.1.0/24，Router 192.168.1.254)：目標主機 RHEL 192.168.1.100，提供 SSH (22) 與 VNC (5901)。</li></ul> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639298258806668043.webp"></p> <p>我要從 192.168.2.168 連到 192.168.1.100，最簡單的解法是在 192.168.1.254 跟 192.168.2.254 設定靜態路由，讓兩個網段直接互通，但因為一些考量未採用。我這次分別嘗試用網段間的雙網卡主機(一台 Linux 一台 Windows)成功建立跳板，簡單做個記錄。</p> <table><thead><tr><th>跳板</th><th>LAN 2 端</th><th>LAN 1 端</th><th>轉發方式</th></tr></thead><tbody><tr><td>跳板 A：Debian 12</td><td>192.168.2.12</td><td>192.168.1.12</td><td>rinetd</td></tr><tr><td>跳板 B：Windows</td><td>192.168.2.11</td><td>192.168.1.11</td><td>netsh portproxy (IP Helper)</td></tr></tbody></table> <p>目標是讓 192.168.2.168 透過任一台跳板連上 192.168.1.100 的 SSH 與 VNC。由於跳板本身 22 port 可能被自己的 sshd 佔用，統一把 RHEL 的 SSH 對應到跳板的 2222，VNC 維持 5901：</p> <table><thead><tr><th>客戶端連線目標</th><th>轉發至</th></tr></thead><tbody><tr><td>192.168.2.12:2222 或 192.168.2.11:2222</td><td>192.168.1.100:22</td></tr><tr><td>192.168.2.12:5901 或 192.168.2.11:5901</td><td>192.168.1.100:5901</td></tr></tbody></table> <p>問了 AI，Linux 與 Windows 都有三種做法，用 <a href="https://how64bit.com/posts/linux/2023/linux-ssh-proxy-jump/">SSH Proxy Jump</a> <code>ssh -J</code>、作業系統層 NAT 以及額外服務。SSH 跳板最安全，但若開放給多人存取需額外管理 SSH 帳號或金鑰；NAT 效能最好但設定複雜；最後我選擇用 <a href="https://www.itnotetk.com/2019/08/27/rinetd-tcp%E4%BB%A3%E7%90%86/">Linux rinetd</a> 及 Windows 的 <a href="https://learn.microsoft.com/windows-server/networking/technologies/netsh/netsh-interface-portproxy?WT.mc_id=DOP-MVP-37580">netsh interface portproxy</a> 搞定。理由是客戶端可直接連線、不必每次開啟 SSH 通道，且轉發程式會另外從跳板的 LAN 1 網卡建立一條連往 RHEL 的 TCP 連線，RHEL 的回應自然回到跳板，不用像 DNAT 要處理 masquerade 避免 RHEL 把回應送往預設閘道 192.168.1.254，形成非對稱路由而失敗。但相對地，rinetd 及 netsh interface portproxy 做法的缺點則是 RHEL 端看到的來源 IP 是跳板機，無法分辨真實來源，不利於 Logging 及管控。</p> <table><thead><tr><th>做法</th><th>Linux</th><th>Windows</th><th>特性</th></tr></thead><tbody><tr><td>SSH 跳板</td><td><code>ssh -J</code> / ProxyJump</td><td>OpenSSH Server</td><td>加密，但每次要開通道</td></tr><tr><td>User-space TCP 轉發</td><td>rinetd / socat</td><td>netsh interface portproxy</td><td>常駐、設定最簡單、不需處理回程路由</td></tr><tr><td>核心層 NAT</td><td>nftables DNAT</td><td>RRAS NAT</td><td>效能最好，需開 IP 轉發與 masquerade，設定繁瑣</td></tr></tbody></table> <h3>跳板 A：Debian 12 + rinetd</h3> <p>我的 Linux 版本是 Debian 12 (bookworm) 使用 <code>sudo apt install rinetd</code> 安裝後，編輯 <code>/etc/rinetd.conf</code>，轉發規則格式為 <code>bindaddress bindport connectaddress connectport [options...]</code>，port 預設為 TCP，可加 <code>/udp</code> 或 <code>/tcp</code> 指定。(<a href="https://manpages.ubuntu.com/manpages/noble/en/man8/rinetd.8.html">參考</a>)</p> <pre><code># 可限定來源 IP (放在第一條轉發規則之前，即為全域規則)
+# IP 可使用 ?、* 萬用字元
+allow 192.168.2.168
+# bindaddress   bindport  connectaddress   connectport
+192.168.2.12    2222      192.168.1.100    22
+192.168.2.12    5901      192.168.1.100    5901
+logfile /var/log/rinetd.log
+</code></pre> <p>設定後重啟服務。</p> <pre><code># 也可用 `kill -HUP` 重新載入設定，不會中斷既有連線。
+sudo systemctl restart rinetd
+sudo systemctl enable rinetd
+# 確認有在監聽
+sudo ss -lntp | grep rinetd
+</code></pre> <h3>跳板 B：Windows + netsh portproxy</h3> <p>Windows 內建的 <a href="https://learn.microsoft.com/windows-server/networking/technologies/netsh/netsh-interface-portproxy?WT.mc_id=DOP-MVP-37580"><code>netsh interface portproxy</code> 功能</a>與 rinetd 相當：監聽指定的 IP 與 port，收到連線後另外建立一條 TCP 連線轉送到目標。</p> <p>portproxy 依賴 IP Helper (iphlpsvc) 服務，先確認服務已執行。</p> <p>以系統管理員身分開啟 PowerShell：</p> <pre><code>Get-Service iphlpsvc
+Set-Service iphlpsvc -StartupType Automatic
+Start-Service iphlpsvc
+</code></pre> <p>接著設定規則：</p> <pre><code># 指定聽 LAN 2 端的 192.168.2.11，避免用 `0.0.0.0` 連 LAN 1 端也一起監聽
+netsh interface portproxy add v4tov4 listenaddress=192.168.2.11 listenport=2222 connectaddress=192.168.1.100 connectport=22
+netsh interface portproxy add v4tov4 listenaddress=192.168.2.11 listenport=5901 connectaddress=192.168.1.100 connectport=5901
+# 移除規則
+# netsh interface portproxy delete v4tov4 listenaddress=192.168.2.11 listenport=2222
+# 全部清除
+# netsh interface portproxy reset
+# 註：轉發規則存在登錄檔 (`HKLM\SYSTEM\CurrentControlSet\Services\PortProxy\v4tov4\tcp`)
+# 查看設定
+netsh interface portproxy show all
+# 檢查是否成功監聽
+netstat -ano | findstr :2222
+</code></pre> <p>Windows 預設防火牆會封鎖輸入，設定開放 2222、5901，若來源 IP 有限且固定可加上限制只對特定 IP 開放：</p> <pre><code>New-NetFirewallRule -DisplayName "PortProxy to RHEL" -Direction Inbound -Protocol TCP -LocalPort 2222,5901 -RemoteAddress 192.168.2.168 -Action Allow
+</code></pre> <p>設定完成，從 192.168.2.* 網段可使用以下指令連上 192.168.1.100 SSH Server:</p> <pre><code># 經跳板 A
+ssh -p 2222 <a href="/cdn-cgi/l/email-protection" data-cfemail="cebbbdabbc8efff7fce0fff8f6e0fce0fffc">[email&nbsp;protected]</a>
+# 經跳板 B
+ssh -p 2222 <a href="/cdn-cgi/l/email-protection" data-cfemail="5e2b2d3b2c1e6f676c706f6866706c706f6f">[email&nbsp;protected]</a>
+</code></pre> <p>VNC Viewer 則可使用 <code>192.168.2.12:5901</code> 或 <code>192.168.2.11:5901</code> 連上 192.168.1.100。註：VNC 為明文傳輸，並不算安全，本案例為實驗環境較單純尚可容忍。有個替代做法是先 <code>ssh -p 2222 -L 5901:localhost:5901 <a href="/cdn-cgi/l/email-protection" data-cfemail="fd888e988fbdccc4cfd3cccbc5d3cfd3cccf">[email&nbsp;protected]</a></code> 用 SSH 建立 Tunnel，VNC Viwer 再改連 localhost:5901，如此更安全且可省掉一條 5901 轉送規則。</p> <p data-slug="port-proxy" data-fbimg="https://cdn.pixabay.com/photo/2017/09/25/11/54/fittings-2784899_1280.jpg#1280#720"> </p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>有 AI 之後排除電腦疑難雜症的速度愈來愈快，但漸漸覺得自己愈來愈置身事外，像是水電壞了花錢找人來修，師傅沒三兩下說弄好了收 300 Token，我回了一聲「哦」，船過水無痕，怎麼壞的不知、怎麼修好的不知，什麼知識也沒留下。對連換燈泡都不想自己動手的人來說，這真是美極了，但我大半輩子沈迷於搞懂運作原理以及把東西修好的樂趣，一時無法適應這種空虛感。在戒掉這種「惡習」之前，我就繼續維持處理完問題寫篇筆記的習慣吧。</p> <p>最近在弄一個實驗環境，靠一堆古董裝置：22 歲的 <a href="https://www.mobile01.com/topicdetail.php?f=110&amp;t=108370">Buffallo WHR-G54S 無線路由器</a>、10 歲的 <a href="/blog/be58u-v2/">AC66U</a>、8 歲<a href="/blog/minipc-as-centos-server/">迷你電腦 N3150</a>，一群老兵搞出一個雙網段拓樸。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639298265006073519.jpg" alt="thumbnail"></p> <p>實際狀況複雜得多，為方便說明簡化如下。兩個網段各自有路由器，彼此不互通：</p> <ul><li>LAN 2 (192.168.2.0/24，Router 192.168.2.254)：我的 Windows 客戶端 192.168.2.168。</li> <li>LAN 1 (192.168.1.0/24，Router 192.168.1.254)：目標主機 RHEL 192.168.1.100，提供 SSH (22) 與 VNC (5901)。</li></ul> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639298258806668043.webp"></p> <p>我要從 192.168.2.168 連到 192.168.1.100，最簡單的解法是在 192.168.1.254 跟 192.168.2.254 設定靜態路由，讓兩個網段直接互通，但因為一些考量未採用。我這次分別嘗試用網段間的雙網卡主機(一台 Linux 一台 Windows)成功建立跳板，簡單做個記錄。</p> <table><thead><tr><th>跳板</th><th>LAN 2 端</th><th>LAN 1 端</th><th>轉發方式</th></tr></thead><tbody><tr><td>跳板 A：Debian 12</td><td>192.168.2.12</td><td>192.168.1.12</td><td>rinetd</td></tr><tr><td>跳板 B：Windows</td><td>192.168.2.11</td><td>192.168.1.11</td><td>netsh portproxy (IP Helper)</td></tr></tbody></table> <p>目標是讓 192.168.2.168 透過任一台跳板連上 192.168.1.100 的 SSH 與 VNC。由於跳板本身 22 port 可能被自己的 sshd 佔用，統一把 RHEL 的 SSH 對應到跳板的 2222，VNC 維持 5901：</p> <table><thead><tr><th>客戶端連線目標</th><th>轉發至</th></tr></thead><tbody><tr><td>192.168.2.12:2222 或 192.168.2.11:2222</td><td>192.168.1.100:22</td></tr><tr><td>192.168.2.12:5901 或 192.168.2.11:5901</td><td>192.168.1.100:5901</td></tr></tbody></table> <p>問了 AI，Linux 與 Windows 都有三種做法，用 <a href="https://how64bit.com/posts/linux/2023/linux-ssh-proxy-jump/">SSH Proxy Jump</a> <code>ssh -J</code>、作業系統層 NAT 以及額外服務。SSH 跳板最安全，但若開放給多人存取需額外管理 SSH 帳號或金鑰；NAT 效能最好但設定複雜；最後我選擇用 <a href="https://www.itnotetk.com/2019/08/27/rinetd-tcp%E4%BB%A3%E7%90%86/">Linux rinetd</a> 及 Windows 的 <a href="https://learn.microsoft.com/windows-server/networking/technologies/netsh/netsh-interface-portproxy?WT.mc_id=DOP-MVP-37580">netsh interface portproxy</a> 搞定。理由是客戶端可直接連線、不必每次開啟 SSH 通道，且轉發程式會另外從跳板的 LAN 1 網卡建立一條連往 RHEL 的 TCP 連線，RHEL 的回應自然回到跳板，不用像 DNAT 要處理 masquerade 避免 RHEL 把回應送往預設閘道 192.168.1.254，形成非對稱路由而失敗。但相對地，rinetd 及 netsh interface portproxy 做法的缺點則是 RHEL 端看到的來源 IP 是跳板機，無法分辨真實來源，不利於 Logging 及管控。</p> <table><thead><tr><th>做法</th><th>Linux</th><th>Windows</th><th>特性</th></tr></thead><tbody><tr><td>SSH 跳板</td><td><code>ssh -J</code> / ProxyJump</td><td>OpenSSH Server</td><td>加密，但每次要開通道</td></tr><tr><td>User-space TCP 轉發</td><td>rinetd / socat</td><td>netsh interface portproxy</td><td>常駐、設定最簡單、不需處理回程路由</td></tr><tr><td>核心層 NAT</td><td>nftables DNAT</td><td>RRAS NAT</td><td>效能最好，需開 IP 轉發與 masquerade，設定繁瑣</td></tr></tbody></table> <h3>跳板 A：Debian 12 + rinetd</h3> <p>我的 Linux 版本是 Debian 12 (bookworm) 使用 <code>sudo apt install rinetd</code> 安裝後，編輯 <code>/etc/rinetd.conf</code>，轉發規則格式為 <code>bindaddress bindport connectaddress connectport [options...]</code>，port 預設為 TCP，可加 <code>/udp</code> 或 <code>/tcp</code> 指定。(<a href="https://manpages.ubuntu.com/manpages/noble/en/man8/rinetd.8.html">參考</a>)</p> <pre><code># 可限定來源 IP (放在第一條轉發規則之前，即為全域規則)
+# IP 可使用 ?、* 萬用字元
+allow 192.168.2.168
+# bindaddress   bindport  connectaddress   connectport
+192.168.2.12    2222      192.168.1.100    22
+192.168.2.12    5901      192.168.1.100    5901
+logfile /var/log/rinetd.log
+</code></pre> <p>設定後重啟服務。</p> <pre><code># 也可用 `kill -HUP` 重新載入設定，不會中斷既有連線。
+sudo systemctl restart rinetd
+sudo systemctl enable rinetd
+# 確認有在監聽
+sudo ss -lntp | grep rinetd
+</code></pre> <h3>跳板 B：Windows + netsh portproxy</h3> <p>Windows 內建的 <a href="https://learn.microsoft.com/windows-server/networking/technologies/netsh/netsh-interface-portproxy?WT.mc_id=DOP-MVP-37580"><code>netsh interface portproxy</code> 功能</a>與 rinetd 相當：監聽指定的 IP 與 port，收到連線後另外建立一條 TCP 連線轉送到目標。</p> <p>portproxy 依賴 IP Helper (iphlpsvc) 服務，先確認服務已執行。</p> <p>以系統管理員身分開啟 PowerShell：</p> <pre><code>Get-Service iphlpsvc
+Set-Service iphlpsvc -StartupType Automatic
+Start-Service iphlpsvc
+</code></pre> <p>接著設定規則：</p> <pre><code># 指定聽 LAN 2 端的 192.168.2.11，避免用 `0.0.0.0` 連 LAN 1 端也一起監聽
+netsh interface portproxy add v4tov4 listenaddress=192.168.2.11 listenport=2222 connectaddress=192.168.1.100 connectport=22
+netsh interface portproxy add v4tov4 listenaddress=192.168.2.11 listenport=5901 connectaddress=192.168.1.100 connectport=5901
+# 移除規則
+# netsh interface portproxy delete v4tov4 listenaddress=192.168.2.11 listenport=2222
+# 全部清除
+# netsh interface portproxy reset
+# 註：轉發規則存在登錄檔 (`HKLM\SYSTEM\CurrentControlSet\Services\PortProxy\v4tov4\tcp`)
+# 查看設定
+netsh interface portproxy show all
+# 檢查是否成功監聽
+netstat -ano | findstr :2222
+</code></pre> <p>Windows 預設防火牆會封鎖輸入，設定開放 2222、5901，若來源 IP 有限且固定可加上限制只對特定 IP 開放：</p> <pre><code>New-NetFirewallRule -DisplayName "PortProxy to RHEL" -Direction Inbound -Protocol TCP -LocalPort 2222,5901 -RemoteAddress 192.168.2.168 -Action Allow
+</code></pre> <p>設定完成，從 192.168.2.* 網段可使用以下指令連上 192.168.1.100 SSH Server:</p> <pre><code># 經跳板 A
+ssh -p 2222 <a href="/cdn-cgi/l/email-protection" data-cfemail="cebbbdabbc8efff7fce0fff8f6e0fce0fffc">[email&nbsp;protected]</a>
+# 經跳板 B
+ssh -p 2222 <a href="/cdn-cgi/l/email-protection" data-cfemail="5e2b2d3b2c1e6f676c706f6866706c706f6f">[email&nbsp;protected]</a>
+</code></pre> <p>VNC Viewer 則可使用 <code>192.168.2.12:5901</code> 或 <code>192.168.2.11:5901</code> 連上 192.168.1.100。註：VNC 為明文傳輸，並不算安全，本案例為實驗環境較單純尚可容忍。有個替代做法是先 <code>ssh -p 2222 -L 5901:localhost:5901 <a href="/cdn-cgi/l/email-protection" data-cfemail="fd888e988fbdccc4cfd3cccbc5d3cfd3cccf">[email&nbsp;protected]</a></code> 用 SSH 建立 Tunnel，VNC Viwer 再改連 localhost:5901，如此更安全且可省掉一條 5901 轉送規則。</p> <p data-slug="port-proxy" data-fbimg="https://cdn.pixabay.com/photo/2017/09/25/11/54/fittings-2784899_1280.jpg#1280#720"> </p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>有 AI 之後排除電腦疑難雜症的速度愈來愈快，但漸漸覺得自己愈來愈置身事外，像是水電壞了花錢找人來修，師傅沒三兩下說弄好了收 300 Token，我回了一聲「哦」，船過水無痕，怎麼壞的不知、怎麼修好的不知，什麼知識也沒留下。對連換燈泡都不想自己動手的人來說，這真是美極了，但我大半輩子沈迷於搞懂運作原理以及把東西修好的樂趣，一時無法適應這種空虛感。在戒掉這種「惡習」之前，我就繼續維持處理完問題寫篇筆記的習慣吧。</p> <p>最近在弄一個實驗環境，靠一堆古董裝置：22 歲的 <a href="https://www.mobile01.com/topicdetail.php?f=110&amp;t=108370">Buffallo WHR-G54S 無線路由器</a>、10 歲的 <a href="/blog/be58u-v2/">AC66U</a>、8 歲<a href="/blog/minipc-as-centos-server/">迷你電腦 N3150</a>，一群老兵搞出一個雙網段拓樸。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639298265006073519.jpg" alt="thumbnail"></p> <p>實際狀況複雜得多，為方便說明簡化如下。兩個網段各自有路由器，彼此不互通：</p> <ul><li>LAN 2 (192.168.2.0/24，Router 192.168.2.254)：我的 Windows 客戶端 192.168.2.168。</li> <li>LAN 1 (192.168.1.0/24，Router 192.168.1.254)：目標主機 RHEL 192.168.1.100，提供 SSH (22) 與 VNC (5901)。</li></ul> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639298258806668043.webp"></p> <p>我要從 192.168.2.168 連到 192.168.1.100，最簡單的解法是在 192.168.1.254 跟 192.168.2.254 設定靜態路由，讓兩個網段直接互通，但因為一些考量未採用。我這次分別嘗試用網段間的雙網卡主機(一台 Linux 一台 Windows)成功建立跳板，簡單做個記錄。</p> <table><thead><tr><th>跳板</th><th>LAN 2 端</th><th>LAN 1 端</th><th>轉發方式</th></tr></thead><tbody><tr><td>跳板 A：Debian 12</td><td>192.168.2.12</td><td>192.168.1.12</td><td>rinetd</td></tr><tr><td>跳板 B：Windows</td><td>192.168.2.11</td><td>192.168.1.11</td><td>netsh portproxy (IP Helper)</td></tr></tbody></table> <p>目標是讓 192.168.2.168 透過任一台跳板連上 192.168.1.100 的 SSH 與 VNC。由於跳板本身 22 port 可能被自己的 sshd 佔用，統一把 RHEL 的 SSH 對應到跳板的 2222，VNC 維持 5901：</p> <table><thead><tr><th>客戶端連線目標</th><th>轉發至</th></tr></thead><tbody><tr><td>192.168.2.12:2222 或 192.168.2.11:2222</td><td>192.168.1.100:22</td></tr><tr><td>192.168.2.12:5901 或 192.168.2.11:5901</td><td>192.168.1.100:5901</td></tr></tbody></table> <p>問了 AI，Linux 與 Windows 都有三種做法，用 <a href="https://how64bit.com/posts/linux/2023/linux-ssh-proxy-jump/">SSH Proxy Jump</a> <code>ssh -J</code>、作業系統層 NAT 以及額外服務。SSH 跳板最安全，但若開放給多人存取需額外管理 SSH 帳號或金鑰；NAT 效能最好但設定複雜；最後我選擇用 <a href="https://www.itnotetk.com/2019/08/27/rinetd-tcp%E4%BB%A3%E7%90%86/">Linux rinetd</a> 及 Windows 的 <a href="https://learn.microsoft.com/windows-server/networking/technologies/netsh/netsh-interface-portproxy?WT.mc_id=DOP-MVP-37580">netsh interface portproxy</a> 搞定。理由是客戶端可直接連線、不必每次開啟 SSH 通道，且轉發程式會另外從跳板的 LAN 1 網卡建立一條連往 RHEL 的 TCP 連線，RHEL 的回應自然回到跳板，不用像 DNAT 要處理 masquerade 避免 RHEL 把回應送往預設閘道 192.168.1.254，形成非對稱路由而失敗。但相對地，rinetd 及 netsh interface portproxy 做法的缺點則是 RHEL 端看到的來源 IP 是跳板機，無法分辨真實來源，不利於 Logging 及管控。</p> <table><thead><tr><th>做法</th><th>Linux</th><th>Windows</th><th>特性</th></tr></thead><tbody><tr><td>SSH 跳板</td><td><code>ssh -J</code> / ProxyJump</td><td>OpenSSH Server</td><td>加密，但每次要開通道</td></tr><tr><td>User-space TCP 轉發</td><td>rinetd / socat</td><td>netsh interface portproxy</td><td>常駐、設定最簡單、不需處理回程路由</td></tr><tr><td>核心層 NAT</td><td>nftables DNAT</td><td>RRAS NAT</td><td>效能最好，需開 IP 轉發與 masquerade，設定繁瑣</td></tr></tbody></table> <h3>跳板 A：Debian 12 + rinetd</h3> <p>我的 Linux 版本是 Debian 12 (bookworm) 使用 <code>sudo apt install rinetd</code> 安裝後，編輯 <code>/etc/rinetd.conf</code>，轉發規則格式為 <code>bindaddress bindport connectaddress connectport [options...]</code>，port 預設為 TCP，可加 <code>/udp</code> 或 <code>/tcp</code> 指定。(<a href="https://manpages.ubuntu.com/manpages/noble/en/man8/rinetd.8.html">參考</a>)</p> <pre><code># 可限定來源 IP (放在第一條轉發規則之前，即為全域規則)
+# IP 可使用 ?、* 萬用字元
+allow 192.168.2.168
+# bindaddress   bindport  connectaddress   connectport
+192.168.2.12    2222      192.168.1.100    22
+192.168.2.12    5901      192.168.1.100    5901
+logfile /var/log/rinetd.log
+</code></pre> <p>設定後重啟服務。</p> <pre><code># 也可用 `kill -HUP` 重新載入設定，不會中斷既有連線。
+sudo systemctl restart rinetd
+sudo systemctl enable rinetd
+# 確認有在監聽
+sudo ss -lntp | grep rinetd
+</code></pre> <h3>跳板 B：Windows + netsh portproxy</h3> <p>Windows 內建的 <a href="https://learn.microsoft.com/windows-server/networking/technologies/netsh/netsh-interface-portproxy?WT.mc_id=DOP-MVP-37580"><code>netsh interface portproxy</code> 功能</a>與 rinetd 相當：監聽指定的 IP 與 port，收到連線後另外建立一條 TCP 連線轉送到目標。</p> <p>portproxy 依賴 IP Helper (iphlpsvc) 服務，先確認服務已執行。</p> <p>以系統管理員身分開啟 PowerShell：</p> <pre><code>Get-Service iphlpsvc
+Set-Service iphlpsvc -StartupType Automatic
+Start-Service iphlpsvc
+</code></pre> <p>接著設定規則：</p> <pre><code># 指定聽 LAN 2 端的 192.168.2.11，避免用 `0.0.0.0` 連 LAN 1 端也一起監聽
+netsh interface portproxy add v4tov4 listenaddress=192.168.2.11 listenport=2222 connectaddress=192.168.1.100 connectport=22
+netsh interface portproxy add v4tov4 listenaddress=192.168.2.11 listenport=5901 connectaddress=192.168.1.100 connectport=5901
+# 移除規則
+# netsh interface portproxy delete v4tov4 listenaddress=192.168.2.11 listenport=2222
+# 全部清除
+# netsh interface portproxy reset
+# 註：轉發規則存在登錄檔 (`HKLM\SYSTEM\CurrentControlSet\Services\PortProxy\v4tov4\tcp`)
+# 查看設定
+netsh interface portproxy show all
+# 檢查是否成功監聽
+netstat -ano | findstr :2222
+</code></pre> <p>Windows 預設防火牆會封鎖輸入，設定開放 2222、5901，若來源 IP 有限且固定可加上限制只對特定 IP 開放：</p> <pre><code>New-NetFirewallRule -DisplayName "PortProxy to RHEL" -Direction Inbound -Protocol TCP -LocalPort 2222,5901 -RemoteAddress 192.168.2.168 -Action Allow
+</code></pre> <p>設定完成，從 192.168.2.* 網段可使用以下指令連上 192.168.1.100 SSH Server:</p> <pre><code># 經跳板 A
+ssh -p 2222 <a href="/cdn-cgi/l/email-protection" data-cfemail="cebbbdabbc8efff7fce0fff8f6e0fce0fffc">[email&nbsp;protected]</a>
+# 經跳板 B
+ssh -p 2222 <a href="/cdn-cgi/l/email-protection" data-cfemail="5e2b2d3b2c1e6f676c706f6866706c706f6f">[email&nbsp;protected]</a>
+</code></pre> <p>VNC Viewer 則可使用 <code>192.168.2.12:5901</code> 或 <code>192.168.2.11:5901</code> 連上 192.168.1.100。註：VNC 為明文傳輸，並不算安全，本案例為實驗環境較單純尚可容忍。有個替代做法是先 <code>ssh -p 2222 -L 5901:localhost:5901 <a href="/cdn-cgi/l/email-protection" data-cfemail="fd888e988fbdccc4cfd3cccbc5d3cfd3cccf">[email&nbsp;protected]</a></code> 用 SSH 建立 Tunnel，VNC Viwer 再改連 localhost:5901，如此更安全且可省掉一條 5901 轉送規則。</p> <p data-slug="port-proxy" data-fbimg="https://cdn.pixabay.com/photo/2017/09/25/11/54/fittings-2784899_1280.jpg#1280#720"> </p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig2_639298265006073519.jpg"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig2_639298265006073519.jpg" medium="image"/>
+    <pubDate>Mon, 09 Nov 2026 12:57:31 GMT</pubDate>
+  </item></channel>
+</rss>
