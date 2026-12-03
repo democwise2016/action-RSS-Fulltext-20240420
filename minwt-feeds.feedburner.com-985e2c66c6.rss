@@ -30,6 +30,264 @@
     </itunes:owner>
     <itunes:image href="https://www.minwt.com/images/Icon@2.png"/>
 <item>
+    <title><![CDATA[MWT 備份與搬家：免費 WordPress 整站備份外掛，本機一鍵推送到正式主機，大檔不卡住]]></title>
+    <link>https://www.minwt.com/minwt-2/myapp/24459.html</link>
+    <itunes:title><![CDATA[MWT 備份與搬家：免費 WordPress 整站備份外掛，本機一鍵推送到正式主機，大檔不卡住]]></itunes:title>
+    <itunes:author><![CDATA[梅問題．教學網[RSS+]]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<div><img alt="梅問題－MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/00.jpg"></div>
+一直以來，梅干在進行 WordPress 網站搬家時，最常使用的就是 All-in-One WP Migration and Backup。最主要的原因，就是它真的非常方便！無論是在本機安裝了哪些外掛、調整了什麼佈景主題，或是新增了多少篇文章，都能透過一鍵匯入的方式，快速將整個網站還原到正式主機上。而且它還有一個相當貼心的功能，就是自動替換網站網址。例如，原本在本機開發時使用的是 abc.local，當網站搬到正式主機 bbb.com 時，在匯入的過程中，就會自動將原本的網域替換成正式網址，不需要再手動修改資料庫中的網址，只能說真的超方便！
+<p>　　不過，雖然 All-in-One WP Migration and Backup 用起來相當順手，但梅干在實際使用時，也遇過一些讓人頭痛的狀況。尤其是當備份檔案太大時，還原過程經常會發生匯入到一半就卡住的情況，有時重新整理網頁後，甚至會導致整個 WordPress 網站無法正常運作。再加上隨著外掛版本更新，可還原的檔案大小也可能受到限制，對於經常需要在本機與正式主機之間搬移網站的梅干來說，始終不是那麼方便。因此，某天梅干就和 AI 討論了一下，乾脆自己動手開發一款 WordPress 備份與搬家外掛！除了可以自由選擇要備份的資料表與 wp-content 資料夾外，也能直接將本機網站推送到正式主機，或是從正式主機將網站拉回本機。當然，最重要的自動網址替換功能也沒有少。
+究竟這款自己開發的外掛用起來如何？如果你也經常使用 WordPress，或是有本機開發、正式網站搬家的需求，不妨跟著梅干一起來看看！</p>
+<hr>
+<span>MWT 備份與搬家</span>
+<div><b>外掛名稱：</b>MWT 備份與搬家<br>
+<b>適用版本：</b>WordPress 5.6+<br>
+<b>適用語言：</b>PHP 7.4+<br>
+<b>軟體版本：</b>v2.1（免費）<br>
+<b>不支援：</b>多站網路（Multisite）<br>
+<b>外掛下載：</b><a href="https://github.com/minwt/mwt-backup/releases/tag/v2.1" target="_blank">GitHub（mwt-backup-2.1.zip）</a></div>
+<div><b>重點整理</b><br>
+✅ <b>匯出備份</b>：整站或自選資料表、wp-content 資料夾（uploads、themes、plugins），打包成一個 .wpress 檔。<br>
+✅ <b>推送／拉回</b>：本機一鍵推送到正式主機，也能把正式主機拉回本機，兩邊都可先自動備份。<br>
+✅ <b>自動替換網址</b>：例如 abc.local 搬到 bbb.com，資料庫裡的網址（含序列化資料）會自動換好。<br>
+✅ <b>大網站不卡住</b>：分段傳輸，中斷後可從斷掉的地方接續，不會碰到主機執行逾時。<br>
+✅ <b>相容 All-in-One WP Migration</b>：可以直接還原它產生的 .wpress（未加密、未壓縮版本）。</div>
+<span>MWT 備份與搬家 vs All-in-One WP Migration</span>
+<table border="1" cellpadding="6" cellspacing="0">
+<tbody><tr><th>功能</th><th>MWT 備份與搬家</th><th>All-in-One WP Migration（免費版）</th></tr>
+<tr><td>價格</td><td>免費</td><td>免費，進階功能需付費擴充</td></tr>
+<tr><td>匯入檔案大小</td><td>分段處理，不受上傳大小限制</td><td>有匯入大小上限，大檔容易卡住</td></tr>
+<tr><td>自選資料表、資料夾</td><td>可以</td><td>只能排除部分項目</td></tr>
+<tr><td>本機直接推送到主機</td><td>可以（推送／拉回）</td><td>要先匯出檔案，再到主機匯入</td></tr>
+<tr><td>還原失敗保護</td><td>資料庫先匯入暫存表，全部成功才換上</td><td>匯入中斷可能導致網站無法運作</td></tr>
+<tr><td>自動替換網址</td><td>可以</td><td>可以</td></tr>
+</tbody></table>
+<hr>
+<font size="3"><b>Step1</b></font><br>
+梅干將此外掛放在 GitHub，進入後點一下 <b>mwt-backup-2.1.zip</b>，就可將外掛下載回來。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/01.jpg">
+<hr>
+<font size="3"><b>Step2</b></font>　<b>本機：sober.local、遠端主機：wiseroot.s6-tastewp.com</b><br>
+接著遠端主機與本機都要到「外掛 → 安裝外掛 → 上傳外掛」，把剛下載回來的 zip 安裝並啟用，<b>兩邊的版本要相同</b>。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/02.jpg?v=1">
+<hr>
+<font size="3"><b>Step3</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com</b><br>
+當啟用完畢後，在左邊的選單中，就會看到 MWT 備份，先在<b>遠端主機</b>進到<b>遠端同步</b>的項目下，再到<font color="#FF0066"><b>允許其他網站推送到這裡</b></font>的面板中，按一下<font color="#FF0066"><b>產生連線金鑰</b></font>。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/03.jpg">
+<hr>
+<font size="3"><b>Step4</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com</b><br>
+當產生一串字串後，將輸入框中的文字全部複製起來。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/04.jpg">
+<hr>
+<font size="3"><b>Step5</b></font>　<b>本機：sober.local</b><br>
+接著回到本機的 WordPress 後台，一樣到遠端同步選項，將剛複製的金鑰整串貼到「遠端主機」的<b>連線金鑰</b>輸入框中並儲存。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/05.jpg">
+<hr>
+<font size="3"><b>Step6</b></font>　<b>本機：sober.local</b><br>
+當儲存完畢後，就會帶出剛剛遠端主機的網址，頁面上方也會出現「推送到遠端主機」和「從遠端拉回本機」兩個選項。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/06.jpg">
+<hr>
+<font size="3"><b>Step7</b></font>　<b>本機：sober.local</b><br>
+接著將頁面向上拉後，再按下<font color="#FF0066"><b>開始同步</b></font>鈕，就會將本機的資料一比一送到遠端主機中。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/07.jpg">
+<div>
+<span>延伸閱讀</span>
+<ul>
+<li><a href="https://www.minwt.com/website/wordpress/24182.html">All-in-One WP Migration匯入卡住？教你如何解壓縮wpress檔案，再手動匯入</a></li>
+<li><a href="https://www.minwt.com/website/wordpress/23392.html">All-in-One WP Migration 官方提供手動調整，匯入100MB的備份檔限制</a></li>
+<li><a href="https://www.minwt.com/website/wordpress/22182.html">[外掛] Local Sync 一鍵快速將WordPress網站，進行雙向同步備份(本機/遠端)</a></li>
+</ul>
+</div>
+<hr>
+<font size="3"><b>Step8</b></font>　<b>本機：sober.local</b><br>
+同步的進度可從上方的進度條查看，當同步完成後，就會看到綠色的框框。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/08.jpg">
+<hr>
+<font size="3"><b>Step9</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com（上）、本機：sober.local（下）</b><br>
+哈～～這時遠端主機的畫面也會與在本機是相同的啦！因此下回有需要搬家的朋友不妨可試試，甚至要備份的朋友也可以喔！接下來就留給各位用用看啦！如操作上有任何問題或想法，也歡迎告知。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/09.jpg">
+<hr>
+<h2>使用前注意事項</h2>
+<table border="1" cellpadding="6" cellspacing="0">
+<tbody><tr><th>狀況</th><th>說明</th></tr>
+<tr><td>連線金鑰</td><td>拿到金鑰的人可以覆蓋整個網站，只貼在自己的網站，不要外流。遠端隨時可按「重新產生」或「關閉接收」讓舊金鑰失效。</td></tr>
+<tr><td>主機空間</td><td>遠端至少要有備份檔大小約 2 倍的可用空間（備份檔加上解開後的檔案）。</td></tr>
+<tr><td>本機在路由器後面</td><td>沒問題。只有本機會主動連到遠端，遠端不需要連回本機。</td></tr>
+<tr><td>同步失敗、連不上</td><td>遠端有 Cloudflare、WAF 或 Wordfence 這類安全外掛時，把 <code>/wp-admin/admin-ajax.php?action=mwt_backup_remote</code> 加入允許清單。</td></tr>
+<tr><td>還原中途失敗</td><td>資料庫會維持原狀，但已寫入的檔案會留著，建議推送前勾選先自動備份遠端。</td></tr>
+</tbody></table>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<div><img alt="梅問題－MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/00.jpg"></div>
+一直以來，梅干在進行 WordPress 網站搬家時，最常使用的就是 All-in-One WP Migration and Backup。最主要的原因，就是它真的非常方便！無論是在本機安裝了哪些外掛、調整了什麼佈景主題，或是新增了多少篇文章，都能透過一鍵匯入的方式，快速將整個網站還原到正式主機上。而且它還有一個相當貼心的功能，就是自動替換網站網址。例如，原本在本機開發時使用的是 abc.local，當網站搬到正式主機 bbb.com 時，在匯入的過程中，就會自動將原本的網域替換成正式網址，不需要再手動修改資料庫中的網址，只能說真的超方便！
+<p>　　不過，雖然 All-in-One WP Migration and Backup 用起來相當順手，但梅干在實際使用時，也遇過一些讓人頭痛的狀況。尤其是當備份檔案太大時，還原過程經常會發生匯入到一半就卡住的情況，有時重新整理網頁後，甚至會導致整個 WordPress 網站無法正常運作。再加上隨著外掛版本更新，可還原的檔案大小也可能受到限制，對於經常需要在本機與正式主機之間搬移網站的梅干來說，始終不是那麼方便。因此，某天梅干就和 AI 討論了一下，乾脆自己動手開發一款 WordPress 備份與搬家外掛！除了可以自由選擇要備份的資料表與 wp-content 資料夾外，也能直接將本機網站推送到正式主機，或是從正式主機將網站拉回本機。當然，最重要的自動網址替換功能也沒有少。
+究竟這款自己開發的外掛用起來如何？如果你也經常使用 WordPress，或是有本機開發、正式網站搬家的需求，不妨跟著梅干一起來看看！</p>
+<hr>
+<span>MWT 備份與搬家</span>
+<div><b>外掛名稱：</b>MWT 備份與搬家<br>
+<b>適用版本：</b>WordPress 5.6+<br>
+<b>適用語言：</b>PHP 7.4+<br>
+<b>軟體版本：</b>v2.1（免費）<br>
+<b>不支援：</b>多站網路（Multisite）<br>
+<b>外掛下載：</b><a href="https://github.com/minwt/mwt-backup/releases/tag/v2.1" target="_blank">GitHub（mwt-backup-2.1.zip）</a></div>
+<div><b>重點整理</b><br>
+✅ <b>匯出備份</b>：整站或自選資料表、wp-content 資料夾（uploads、themes、plugins），打包成一個 .wpress 檔。<br>
+✅ <b>推送／拉回</b>：本機一鍵推送到正式主機，也能把正式主機拉回本機，兩邊都可先自動備份。<br>
+✅ <b>自動替換網址</b>：例如 abc.local 搬到 bbb.com，資料庫裡的網址（含序列化資料）會自動換好。<br>
+✅ <b>大網站不卡住</b>：分段傳輸，中斷後可從斷掉的地方接續，不會碰到主機執行逾時。<br>
+✅ <b>相容 All-in-One WP Migration</b>：可以直接還原它產生的 .wpress（未加密、未壓縮版本）。</div>
+<span>MWT 備份與搬家 vs All-in-One WP Migration</span>
+<table border="1" cellpadding="6" cellspacing="0">
+<tbody><tr><th>功能</th><th>MWT 備份與搬家</th><th>All-in-One WP Migration（免費版）</th></tr>
+<tr><td>價格</td><td>免費</td><td>免費，進階功能需付費擴充</td></tr>
+<tr><td>匯入檔案大小</td><td>分段處理，不受上傳大小限制</td><td>有匯入大小上限，大檔容易卡住</td></tr>
+<tr><td>自選資料表、資料夾</td><td>可以</td><td>只能排除部分項目</td></tr>
+<tr><td>本機直接推送到主機</td><td>可以（推送／拉回）</td><td>要先匯出檔案，再到主機匯入</td></tr>
+<tr><td>還原失敗保護</td><td>資料庫先匯入暫存表，全部成功才換上</td><td>匯入中斷可能導致網站無法運作</td></tr>
+<tr><td>自動替換網址</td><td>可以</td><td>可以</td></tr>
+</tbody></table>
+<hr>
+<font size="3"><b>Step1</b></font><br>
+梅干將此外掛放在 GitHub，進入後點一下 <b>mwt-backup-2.1.zip</b>，就可將外掛下載回來。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/01.jpg">
+<hr>
+<font size="3"><b>Step2</b></font>　<b>本機：sober.local、遠端主機：wiseroot.s6-tastewp.com</b><br>
+接著遠端主機與本機都要到「外掛 → 安裝外掛 → 上傳外掛」，把剛下載回來的 zip 安裝並啟用，<b>兩邊的版本要相同</b>。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/02.jpg?v=1">
+<hr>
+<font size="3"><b>Step3</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com</b><br>
+當啟用完畢後，在左邊的選單中，就會看到 MWT 備份，先在<b>遠端主機</b>進到<b>遠端同步</b>的項目下，再到<font color="#FF0066"><b>允許其他網站推送到這裡</b></font>的面板中，按一下<font color="#FF0066"><b>產生連線金鑰</b></font>。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/03.jpg">
+<hr>
+<font size="3"><b>Step4</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com</b><br>
+當產生一串字串後，將輸入框中的文字全部複製起來。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/04.jpg">
+<hr>
+<font size="3"><b>Step5</b></font>　<b>本機：sober.local</b><br>
+接著回到本機的 WordPress 後台，一樣到遠端同步選項，將剛複製的金鑰整串貼到「遠端主機」的<b>連線金鑰</b>輸入框中並儲存。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/05.jpg">
+<hr>
+<font size="3"><b>Step6</b></font>　<b>本機：sober.local</b><br>
+當儲存完畢後，就會帶出剛剛遠端主機的網址，頁面上方也會出現「推送到遠端主機」和「從遠端拉回本機」兩個選項。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/06.jpg">
+<hr>
+<font size="3"><b>Step7</b></font>　<b>本機：sober.local</b><br>
+接著將頁面向上拉後，再按下<font color="#FF0066"><b>開始同步</b></font>鈕，就會將本機的資料一比一送到遠端主機中。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/07.jpg">
+<div>
+<span>延伸閱讀</span>
+<ul>
+<li><a href="https://www.minwt.com/website/wordpress/24182.html">All-in-One WP Migration匯入卡住？教你如何解壓縮wpress檔案，再手動匯入</a></li>
+<li><a href="https://www.minwt.com/website/wordpress/23392.html">All-in-One WP Migration 官方提供手動調整，匯入100MB的備份檔限制</a></li>
+<li><a href="https://www.minwt.com/website/wordpress/22182.html">[外掛] Local Sync 一鍵快速將WordPress網站，進行雙向同步備份(本機/遠端)</a></li>
+</ul>
+</div>
+<hr>
+<font size="3"><b>Step8</b></font>　<b>本機：sober.local</b><br>
+同步的進度可從上方的進度條查看，當同步完成後，就會看到綠色的框框。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/08.jpg">
+<hr>
+<font size="3"><b>Step9</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com（上）、本機：sober.local（下）</b><br>
+哈～～這時遠端主機的畫面也會與在本機是相同的啦！因此下回有需要搬家的朋友不妨可試試，甚至要備份的朋友也可以喔！接下來就留給各位用用看啦！如操作上有任何問題或想法，也歡迎告知。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/09.jpg">
+<hr>
+<h2>使用前注意事項</h2>
+<table border="1" cellpadding="6" cellspacing="0">
+<tbody><tr><th>狀況</th><th>說明</th></tr>
+<tr><td>連線金鑰</td><td>拿到金鑰的人可以覆蓋整個網站，只貼在自己的網站，不要外流。遠端隨時可按「重新產生」或「關閉接收」讓舊金鑰失效。</td></tr>
+<tr><td>主機空間</td><td>遠端至少要有備份檔大小約 2 倍的可用空間（備份檔加上解開後的檔案）。</td></tr>
+<tr><td>本機在路由器後面</td><td>沒問題。只有本機會主動連到遠端，遠端不需要連回本機。</td></tr>
+<tr><td>同步失敗、連不上</td><td>遠端有 Cloudflare、WAF 或 Wordfence 這類安全外掛時，把 <code>/wp-admin/admin-ajax.php?action=mwt_backup_remote</code> 加入允許清單。</td></tr>
+<tr><td>還原中途失敗</td><td>資料庫會維持原狀，但已寫入的檔案會留著，建議推送前勾選先自動備份遠端。</td></tr>
+</tbody></table>]]>
+    </description>
+    <content:encoded><![CDATA[<div><img alt="梅問題－MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/00.jpg"></div>
+一直以來，梅干在進行 WordPress 網站搬家時，最常使用的就是 All-in-One WP Migration and Backup。最主要的原因，就是它真的非常方便！無論是在本機安裝了哪些外掛、調整了什麼佈景主題，或是新增了多少篇文章，都能透過一鍵匯入的方式，快速將整個網站還原到正式主機上。而且它還有一個相當貼心的功能，就是自動替換網站網址。例如，原本在本機開發時使用的是 abc.local，當網站搬到正式主機 bbb.com 時，在匯入的過程中，就會自動將原本的網域替換成正式網址，不需要再手動修改資料庫中的網址，只能說真的超方便！
+<p>　　不過，雖然 All-in-One WP Migration and Backup 用起來相當順手，但梅干在實際使用時，也遇過一些讓人頭痛的狀況。尤其是當備份檔案太大時，還原過程經常會發生匯入到一半就卡住的情況，有時重新整理網頁後，甚至會導致整個 WordPress 網站無法正常運作。再加上隨著外掛版本更新，可還原的檔案大小也可能受到限制，對於經常需要在本機與正式主機之間搬移網站的梅干來說，始終不是那麼方便。因此，某天梅干就和 AI 討論了一下，乾脆自己動手開發一款 WordPress 備份與搬家外掛！除了可以自由選擇要備份的資料表與 wp-content 資料夾外，也能直接將本機網站推送到正式主機，或是從正式主機將網站拉回本機。當然，最重要的自動網址替換功能也沒有少。
+究竟這款自己開發的外掛用起來如何？如果你也經常使用 WordPress，或是有本機開發、正式網站搬家的需求，不妨跟著梅干一起來看看！</p>
+<hr>
+<span>MWT 備份與搬家</span>
+<div><b>外掛名稱：</b>MWT 備份與搬家<br>
+<b>適用版本：</b>WordPress 5.6+<br>
+<b>適用語言：</b>PHP 7.4+<br>
+<b>軟體版本：</b>v2.1（免費）<br>
+<b>不支援：</b>多站網路（Multisite）<br>
+<b>外掛下載：</b><a href="https://github.com/minwt/mwt-backup/releases/tag/v2.1" target="_blank">GitHub（mwt-backup-2.1.zip）</a></div>
+<div><b>重點整理</b><br>
+✅ <b>匯出備份</b>：整站或自選資料表、wp-content 資料夾（uploads、themes、plugins），打包成一個 .wpress 檔。<br>
+✅ <b>推送／拉回</b>：本機一鍵推送到正式主機，也能把正式主機拉回本機，兩邊都可先自動備份。<br>
+✅ <b>自動替換網址</b>：例如 abc.local 搬到 bbb.com，資料庫裡的網址（含序列化資料）會自動換好。<br>
+✅ <b>大網站不卡住</b>：分段傳輸，中斷後可從斷掉的地方接續，不會碰到主機執行逾時。<br>
+✅ <b>相容 All-in-One WP Migration</b>：可以直接還原它產生的 .wpress（未加密、未壓縮版本）。</div>
+<span>MWT 備份與搬家 vs All-in-One WP Migration</span>
+<table border="1" cellpadding="6" cellspacing="0">
+<tbody><tr><th>功能</th><th>MWT 備份與搬家</th><th>All-in-One WP Migration（免費版）</th></tr>
+<tr><td>價格</td><td>免費</td><td>免費，進階功能需付費擴充</td></tr>
+<tr><td>匯入檔案大小</td><td>分段處理，不受上傳大小限制</td><td>有匯入大小上限，大檔容易卡住</td></tr>
+<tr><td>自選資料表、資料夾</td><td>可以</td><td>只能排除部分項目</td></tr>
+<tr><td>本機直接推送到主機</td><td>可以（推送／拉回）</td><td>要先匯出檔案，再到主機匯入</td></tr>
+<tr><td>還原失敗保護</td><td>資料庫先匯入暫存表，全部成功才換上</td><td>匯入中斷可能導致網站無法運作</td></tr>
+<tr><td>自動替換網址</td><td>可以</td><td>可以</td></tr>
+</tbody></table>
+<hr>
+<font size="3"><b>Step1</b></font><br>
+梅干將此外掛放在 GitHub，進入後點一下 <b>mwt-backup-2.1.zip</b>，就可將外掛下載回來。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/01.jpg">
+<hr>
+<font size="3"><b>Step2</b></font>　<b>本機：sober.local、遠端主機：wiseroot.s6-tastewp.com</b><br>
+接著遠端主機與本機都要到「外掛 → 安裝外掛 → 上傳外掛」，把剛下載回來的 zip 安裝並啟用，<b>兩邊的版本要相同</b>。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/02.jpg?v=1">
+<hr>
+<font size="3"><b>Step3</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com</b><br>
+當啟用完畢後，在左邊的選單中，就會看到 MWT 備份，先在<b>遠端主機</b>進到<b>遠端同步</b>的項目下，再到<font color="#FF0066"><b>允許其他網站推送到這裡</b></font>的面板中，按一下<font color="#FF0066"><b>產生連線金鑰</b></font>。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/03.jpg">
+<hr>
+<font size="3"><b>Step4</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com</b><br>
+當產生一串字串後，將輸入框中的文字全部複製起來。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/04.jpg">
+<hr>
+<font size="3"><b>Step5</b></font>　<b>本機：sober.local</b><br>
+接著回到本機的 WordPress 後台，一樣到遠端同步選項，將剛複製的金鑰整串貼到「遠端主機」的<b>連線金鑰</b>輸入框中並儲存。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/05.jpg">
+<hr>
+<font size="3"><b>Step6</b></font>　<b>本機：sober.local</b><br>
+當儲存完畢後，就會帶出剛剛遠端主機的網址，頁面上方也會出現「推送到遠端主機」和「從遠端拉回本機」兩個選項。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/06.jpg">
+<hr>
+<font size="3"><b>Step7</b></font>　<b>本機：sober.local</b><br>
+接著將頁面向上拉後，再按下<font color="#FF0066"><b>開始同步</b></font>鈕，就會將本機的資料一比一送到遠端主機中。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/07.jpg">
+<div>
+<span>延伸閱讀</span>
+<ul>
+<li><a href="https://www.minwt.com/website/wordpress/24182.html">All-in-One WP Migration匯入卡住？教你如何解壓縮wpress檔案，再手動匯入</a></li>
+<li><a href="https://www.minwt.com/website/wordpress/23392.html">All-in-One WP Migration 官方提供手動調整，匯入100MB的備份檔限制</a></li>
+<li><a href="https://www.minwt.com/website/wordpress/22182.html">[外掛] Local Sync 一鍵快速將WordPress網站，進行雙向同步備份(本機/遠端)</a></li>
+</ul>
+</div>
+<hr>
+<font size="3"><b>Step8</b></font>　<b>本機：sober.local</b><br>
+同步的進度可從上方的進度條查看，當同步完成後，就會看到綠色的框框。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/08.jpg">
+<hr>
+<font size="3"><b>Step9</b></font>　<b>遠端主機：wiseroot.s6-tastewp.com（上）、本機：sober.local（下）</b><br>
+哈～～這時遠端主機的畫面也會與在本機是相同的啦！因此下回有需要搬家的朋友不妨可試試，甚至要備份的朋友也可以喔！接下來就留給各位用用看啦！如操作上有任何問題或想法，也歡迎告知。<br>
+<img alt="梅問題-MWT WordPress 整站備份與搬家外掛介紹" src="https://photo.minwt.com/img/Content/wordpress/mwt-backup/09.jpg">
+<hr>
+<h2>使用前注意事項</h2>
+<table border="1" cellpadding="6" cellspacing="0">
+<tbody><tr><th>狀況</th><th>說明</th></tr>
+<tr><td>連線金鑰</td><td>拿到金鑰的人可以覆蓋整個網站，只貼在自己的網站，不要外流。遠端隨時可按「重新產生」或「關閉接收」讓舊金鑰失效。</td></tr>
+<tr><td>主機空間</td><td>遠端至少要有備份檔大小約 2 倍的可用空間（備份檔加上解開後的檔案）。</td></tr>
+<tr><td>本機在路由器後面</td><td>沒問題。只有本機會主動連到遠端，遠端不需要連回本機。</td></tr>
+<tr><td>同步失敗、連不上</td><td>遠端有 Cloudflare、WAF 或 Wordfence 這類安全外掛時，把 <code>/wp-admin/admin-ajax.php?action=mwt_backup_remote</code> 加入允許清單。</td></tr>
+<tr><td>還原中途失敗</td><td>資料庫會維持原狀，但已寫入的檔案會留著，建議推送前勾選先自動備份遠端。</td></tr>
+</tbody></table>]]></content:encoded>
+    <itunes:image href="https://photo.minwt.com/img/Content/wordpress/mwt-backup/00.jpg"/>
+          <media:content url="https://photo.minwt.com/img/Content/wordpress/mwt-backup/00.jpg" medium="image"/>
+    <pubDate>Wed, 02 Dec 2026 10:00:00 +0800</pubDate>
+  </item><item>
     <title><![CDATA[Gemini 黑五限時 5 折！舊用戶也適用，還有 YouTube Premium Lite]]></title>
     <link>https://www.minwt.com/ai/24457.html</link>
     <itunes:title><![CDATA[Gemini 黑五限時 5 折！舊用戶也適用，還有 YouTube Premium Lite]]></itunes:title>
@@ -2825,275 +3083,5 @@ PDF 加入後，再按下方的「開始檢測」鈕。<br>
     <itunes:image href="https://photo.minwt.com/img/Content/3C/pokemon-za-adv/00.jpg"/>
           <media:content url="https://photo.minwt.com/img/Content/3C/pokemon-za-adv/00.jpg" medium="image"/>
     <pubDate>Tue, 04 Aug 2026 10:00:00 +0800</pubDate>
-  </item><item>
-    <title><![CDATA[Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL]]></title>
-    <link>https://www.minwt.com/free/24430.html</link>
-    <itunes:title><![CDATA[Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL]]></itunes:title>
-    <itunes:author><![CDATA[梅問題．教學網[RSS+]]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<div><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/00.jpg" alt="梅問題－Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"></div>
-先前梅干曾分享過不少免費的 HTML 靜態網站空間，但大多都得透過 FTP 上傳檔案，甚至還要搭配 Git 或終端機指令，對於剛接觸網站架設的朋友來說，多少都有些門檻。而現在 Cloudflare 推出的 Drop，則將部署流程變得更加簡單，完全不用寫指令，也不用安裝任何 FTP 軟體，只要將網站資料夾直接拖曳到瀏覽器中，就能立即完成部署。不僅如此，部署完成後還能免費綁定自己的網域名稱，並自動啟用 HTTPS（SSL），對於想快速架設 HTML 靜態網站、作品集或 Landing Page 的朋友來說，絕對是一項相當實用且方便的免費服務。<br>
-<br>
-<span>Cloudflare Drop</span>
-<div>
-<b>連結網址：</b><a href="https://www.cloudflare.com/drop/">https://www.cloudflare.com/drop/</a>
-</div>
-<hr>
-<hr>
-<font size="3"><b>Step1</b></font><br>
-<br>
-先開啟 Cloudflare Drop 網站，接著直接將整個網站資料夾，或是 ZIP 壓縮檔拖曳到網頁中即可。若只是單一 HTML 頁面，也可以直接拖曳 HTML 檔案進行部署。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/01.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step2</b></font><br>
-<br>
-第一次使用時，畫面會跳出 Cloudflare 的使用條款，閱讀後按下【Accept】即可繼續部署。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/02.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step3</b></font><br>
-<br>
-檔案上傳完成後，網站就會立即部署完成，並取得一組臨時網址。如果想要長期使用，可在倒數時間內按下【Claim】將網站認領到自己的 Cloudflare 帳號。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/03.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step4</b></font><br>
-<br>
-登入 Cloudflare 帳號後，按下右側的【認領】按鈕，即可開始將此網站轉移到自己的帳號中管理。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/04.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step5</b></font><br>
-<br>
-若帳號中有多個 Cloudflare 帳戶，可選擇要存放此網站的帳戶，再按【確認】即可完成認領。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/05.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step6</b></font><br>
-<br>
-完成認領後，Cloudflare 會提供一組 workers.dev 網址，同時也能直接綁定自己的網域名稱。按下【立即新增】開始設定自訂網域。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/06.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step7</b></font><br>
-<br>
-輸入想要使用的子網域名稱，例如 play.minwt.com，確認沒有重複後按下【新增網域】即可完成綁定。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/07.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step8</b></font><br>
-<br>
-完成後立即就能透過自己的網域瀏覽網站，而且 Cloudflare 也會自動提供 HTTPS 憑證，不需要另外申請 SSL。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/08.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step9</b></font><br>
-<br>
-若之後需要更新網站內容，可進入 Cloudflare 後台，選擇【Workers 和 Pages】，再點選剛建立的網站。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/09.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step10</b></font><br>
-<br>
-切換到【部署】頁籤，再按右上角的【新部署】。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/010.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<div>
-<span>延伸閱讀</span>
-<ul>
-<li><a href="https://www.minwt.com/free/23433.html">Google 協作平台再進化！十分鐘打造出高顏質的形象網站，並支援內嵌”原始碼”功能</a></li>
-<li><a href="https://www.minwt.com/free/21555.html">roast.io 免費靜態HTML網頁空間，可綁定網域與10GB流量</a></li>
-<li><a href="https://www.minwt.com/website/server/17359.html">Surge 免費無限流量靜態網頁空間，可綁定網域&amp;支援SSL</a></li>
-</ul>
-</div>
-<hr>
-<font size="3"><b>Step11</b></font><br>
-<br>
-將更新後的 HTML、CSS、JavaScript 或網站資料夾再次拖曳到部署區域，即可重新上傳網站內容。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/011.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step12</b></font><br>
-<br>
-確認上傳完成後，按下右下角【部署】，Cloudflare 就會建立新的網站版本。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/012.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step13</b></font><br>
-<br>
-部署完成後，可以看到新的版本紀錄，Cloudflare 也會立即將流量切換到最新版本，不需要手動設定。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/013.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step14</b></font><br>
-<br>
-重新整理網站即可看到最新內容。Cloudflare Drop 不但部署速度快，後續更新也相當方便，非常適合放置 HTML 靜態網站、Landing Page、作品集或活動頁面。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/014.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL">]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<div><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/00.jpg" alt="梅問題－Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"></div>
-先前梅干曾分享過不少免費的 HTML 靜態網站空間，但大多都得透過 FTP 上傳檔案，甚至還要搭配 Git 或終端機指令，對於剛接觸網站架設的朋友來說，多少都有些門檻。而現在 Cloudflare 推出的 Drop，則將部署流程變得更加簡單，完全不用寫指令，也不用安裝任何 FTP 軟體，只要將網站資料夾直接拖曳到瀏覽器中，就能立即完成部署。不僅如此，部署完成後還能免費綁定自己的網域名稱，並自動啟用 HTTPS（SSL），對於想快速架設 HTML 靜態網站、作品集或 Landing Page 的朋友來說，絕對是一項相當實用且方便的免費服務。<br>
-<br>
-<span>Cloudflare Drop</span>
-<div>
-<b>連結網址：</b><a href="https://www.cloudflare.com/drop/">https://www.cloudflare.com/drop/</a>
-</div>
-<hr>
-<hr>
-<font size="3"><b>Step1</b></font><br>
-<br>
-先開啟 Cloudflare Drop 網站，接著直接將整個網站資料夾，或是 ZIP 壓縮檔拖曳到網頁中即可。若只是單一 HTML 頁面，也可以直接拖曳 HTML 檔案進行部署。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/01.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step2</b></font><br>
-<br>
-第一次使用時，畫面會跳出 Cloudflare 的使用條款，閱讀後按下【Accept】即可繼續部署。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/02.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step3</b></font><br>
-<br>
-檔案上傳完成後，網站就會立即部署完成，並取得一組臨時網址。如果想要長期使用，可在倒數時間內按下【Claim】將網站認領到自己的 Cloudflare 帳號。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/03.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step4</b></font><br>
-<br>
-登入 Cloudflare 帳號後，按下右側的【認領】按鈕，即可開始將此網站轉移到自己的帳號中管理。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/04.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step5</b></font><br>
-<br>
-若帳號中有多個 Cloudflare 帳戶，可選擇要存放此網站的帳戶，再按【確認】即可完成認領。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/05.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step6</b></font><br>
-<br>
-完成認領後，Cloudflare 會提供一組 workers.dev 網址，同時也能直接綁定自己的網域名稱。按下【立即新增】開始設定自訂網域。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/06.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step7</b></font><br>
-<br>
-輸入想要使用的子網域名稱，例如 play.minwt.com，確認沒有重複後按下【新增網域】即可完成綁定。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/07.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step8</b></font><br>
-<br>
-完成後立即就能透過自己的網域瀏覽網站，而且 Cloudflare 也會自動提供 HTTPS 憑證，不需要另外申請 SSL。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/08.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step9</b></font><br>
-<br>
-若之後需要更新網站內容，可進入 Cloudflare 後台，選擇【Workers 和 Pages】，再點選剛建立的網站。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/09.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step10</b></font><br>
-<br>
-切換到【部署】頁籤，再按右上角的【新部署】。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/010.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<div>
-<span>延伸閱讀</span>
-<ul>
-<li><a href="https://www.minwt.com/free/23433.html">Google 協作平台再進化！十分鐘打造出高顏質的形象網站，並支援內嵌”原始碼”功能</a></li>
-<li><a href="https://www.minwt.com/free/21555.html">roast.io 免費靜態HTML網頁空間，可綁定網域與10GB流量</a></li>
-<li><a href="https://www.minwt.com/website/server/17359.html">Surge 免費無限流量靜態網頁空間，可綁定網域&amp;支援SSL</a></li>
-</ul>
-</div>
-<hr>
-<font size="3"><b>Step11</b></font><br>
-<br>
-將更新後的 HTML、CSS、JavaScript 或網站資料夾再次拖曳到部署區域，即可重新上傳網站內容。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/011.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step12</b></font><br>
-<br>
-確認上傳完成後，按下右下角【部署】，Cloudflare 就會建立新的網站版本。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/012.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step13</b></font><br>
-<br>
-部署完成後，可以看到新的版本紀錄，Cloudflare 也會立即將流量切換到最新版本，不需要手動設定。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/013.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step14</b></font><br>
-<br>
-重新整理網站即可看到最新內容。Cloudflare Drop 不但部署速度快，後續更新也相當方便，非常適合放置 HTML 靜態網站、Landing Page、作品集或活動頁面。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/014.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL">]]>
-    </description>
-    <content:encoded><![CDATA[<div><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/00.jpg" alt="梅問題－Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"></div>
-先前梅干曾分享過不少免費的 HTML 靜態網站空間，但大多都得透過 FTP 上傳檔案，甚至還要搭配 Git 或終端機指令，對於剛接觸網站架設的朋友來說，多少都有些門檻。而現在 Cloudflare 推出的 Drop，則將部署流程變得更加簡單，完全不用寫指令，也不用安裝任何 FTP 軟體，只要將網站資料夾直接拖曳到瀏覽器中，就能立即完成部署。不僅如此，部署完成後還能免費綁定自己的網域名稱，並自動啟用 HTTPS（SSL），對於想快速架設 HTML 靜態網站、作品集或 Landing Page 的朋友來說，絕對是一項相當實用且方便的免費服務。<br>
-<br>
-<span>Cloudflare Drop</span>
-<div>
-<b>連結網址：</b><a href="https://www.cloudflare.com/drop/">https://www.cloudflare.com/drop/</a>
-</div>
-<hr>
-<hr>
-<font size="3"><b>Step1</b></font><br>
-<br>
-先開啟 Cloudflare Drop 網站，接著直接將整個網站資料夾，或是 ZIP 壓縮檔拖曳到網頁中即可。若只是單一 HTML 頁面，也可以直接拖曳 HTML 檔案進行部署。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/01.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step2</b></font><br>
-<br>
-第一次使用時，畫面會跳出 Cloudflare 的使用條款，閱讀後按下【Accept】即可繼續部署。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/02.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step3</b></font><br>
-<br>
-檔案上傳完成後，網站就會立即部署完成，並取得一組臨時網址。如果想要長期使用，可在倒數時間內按下【Claim】將網站認領到自己的 Cloudflare 帳號。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/03.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step4</b></font><br>
-<br>
-登入 Cloudflare 帳號後，按下右側的【認領】按鈕，即可開始將此網站轉移到自己的帳號中管理。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/04.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step5</b></font><br>
-<br>
-若帳號中有多個 Cloudflare 帳戶，可選擇要存放此網站的帳戶，再按【確認】即可完成認領。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/05.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step6</b></font><br>
-<br>
-完成認領後，Cloudflare 會提供一組 workers.dev 網址，同時也能直接綁定自己的網域名稱。按下【立即新增】開始設定自訂網域。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/06.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step7</b></font><br>
-<br>
-輸入想要使用的子網域名稱，例如 play.minwt.com，確認沒有重複後按下【新增網域】即可完成綁定。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/07.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step8</b></font><br>
-<br>
-完成後立即就能透過自己的網域瀏覽網站，而且 Cloudflare 也會自動提供 HTTPS 憑證，不需要另外申請 SSL。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/08.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step9</b></font><br>
-<br>
-若之後需要更新網站內容，可進入 Cloudflare 後台，選擇【Workers 和 Pages】，再點選剛建立的網站。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/09.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step10</b></font><br>
-<br>
-切換到【部署】頁籤，再按右上角的【新部署】。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/010.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<div>
-<span>延伸閱讀</span>
-<ul>
-<li><a href="https://www.minwt.com/free/23433.html">Google 協作平台再進化！十分鐘打造出高顏質的形象網站，並支援內嵌”原始碼”功能</a></li>
-<li><a href="https://www.minwt.com/free/21555.html">roast.io 免費靜態HTML網頁空間，可綁定網域與10GB流量</a></li>
-<li><a href="https://www.minwt.com/website/server/17359.html">Surge 免費無限流量靜態網頁空間，可綁定網域&amp;支援SSL</a></li>
-</ul>
-</div>
-<hr>
-<font size="3"><b>Step11</b></font><br>
-<br>
-將更新後的 HTML、CSS、JavaScript 或網站資料夾再次拖曳到部署區域，即可重新上傳網站內容。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/011.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step12</b></font><br>
-<br>
-確認上傳完成後，按下右下角【部署】，Cloudflare 就會建立新的網站版本。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/012.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step13</b></font><br>
-<br>
-部署完成後，可以看到新的版本紀錄，Cloudflare 也會立即將流量切換到最新版本，不需要手動設定。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/013.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL"><br>
-<hr>
-<font size="3"><b>Step14</b></font><br>
-<br>
-重新整理網站即可看到最新內容。Cloudflare Drop 不但部署速度快，後續更新也相當方便，非常適合放置 HTML 靜態網站、Landing Page、作品集或活動頁面。<br>
-<br><img src="https://photo.minwt.com/img/Content/server/cloudflare-drop/014.jpg" alt="梅問題-Cloudflare Drop 拖曳就能部署網站，還可綁定網域與SSL">]]></content:encoded>
-    <itunes:image href="https://photo.minwt.com/img/Content/server/cloudflare-drop/00.jpg"/>
-          <media:content url="https://photo.minwt.com/img/Content/server/cloudflare-drop/00.jpg" medium="image"/>
-    <pubDate>Mon, 27 Jul 2026 10:00:00 +0800</pubDate>
   </item></channel>
 </rss>
