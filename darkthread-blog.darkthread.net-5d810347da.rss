@@ -30,6 +30,126 @@
     </itunes:owner>
     <itunes:image href="https://blog.darkthread.net/img/icon512x512.png"/>
 <item>
+    <title><![CDATA[自己寫 MCP Server - 使用 ASP.NET Core]]></title>
+    <link>https://blog.darkthread.net/blog/build-mcp-server-w-aspnetcore/</link>
+    <itunes:title><![CDATA[自己寫 MCP Server - 使用 ASP.NET Core]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>終於，有機會寫個 MCP Server 來玩玩~</p> <p>先前研究 <a href="/blog/dotnet-ai-guide/">MS Agent Framework (MAF)</a> 時知道微軟針對開發 MCP 有提供 <a href="https://github.com/modelcontextprotocol/csharp-sdk">MCP C# SDK</a>，是有 .NET 基礎且想保留人機協作彈性開發者的首選，也是我這次練習的主題。</p> <p>近期我的第一線 AI 工具以 Claude 為主，想讓 AI 可以存取內網<a href="/blog/n100-mini-server/">迷你家用伺服器</a>上的內部資訊，例如<a href="/blog/smokeping/">家中網路的傳輸品質</a>：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639323421130738908.webp"></p> <p>在家裡電腦用 Claude App，Skill 或 MCP Server 可以走內網連上內部主機，如果想把場景擴大到出門在外時也可以請 AI Agent 檢查網路狀況，我想到的解法是在內網跑 MCP Server，用 <a href="/blog/cloudfalre-tunnel/">Cloudflare Tunnel</a> 免固定 IP 免開防火牆提供 HTTPS 存取，但限定只有 Anthropic 的對外 IP 可以存取。 (依據 <a href="https://platform.claude.com/docs/zh-TW/api/ip-addresses">Claude 官方文件</a>，Anthropic 出站請求會使用固定 IP 位址，例如，向外部伺服器發出 MCP 工具呼叫。目前使用中的 IP 有兩組：160.79.104.0/21 及 153.61.208.0/20)</p> <p>除了限定 MCP Server 只接受來自 Anthropic 的呼叫，雖然外人知悉 MCP 端點並透過 Claude 存取的機率不高，但我還是加了 API Key 阻擋非授權存取。</p> <p>程式碼主要交給 AI 寫，人能看懂程式碼(其實不懂也無妨)理解原理(其實不想理解也成)就夠了，以下整理專案重點。</p> <ol><li>建立 .NET 10 ASP.NET Core 專案，加入官方 NuGet 套件 <code>ModelContextProtocol.AspNetCore</code>，Program.cs 的主要核心是以下幾行： <pre><code>builder.Services.AddMcpServer()
+.WithHttpTransport(o =&gt; o.Stateless = true)
+.WithTools&lt;FetchTools&gt;();
+var app = builder.Build();
+app.UseMiddleware&lt;ApiKeyAndIpFilter&gt;();
+app.MapMcp("/mcp");
+app.Run();
+</code></pre> AddMcpServer() 提供 MCP 框架，指定 FetchTools 提供實作，概念類似 ASP.NET MVC Controller。另外插入 ApiKeyAndIpFilter 當中介層，負責檢查來源 IP 及 API Key 管控存取權限。<br> <code>/mcp</code> 是所有工具共用的協定入口，不必另建方法路由(<code>/fetch_url</code>)。這裡選用無狀態的 Streamable HTTP：每次抓取都帶齊參數，不依賴上一次連到哪個執行個體。<br> 另外依慣例加上 <code>/healthz</code> 回 <code>ok</code> 表示服務活著。</li> <li>在 FetchTools 類別標上 <code>[McpServerToolType]</code>，在提供模型呼叫的方法加上 <code>[McpServerTool]</code>，再以 <code>[Description]</code> 說明用途與參數。 <pre><code>[McpServerToolType]
+public sealed class FetchTools(
+IHttpClientFactory httpClientFactory,
+UrlPolicy policy,
+IOptions&lt;FetchOptions&gt; options,
+ILogger&lt;FetchTools&gt; logger)
+{
+[McpServerTool(Name = "fetch_url", Title = "Fetch URL", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+[Description(
+"透過自架伺服器的網路連線取得網頁或其他資源（文字型預設回傳原始 HTML）。" +
+"當 Claude 內建的 web fetch 無法存取某網址（被封鎖 IP、地區限制等）時使用。" +
+"文字內容很長時，回應會告訴你下一段的 startIndex，用它再呼叫一次即可續讀。" +
+"圖片（png/jpeg/gif/webp）以圖片回傳；其他非文字內容以 base64 resource 回傳，不分段，startIndex/maxChars/raw 不適用。")]
+public async Task&lt;CallToolResult&gt; FetchUrl(
+[Description("要取得的完整 http/https 網址")] string url,
+[Description("從第幾個字元開始回傳（分段讀取用），預設 0")] int startIndex = 0,
+[Description("最多回傳幾個字元；0 = 使用伺服器預設值")] int maxChars = 0,
+[Description("true（預設）= 回傳原始 HTML；false = 轉成純文字")] bool raw = true,
+CancellationToken cancellationToken = default)
+/* ... 以下省略 ... */
+</code></pre> 模型使用 MCP 工具時，會先用 <code>tools/list</code> 取得工具名稱、用途與參數，再用 <code>tools/call</code> 呼叫，這部分 ModelContextProtocol.AspNetCore 框架會處理，不用自己寫。</li> <li>模型若決定使用工具，會提出工具名稱和引數；客戶端再透過 tools/call 呼叫伺服器，並把執行結果交回模型。<br> 傳回結果可以是 <ol><li>純文字：string 或 Task<string></string></li> <li>有固定欄位的資料：若 DTO 或 record 可 JSON 序列化，可在方法標記設定 UseStructuredContent = true，由 SDK 產生 outputSchema 並回傳 structuredContent</li> <li>圖片、文字混合：傳回 CallToolResult 或 Task<calltoolresult>，結果以 Content 屬性回拋</calltoolresult></li></ol> </li> <li>影像、文字、聲音或其他內容以 ContentBlock 格式回傳。Claude 接受四種圖片格式 png/jpeg/gif/webp，可使用 ImageContentBlock 傳回；音訊可傳回 AudioContentBlock，其他格式用 EmbeddedResourceBlock。 <pre><code>ContentBlock block = mediaType switch
+{
+"image/png" or "image/jpeg" or "image/gif" or "image/webp" =&gt; ImageContentBlock.FromBytes(bytes, mediaType),
+_ when mediaType.StartsWith("audio/", StringComparison.Ordinal) =&gt; AudioContentBlock.FromBytes(bytes, mediaType),
+_ =&gt; new EmbeddedResourceBlock { Resource = BlobResourceContents.FromBytes(bytes, uri.ToString(), mediaType) },
+};
+// ... 略
+return new CallToolResult { Content = [new TextContentBlock { Text = "對 block 的描述說明..." }, block] };
+</code></pre> </li> <li>依客戶端要求代為存取其指定網址的功能，都要謹防被當成攻擊跳板。最安全做法是以白名單列舉可存取對象，客戶端只能從中擇一，不開放任意指定；若存取對象無法事前完整列舉，退而求其次可加上限制規則或黑名單阻擋。</li> <li>身分認證部分用 32 位元組隨機金鑰，走 HTTPS 搭配 Bearer 或 <code>X-Api-Key</code> 傳送，可避免金鑰隨網址進入日誌。<br> 隨機金鑰生成方法：PowerShell <code>[Convert]::ToBase64String((1..32|%{Get-Random -Max 256}) -as [byte[]])</code>(或是 PS7+ 可以用更安全的 <code>[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))</code>)，bash <code>openssl rand -base64 32</code>。</li> <li>Opus 對防範伺服器端請求偽造 (SSRF) 想得超仔細，對輸入 URL 進行多層檢查：限定 HTTP／HTTPS、逐跳檢查轉址，並在建立 TCP 連線前檢查 DNS 解析出的 IP，直接連向檢查過的位址。</li></ol> <p data-slug="build-mcp-server-w-aspnetcore" data-title-en="Building a Remote MCP Server with .NET: MCP C# SDK, Cloudflare Tunnel, and Locked-Down Access for Claude" data-catg="Web Development" data-fbimg="https://images.pexels.com/photos/2381463/pexels-photo-2381463.jpeg?auto=compress&amp;cs=tinysrgb&amp;dpr=2&amp;h=750&amp;w=1260#1260#750">I built a stateless MCP server with the official C# SDK on ASP.NET Core. It offers a fetch_url tool and is published through Cloudflare Tunnel. Access is limited to Anthropic's IP ranges, protected by an API key, and hardened against SSRF, so Claude can reach my home network from anywhere.</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>終於，有機會寫個 MCP Server 來玩玩~</p> <p>先前研究 <a href="/blog/dotnet-ai-guide/">MS Agent Framework (MAF)</a> 時知道微軟針對開發 MCP 有提供 <a href="https://github.com/modelcontextprotocol/csharp-sdk">MCP C# SDK</a>，是有 .NET 基礎且想保留人機協作彈性開發者的首選，也是我這次練習的主題。</p> <p>近期我的第一線 AI 工具以 Claude 為主，想讓 AI 可以存取內網<a href="/blog/n100-mini-server/">迷你家用伺服器</a>上的內部資訊，例如<a href="/blog/smokeping/">家中網路的傳輸品質</a>：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639323421130738908.webp"></p> <p>在家裡電腦用 Claude App，Skill 或 MCP Server 可以走內網連上內部主機，如果想把場景擴大到出門在外時也可以請 AI Agent 檢查網路狀況，我想到的解法是在內網跑 MCP Server，用 <a href="/blog/cloudfalre-tunnel/">Cloudflare Tunnel</a> 免固定 IP 免開防火牆提供 HTTPS 存取，但限定只有 Anthropic 的對外 IP 可以存取。 (依據 <a href="https://platform.claude.com/docs/zh-TW/api/ip-addresses">Claude 官方文件</a>，Anthropic 出站請求會使用固定 IP 位址，例如，向外部伺服器發出 MCP 工具呼叫。目前使用中的 IP 有兩組：160.79.104.0/21 及 153.61.208.0/20)</p> <p>除了限定 MCP Server 只接受來自 Anthropic 的呼叫，雖然外人知悉 MCP 端點並透過 Claude 存取的機率不高，但我還是加了 API Key 阻擋非授權存取。</p> <p>程式碼主要交給 AI 寫，人能看懂程式碼(其實不懂也無妨)理解原理(其實不想理解也成)就夠了，以下整理專案重點。</p> <ol><li>建立 .NET 10 ASP.NET Core 專案，加入官方 NuGet 套件 <code>ModelContextProtocol.AspNetCore</code>，Program.cs 的主要核心是以下幾行： <pre><code>builder.Services.AddMcpServer()
+.WithHttpTransport(o =&gt; o.Stateless = true)
+.WithTools&lt;FetchTools&gt;();
+var app = builder.Build();
+app.UseMiddleware&lt;ApiKeyAndIpFilter&gt;();
+app.MapMcp("/mcp");
+app.Run();
+</code></pre> AddMcpServer() 提供 MCP 框架，指定 FetchTools 提供實作，概念類似 ASP.NET MVC Controller。另外插入 ApiKeyAndIpFilter 當中介層，負責檢查來源 IP 及 API Key 管控存取權限。<br> <code>/mcp</code> 是所有工具共用的協定入口，不必另建方法路由(<code>/fetch_url</code>)。這裡選用無狀態的 Streamable HTTP：每次抓取都帶齊參數，不依賴上一次連到哪個執行個體。<br> 另外依慣例加上 <code>/healthz</code> 回 <code>ok</code> 表示服務活著。</li> <li>在 FetchTools 類別標上 <code>[McpServerToolType]</code>，在提供模型呼叫的方法加上 <code>[McpServerTool]</code>，再以 <code>[Description]</code> 說明用途與參數。 <pre><code>[McpServerToolType]
+public sealed class FetchTools(
+IHttpClientFactory httpClientFactory,
+UrlPolicy policy,
+IOptions&lt;FetchOptions&gt; options,
+ILogger&lt;FetchTools&gt; logger)
+{
+[McpServerTool(Name = "fetch_url", Title = "Fetch URL", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+[Description(
+"透過自架伺服器的網路連線取得網頁或其他資源（文字型預設回傳原始 HTML）。" +
+"當 Claude 內建的 web fetch 無法存取某網址（被封鎖 IP、地區限制等）時使用。" +
+"文字內容很長時，回應會告訴你下一段的 startIndex，用它再呼叫一次即可續讀。" +
+"圖片（png/jpeg/gif/webp）以圖片回傳；其他非文字內容以 base64 resource 回傳，不分段，startIndex/maxChars/raw 不適用。")]
+public async Task&lt;CallToolResult&gt; FetchUrl(
+[Description("要取得的完整 http/https 網址")] string url,
+[Description("從第幾個字元開始回傳（分段讀取用），預設 0")] int startIndex = 0,
+[Description("最多回傳幾個字元；0 = 使用伺服器預設值")] int maxChars = 0,
+[Description("true（預設）= 回傳原始 HTML；false = 轉成純文字")] bool raw = true,
+CancellationToken cancellationToken = default)
+/* ... 以下省略 ... */
+</code></pre> 模型使用 MCP 工具時，會先用 <code>tools/list</code> 取得工具名稱、用途與參數，再用 <code>tools/call</code> 呼叫，這部分 ModelContextProtocol.AspNetCore 框架會處理，不用自己寫。</li> <li>模型若決定使用工具，會提出工具名稱和引數；客戶端再透過 tools/call 呼叫伺服器，並把執行結果交回模型。<br> 傳回結果可以是 <ol><li>純文字：string 或 Task<string></string></li> <li>有固定欄位的資料：若 DTO 或 record 可 JSON 序列化，可在方法標記設定 UseStructuredContent = true，由 SDK 產生 outputSchema 並回傳 structuredContent</li> <li>圖片、文字混合：傳回 CallToolResult 或 Task<calltoolresult>，結果以 Content 屬性回拋</calltoolresult></li></ol> </li> <li>影像、文字、聲音或其他內容以 ContentBlock 格式回傳。Claude 接受四種圖片格式 png/jpeg/gif/webp，可使用 ImageContentBlock 傳回；音訊可傳回 AudioContentBlock，其他格式用 EmbeddedResourceBlock。 <pre><code>ContentBlock block = mediaType switch
+{
+"image/png" or "image/jpeg" or "image/gif" or "image/webp" =&gt; ImageContentBlock.FromBytes(bytes, mediaType),
+_ when mediaType.StartsWith("audio/", StringComparison.Ordinal) =&gt; AudioContentBlock.FromBytes(bytes, mediaType),
+_ =&gt; new EmbeddedResourceBlock { Resource = BlobResourceContents.FromBytes(bytes, uri.ToString(), mediaType) },
+};
+// ... 略
+return new CallToolResult { Content = [new TextContentBlock { Text = "對 block 的描述說明..." }, block] };
+</code></pre> </li> <li>依客戶端要求代為存取其指定網址的功能，都要謹防被當成攻擊跳板。最安全做法是以白名單列舉可存取對象，客戶端只能從中擇一，不開放任意指定；若存取對象無法事前完整列舉，退而求其次可加上限制規則或黑名單阻擋。</li> <li>身分認證部分用 32 位元組隨機金鑰，走 HTTPS 搭配 Bearer 或 <code>X-Api-Key</code> 傳送，可避免金鑰隨網址進入日誌。<br> 隨機金鑰生成方法：PowerShell <code>[Convert]::ToBase64String((1..32|%{Get-Random -Max 256}) -as [byte[]])</code>(或是 PS7+ 可以用更安全的 <code>[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))</code>)，bash <code>openssl rand -base64 32</code>。</li> <li>Opus 對防範伺服器端請求偽造 (SSRF) 想得超仔細，對輸入 URL 進行多層檢查：限定 HTTP／HTTPS、逐跳檢查轉址，並在建立 TCP 連線前檢查 DNS 解析出的 IP，直接連向檢查過的位址。</li></ol> <p data-slug="build-mcp-server-w-aspnetcore" data-title-en="Building a Remote MCP Server with .NET: MCP C# SDK, Cloudflare Tunnel, and Locked-Down Access for Claude" data-catg="Web Development" data-fbimg="https://images.pexels.com/photos/2381463/pexels-photo-2381463.jpeg?auto=compress&amp;cs=tinysrgb&amp;dpr=2&amp;h=750&amp;w=1260#1260#750">I built a stateless MCP server with the official C# SDK on ASP.NET Core. It offers a fetch_url tool and is published through Cloudflare Tunnel. Access is limited to Anthropic's IP ranges, protected by an API key, and hardened against SSRF, so Claude can reach my home network from anywhere.</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>終於，有機會寫個 MCP Server 來玩玩~</p> <p>先前研究 <a href="/blog/dotnet-ai-guide/">MS Agent Framework (MAF)</a> 時知道微軟針對開發 MCP 有提供 <a href="https://github.com/modelcontextprotocol/csharp-sdk">MCP C# SDK</a>，是有 .NET 基礎且想保留人機協作彈性開發者的首選，也是我這次練習的主題。</p> <p>近期我的第一線 AI 工具以 Claude 為主，想讓 AI 可以存取內網<a href="/blog/n100-mini-server/">迷你家用伺服器</a>上的內部資訊，例如<a href="/blog/smokeping/">家中網路的傳輸品質</a>：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639323421130738908.webp"></p> <p>在家裡電腦用 Claude App，Skill 或 MCP Server 可以走內網連上內部主機，如果想把場景擴大到出門在外時也可以請 AI Agent 檢查網路狀況，我想到的解法是在內網跑 MCP Server，用 <a href="/blog/cloudfalre-tunnel/">Cloudflare Tunnel</a> 免固定 IP 免開防火牆提供 HTTPS 存取，但限定只有 Anthropic 的對外 IP 可以存取。 (依據 <a href="https://platform.claude.com/docs/zh-TW/api/ip-addresses">Claude 官方文件</a>，Anthropic 出站請求會使用固定 IP 位址，例如，向外部伺服器發出 MCP 工具呼叫。目前使用中的 IP 有兩組：160.79.104.0/21 及 153.61.208.0/20)</p> <p>除了限定 MCP Server 只接受來自 Anthropic 的呼叫，雖然外人知悉 MCP 端點並透過 Claude 存取的機率不高，但我還是加了 API Key 阻擋非授權存取。</p> <p>程式碼主要交給 AI 寫，人能看懂程式碼(其實不懂也無妨)理解原理(其實不想理解也成)就夠了，以下整理專案重點。</p> <ol><li>建立 .NET 10 ASP.NET Core 專案，加入官方 NuGet 套件 <code>ModelContextProtocol.AspNetCore</code>，Program.cs 的主要核心是以下幾行： <pre><code>builder.Services.AddMcpServer()
+.WithHttpTransport(o =&gt; o.Stateless = true)
+.WithTools&lt;FetchTools&gt;();
+var app = builder.Build();
+app.UseMiddleware&lt;ApiKeyAndIpFilter&gt;();
+app.MapMcp("/mcp");
+app.Run();
+</code></pre> AddMcpServer() 提供 MCP 框架，指定 FetchTools 提供實作，概念類似 ASP.NET MVC Controller。另外插入 ApiKeyAndIpFilter 當中介層，負責檢查來源 IP 及 API Key 管控存取權限。<br> <code>/mcp</code> 是所有工具共用的協定入口，不必另建方法路由(<code>/fetch_url</code>)。這裡選用無狀態的 Streamable HTTP：每次抓取都帶齊參數，不依賴上一次連到哪個執行個體。<br> 另外依慣例加上 <code>/healthz</code> 回 <code>ok</code> 表示服務活著。</li> <li>在 FetchTools 類別標上 <code>[McpServerToolType]</code>，在提供模型呼叫的方法加上 <code>[McpServerTool]</code>，再以 <code>[Description]</code> 說明用途與參數。 <pre><code>[McpServerToolType]
+public sealed class FetchTools(
+IHttpClientFactory httpClientFactory,
+UrlPolicy policy,
+IOptions&lt;FetchOptions&gt; options,
+ILogger&lt;FetchTools&gt; logger)
+{
+[McpServerTool(Name = "fetch_url", Title = "Fetch URL", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+[Description(
+"透過自架伺服器的網路連線取得網頁或其他資源（文字型預設回傳原始 HTML）。" +
+"當 Claude 內建的 web fetch 無法存取某網址（被封鎖 IP、地區限制等）時使用。" +
+"文字內容很長時，回應會告訴你下一段的 startIndex，用它再呼叫一次即可續讀。" +
+"圖片（png/jpeg/gif/webp）以圖片回傳；其他非文字內容以 base64 resource 回傳，不分段，startIndex/maxChars/raw 不適用。")]
+public async Task&lt;CallToolResult&gt; FetchUrl(
+[Description("要取得的完整 http/https 網址")] string url,
+[Description("從第幾個字元開始回傳（分段讀取用），預設 0")] int startIndex = 0,
+[Description("最多回傳幾個字元；0 = 使用伺服器預設值")] int maxChars = 0,
+[Description("true（預設）= 回傳原始 HTML；false = 轉成純文字")] bool raw = true,
+CancellationToken cancellationToken = default)
+/* ... 以下省略 ... */
+</code></pre> 模型使用 MCP 工具時，會先用 <code>tools/list</code> 取得工具名稱、用途與參數，再用 <code>tools/call</code> 呼叫，這部分 ModelContextProtocol.AspNetCore 框架會處理，不用自己寫。</li> <li>模型若決定使用工具，會提出工具名稱和引數；客戶端再透過 tools/call 呼叫伺服器，並把執行結果交回模型。<br> 傳回結果可以是 <ol><li>純文字：string 或 Task<string></string></li> <li>有固定欄位的資料：若 DTO 或 record 可 JSON 序列化，可在方法標記設定 UseStructuredContent = true，由 SDK 產生 outputSchema 並回傳 structuredContent</li> <li>圖片、文字混合：傳回 CallToolResult 或 Task<calltoolresult>，結果以 Content 屬性回拋</calltoolresult></li></ol> </li> <li>影像、文字、聲音或其他內容以 ContentBlock 格式回傳。Claude 接受四種圖片格式 png/jpeg/gif/webp，可使用 ImageContentBlock 傳回；音訊可傳回 AudioContentBlock，其他格式用 EmbeddedResourceBlock。 <pre><code>ContentBlock block = mediaType switch
+{
+"image/png" or "image/jpeg" or "image/gif" or "image/webp" =&gt; ImageContentBlock.FromBytes(bytes, mediaType),
+_ when mediaType.StartsWith("audio/", StringComparison.Ordinal) =&gt; AudioContentBlock.FromBytes(bytes, mediaType),
+_ =&gt; new EmbeddedResourceBlock { Resource = BlobResourceContents.FromBytes(bytes, uri.ToString(), mediaType) },
+};
+// ... 略
+return new CallToolResult { Content = [new TextContentBlock { Text = "對 block 的描述說明..." }, block] };
+</code></pre> </li> <li>依客戶端要求代為存取其指定網址的功能，都要謹防被當成攻擊跳板。最安全做法是以白名單列舉可存取對象，客戶端只能從中擇一，不開放任意指定；若存取對象無法事前完整列舉，退而求其次可加上限制規則或黑名單阻擋。</li> <li>身分認證部分用 32 位元組隨機金鑰，走 HTTPS 搭配 Bearer 或 <code>X-Api-Key</code> 傳送，可避免金鑰隨網址進入日誌。<br> 隨機金鑰生成方法：PowerShell <code>[Convert]::ToBase64String((1..32|%{Get-Random -Max 256}) -as [byte[]])</code>(或是 PS7+ 可以用更安全的 <code>[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))</code>)，bash <code>openssl rand -base64 32</code>。</li> <li>Opus 對防範伺服器端請求偽造 (SSRF) 想得超仔細，對輸入 URL 進行多層檢查：限定 HTTP／HTTPS、逐跳檢查轉址，並在建立 TCP 連線前檢查 DNS 解析出的 IP，直接連向檢查過的位址。</li></ol> <p data-slug="build-mcp-server-w-aspnetcore" data-title-en="Building a Remote MCP Server with .NET: MCP C# SDK, Cloudflare Tunnel, and Locked-Down Access for Claude" data-catg="Web Development" data-fbimg="https://images.pexels.com/photos/2381463/pexels-photo-2381463.jpeg?auto=compress&amp;cs=tinysrgb&amp;dpr=2&amp;h=750&amp;w=1260#1260#750">I built a stateless MCP server with the official C# SDK on ASP.NET Core. It offers a fetch_url tool and is published through Cloudflare Tunnel. Access is limited to Anthropic's IP ranges, protected by an API key, and hardened against SSRF, so Claude can reach my home network from anywhere.</p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639323421130738908.webp"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639323421130738908.webp" medium="image"/>
+    <pubDate>Tue, 08 Dec 2026 15:53:37 GMT</pubDate>
+  </item><item>
     <title><![CDATA[跑步雜記 - 政大校園馬拉松獎牌拼圖完成]]></title>
     <link>https://blog.darkthread.net/blog/run-nccu-2026/</link>
     <itunes:title><![CDATA[跑步雜記 - 政大校園馬拉松獎牌拼圖完成]]></itunes:title>
@@ -46,7 +166,7 @@
     <pubDate>Sun, 06 Dec 2026 04:38:16 GMT</pubDate>
   </item><item>
     <title><![CDATA[服務上網免固定 IP 免開 443 防火牆 - 好用的 Cloudflare Tunnel]]></title>
-    <link>https://blog.darkthread.net/blog/cloudfalre-tunnel/</link>
+    <link>https://blog.darkthread.net/blog/cloudflare-tunnel/</link>
     <itunes:title><![CDATA[服務上網免固定 IP 免開 443 防火牆 - 好用的 Cloudflare Tunnel]]></itunes:title>
     <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
     <itunes:summary>
@@ -77,7 +197,7 @@ environment:
 TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
 depends_on:
 - mcp-fetch
-</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudfalre-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
+</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudflare-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
     </itunes:summary>
     <description>
       <![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
@@ -107,7 +227,7 @@ environment:
 TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
 depends_on:
 - mcp-fetch
-</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudfalre-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
+</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudflare-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
     </description>
     <content:encoded><![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
 mcp-fetch:
@@ -136,7 +256,7 @@ environment:
 TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
 depends_on:
 - mcp-fetch
-</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudfalre-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]></content:encoded>
+</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudflare-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]></content:encoded>
     <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"/>
           <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp" medium="image"/>
     <pubDate>Mon, 30 Nov 2026 14:22:59 GMT</pubDate>
@@ -1045,227 +1165,5 @@ nmcli connection modify LAN ipv4.ignore-auto-routes yes
 </code></pre> <p data-slug="nmcli" data-fbimg="https://cdn.pixabay.com/photo/2016/08/05/16/51/network-1572617_1280.jpg#1280#720"> </p>]]></content:encoded>
     
     <pubDate>Fri, 20 Nov 2026 14:25:40 GMT</pubDate>
-  </item><item>
-    <title><![CDATA[.NET 11 正式發佈]]></title>
-    <link>https://blog.darkthread.net/blog/dotnet-11-whats-new/</link>
-    <itunes:title><![CDATA[.NET 11 正式發佈]]></itunes:title>
-    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p>一如 .NET Core 開始的 <a href="/blog/netcore-3-release/">Roadmap 規劃</a>，.NET 固定於每年 11 月發佈新版，單數版號為 STS、雙數為 LTS (長期支援版，提供三年支援)，.NET 11 於 2026-11-10 在 .NET Conf 2026 正式發佈，搭配 C# 15、F# 11、EF Core 11。</p> <p>AI 時代，為程式語言新版寫筆記顯得有點尷尬，套句好口貝雪瑞的名言「零人在乎」，哈!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>不過，考慮在企業裡 .NET 能再戰十年沒問題，多懂一點 C# 讓你在 AI 裁員潮下提高一些存活機率，或許可當成動機。XD</p> <p>本次發行的 .NET 11 屬 STS (Standard Term Support) 版本，支援期兩年；而 .NET 10 仍是 LTS，.NET 8 與 .NET 9 則於 2026-11-10 終止支援。</p> <p>先介紹 C# 15 的新功能。其中 Memory safety 為預覽性質，需加註 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，其餘皆為正式功能。</p> <ol><li>Union types<br> 可使用 <code>union</code> 關鍵字宣告「值必為數種型別之一」，各 case 型別可隱含轉換；<code>switch</code> 運算式由編譯器檢查是否涵蓋所有 case，不需 default 分支。 <pre><code>public record class Cat(string Name);
-public record class Dog(string Name);
-public record class Bird(string Name);
-public union Pet(Cat, Dog, Bird);
-Pet pet = new Dog("Rex");
-string name = pet switch
-{
-Dog d =&gt; d.Name,
-Cat c =&gt; c.Name,
-Bird b =&gt; b.Name,
-};
-</code></pre> </li> <li>Closed hierarchies<br> <code>closed</code> 修飾詞限制類別只能在宣告的組件內被繼承，編譯器掌握所有直接子型別，可進行完整性檢查。<br> <code>closed</code> 類別隱含 <code>abstract</code>，不可與 <code>sealed</code>、<code>static</code>、明確的 <code>abstract</code> 併用，且不具遞移性，中間層子類別要再標 <code>closed</code> 才會往下檢查。 <pre><code>// === Gates.dll（宣告 closed 的組件）===
-public closed record class GateState;
-public record class Closed : GateState;
-public record class Open(float Percent) : GateState;
-// === App.exe（參考 Gates.dll 的其他組件）===
-public record class HalfOpen : GateState;   // 編譯錯誤：不能在宣告組件以外繼承 closed 類別
-// 外部不能新增子型別，編譯器可確認以下 switch 已涵蓋所有情況
-string Describe(GateState state) =&gt; state switch
-{
-Closed =&gt; "closed",
-Open(var percent) =&gt; $"{percent}% open",
-};
-</code></pre> </li> <li>Collection expression arguments<br> 集合運算式第一個元素可寫 <code>with(...)</code>，將引數傳給建構式或 Factory 方法 (例如集合型別、Comparer)。 <pre><code>string[] values = ["one", "two", "three"];
-// C# 14 以前：要傳建構式引數，就不能用集合運算式
-var names = new List&lt;string&gt;(capacity: values.Length * 2);
-names.AddRange(values);
-var set = new HashSet&lt;string&gt;(StringComparer.OrdinalIgnoreCase) { "Hello", "HELLO" };
-// C# 15：with(...) 的內容就是建構式引數
-List&lt;string&gt; names2 = [with(capacity: values.Length * 2), .. values];
-HashSet&lt;string&gt; set2 = [with(StringComparer.OrdinalIgnoreCase), "Hello", "HELLO"];
-</code></pre> </li> <li>Extension indexers<br> <code>extension</code> 區塊內可宣告索引子，需有具名的 receiver 參數。 <pre><code>// C# 14：extension 區塊內只能用方法代替索引子
-public static class SequenceExtensions
-{
-extension(IEnumerable&lt;int&gt; sequence)
-{
-public int At(int index) =&gt; sequence.ElementAt(index);
-}
-}
-int third = Enumerable.Range(1, 10).At(2);   // 3
-// C# 15：extension 區塊內可宣告索引子
-public static class SequenceIndexer
-{
-extension(IEnumerable&lt;int&gt; sequence)
-{
-public int this[int index] =&gt; sequence.ElementAt(index);
-}
-}
-int third2 = Enumerable.Range(1, 10)[2];     // 3
-</code></pre> </li> <li>Labeled break / continue<br> <code>break</code>、<code>continue</code> 可指定外層迴圈或 <code>switch</code> 的標籤，免除旗標變數或 <code>goto</code>。 <pre><code>outer: for (int row = 0; row &lt; grid.Height; row++)
-{
-for (int col = 0; col &lt; grid.Width; col++)
-{
-// 指定 continue 或 break 更外層的迴圈
-if (grid[row, col].IsBlocked) continue outer;
-if (grid[row, col].IsGoal) break outer;
-}
-}
-</code></pre> </li> <li>Memory safety (Preview)<br> <code>unsafe</code> 的意義從「這裡有指標」改為「實際存取 Unmanaged 記憶體的操作」。(需 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，新規則另需 <code>updated-memory-safety-rules</code> 功能旗標。)<br> 宣告指標型別、<code>&amp;</code>、<code>fixed</code>、<code>stackalloc</code> 轉指標、<code>sizeof</code> 不再需要 <code>unsafe</code>。<br> 指標取值 (<code>*p</code>、<code>p-&gt;m</code>、<code>p[i]</code>) 與函式指標呼叫仍需 <code>unsafe</code>。<br> 新增 <code>unsafe(expression)</code> 運算式寫法。</li> <li>其他 <ul><li>介面的非 virtual 靜態成員，可在不支援 Default Interface Implementation 的舊 Runtime 上宣告與呼叫。</li></ul> </li></ol> <p>.NET Runtime 部分，有一些調整與強化，但提高了最低硬體需求：</p> <ul><li>x86/x64：JIT/AOT 基準由 <code>x86-64-v1</code> 升為 <code>x86-64-v2</code> (需 SSE4.2、POPCNT 等)；Windows / Linux 的 ReadyToRun 目標升為 <code>x86-64-v3</code> (AVX2 等)。(x86-64-v* 是 AMD、Intel、Red Hat、SUSE 共同在原始 x86-64 基準之上定義的微架構等級)</li> <li>Arm64：Windows 需 <code>LSE</code> (Large System Extensions)；Linux 最低需求不變 (Raspberry Pi 仍可用)；Apple 不變。</li></ul> <p>不符基準的 CPU 會無法執行，並可能顯示缺少 baseline instruction sets 的訊息。</p> <p>另外，.NET 11 的 async 的暫停 / 恢復可改由 Runtime 處理：Stack Trace 更乾淨、負擔更低。此為 Preview 功能，但 <code>net11.0</code> 專案不需 <code>EnablePreviewFeatures</code>，加下列設定即可啟用；Runtime 程式庫本身已用此模式編譯。 <code>xml &lt;PropertyGroup&gt; &lt;Features&gt;runtime-async=on&lt;/Features&gt; &lt;/PropertyGroup&gt;</code></p> <p>還有一些看不見的底層強化：</p> <ul><li>JIT：減少多餘的邊界檢查與分支、強化 Devirtualization、常數摺疊 (含 <code>SequenceEqual</code>)。</li> <li>Native AOT：共用介面分派 Helper，提升大量使用介面的程式效能。</li> <li>硬體指令：<code>Half</code> 使用 FP16 指令、Arm SVE2、AVX-VNNI-512，以及 <code>Vector128&lt;T&gt;</code> 等新增 <code>Zip</code>、<code>Unzip</code>、<code>Concat</code>、<code>CreateGeometricSequence</code>。</li> <li>In-process crash report (Managed Stack Trace 與 Runtime 狀態) 擴及 Linux 與 macOS。</li></ul> <p>至於程式庫 (BCL) 有一些小改良，我看到的亮點是 <code>Process.RunAndCaptureText</code>，這功能超實用，以前得自己寫，現在內建了。其餘有些偏冷僻，可能沒啥機會用到。</p> <ul><li>Process：新增一次完成「執行並擷取輸出」的 <code>RunAndCaptureText</code> (大推) 以及 <code>ProcessStartInfo.StartSuspended</code>、<code>Process.Signal(PosixSignal)</code>、<code>Process.TryGetProcessById</code>、<code>ProcessExitStatus</code>。 <pre><code>// 同步版，可指定逾時
-ProcessTextOutput result = Process.RunAndCaptureText(
-"dotnet", ["--info"], timeout: TimeSpan.FromSeconds(30));
-Console.WriteLine(result.StandardOutput);
-Console.WriteLine(result.StandardError);
-Console.WriteLine(result.ExitStatus.ExitCode);
-// 非同步版，以 CancellationToken 控制
-ProcessTextOutput r2 = await Process.RunAndCaptureTextAsync("git", ["status"], ct);
-</code></pre> </li> <li>壓縮：<code>System.IO.Compression</code> 內建 Zstandard；讀取 ZIP 會驗證 CRC32 (行為變更)；Base64 API 擴充。</li> <li>Stream：<code>ReadOnlyMemoryStream</code>、<code>WritableMemoryStream</code>、<code>ReadOnlySequenceStream</code>、<code>StringStream</code>，包裝記憶體資料免複製。</li> <li>System.Text.Json：支援 C# union 與 F# discriminated union、JSON Lines (JSONL) 輸出、多型與 Source Generation 擴充。</li> <li>LINQ：<code>FullJoin</code> (保留兩側未配對元素)，以及回傳 Tuple 的 <code>Join</code> / <code>GroupJoin</code> 多載。</li> <li>數值：<code>Decimal32</code>、<code>Decimal64</code>、<code>Decimal128</code>、泛型 <code>Complex&lt;T&gt;</code>、<code>Random.NextInteger&lt;T&gt;</code>。</li> <li>驗證：<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>、<code>Validator.ValidateObjectAsync</code>；Options 非同步驗證 <code>IAsyncStartupValidator</code>。</li> <li>網路：<code>DnsResolver</code> 支援具型別的 DNS 記錄查詢、HTTP Request Body 壓縮、<code>QuicStream.Priority</code>、<code>SocketsHttpHandler.InitialHttp2MaxConcurrentStreams</code>。</li> <li>加密：<code>X25519DiffieHellman</code>、<code>Aes.EncryptKeyWrap</code> / <code>DecryptKeyWrap</code>；複合 ML-KEM 與 HPKE (Experimental)。</li> <li>集合：<code>EqualityComparer&lt;T&gt;.Create</code> (Key Selector)、<code>BitArray</code> 可由 Span 建構。</li> <li>診斷：<code>MemoryCache</code> 內建 OpenTelemetry Metrics；<code>Microsoft.Extensions.Diagnostics</code> 可宣告式設定 Activity 追蹤規則。</li> <li>其他：CBOR 增量讀取、Tar 格式選擇、Console 支援 <code>FORCE_COLOR</code>。</li></ul> <p>SDK 與 CLI 有一些小加強：</p> <ul><li>CLI 啟動加速：預設啟用 Native AOT CLI Host 與常駐 MSBuild Server。</li> <li>Linux / macOS 安裝檔縮小 (組件去重複)。</li> <li>File-based apps：<code>#:include</code> 可跨多個原始檔，另支援直接參考 DLL、<code>dotnet format</code>。</li> <li><code>dotnet run -e</code> 傳入環境變數；<code>dotnet sln</code> 可建立、編輯 Solution Filter (<code>.slnf</code>)。</li> <li><code>dotnet watch</code>：整合 Aspire AppHost、當機自動恢復、行動裝置選擇。</li> <li><code>dotnet test</code> (Microsoft.Testing.Platform)：<code>--timeout</code>、<code>--maximum-failed-tests</code>、<code>--results-directory-layout per-module</code>；選項與 VSTest 不互通。</li> <li>容器發佈：<code>SOURCE_DATE_EPOCH</code> 產生可重現的 Image Digest、Podman 多架構建置。</li> <li>NuGet：可設定套件最短發佈時間 (<code>--min-publish-age-hours</code>)，延後採用剛發佈的版本。</li> <li>CLI 遙測由 Application Insights 改為 OpenTelemetry。</li></ul> <p>最後是 ASP.NET Core。</p> <ul><li>Minimal APIs<br> JSON Request / Response Body 支援 C# union，OpenAPI 以 <code>anyOf</code> 表示；不支援 Route、Query、Header、Form 繫結。<br> 新增 <code>[ShortCircuit]</code> 屬性可在路由後略過其餘 Middleware。而 Endpoint Filter 改為在參數繫結失敗時也會執行，可改寫 400 回應。 <pre><code>public union UnionIntString(int, string);
-app.MapGet("/value", () =&gt; new UnionIntString(42));
-app.MapGet("/health", [ShortCircuit] () =&gt; "Healthy");
-</code></pre> </li> <li>提供非同步驗證 (<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>)，Minimal APIs 與 Blazor 表單皆適用；內建訊息多語系。</li> <li>OpenAPI：預設改產生 3.2 版本但可指定回 3.1；支援 SSE 事件 Schema、HTTP QUERY 方法、二進位檔案回應；<code>[Obsolete]</code> 對應 <code>deprecated: true</code>。</li> <li>SignalR：連線不需重連即可更新驗證資訊 (<code>EnableAuthenticationRefresh</code>)；取消 <code>InvokeAsync</code> 的 <code>CancellationToken</code> 可取消一般 Hub 方法。</li> <li>驗證授權：Identity 改用 <code>TimeProvider</code>；Passkey 顯示名稱自動推斷；Device Bound Session Credentials (Experimental)。</li> <li>觀測：HTTP Server Activity 內建 OpenTelemetry 語意屬性，<code>.AddSource("Microsoft.AspNetCore")</code> 即可收集。</li> <li>其他：<code>IOutputCachePolicyProvider</code>、WSL 開發憑證自動信任、<code>Microsoft.AspNetCore.Grpc.Swagger</code> 標為 Deprecated。</li></ul> <p>【ASP.NET Core 升級注意事項】</p> <ul><li>OpenAPI 預設 3.2，且 <code>Microsoft.OpenApi</code> 升級至 3.3.1，需確認 Client 產生器與 API Gateway 相容。</li> <li>QuickGrid 欄位標題與分頁由 <code>&lt;button&gt;</code> 改為 <code>&lt;a&gt;</code>，CSS Selector 需調整；同頁多個 Grid 需設不同 <code>QueryParameterNameOptions</code>。</li> <li><code>Virtualize.OverscanCount</code> 預設值由 3 改為 15。</li> <li>Blazor Web App 範本不再呼叫 <code>app.UseAntiforgery()</code>，CSRF 保護自動處理。</li></ul> <p>Blazor、桌面與行動裝置 App 也有一些更新，目前我沒用到，先跳過。</p> <p>EF Core 11 部分的改良包含：</p> <ul><li>查詢：移除更多不必要的 JOIN、改善 <code>GroupBy</code> 轉譯、支援 <code>FullJoin</code> (視 Provider)。</li> <li>Complex Type 與 JSON 欄位可搭配 TPT / TPC 繼承。</li> <li>Migration 工具與各 Provider 的 JSON 改善。</li> <li>SQL Server 向量索引與近似向量搜尋 (Experimental)。</li></ul> <p>【可能要注意的 Breaking Changes】</p> <ul><li><code>IHost.RunAsync</code> / <code>StopAsync</code> 在 <code>BackgroundService</code> 失敗時會拋出例外。</li> <li>部分 <code>Microsoft.Extensions.*</code> 套件併入 Shared Framework。</li> <li><code>DateOnly</code> / <code>TimeOnly</code> 的 <code>TryParse</code> 對無效輸入會拋出例外。</li> <li><code>MemoryStream</code> 最大容量與例外行為調整。</li> <li>TAR 讀取會驗證 Header Checksum；<code>ZipArchive.CreateAsync</code> 改為立即載入 Entry。</li> <li><code>SslStream</code> Server 端預設停用 AIA 憑證下載。</li> <li>macOS 移除 DSA。</li> <li>Native AOT 在 Unix 的原生程式庫輸出加上 <code>lib</code> 前綴。</li> <li>VSTest 移除 Newtonsoft.Json 相依。</li></ul> <p>【延伸閱讀】</p> <ul><li><a href="https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/?WT.mc_id=DOP-MVP-37580">Announcing .NET 11 - .NET Blog</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview?WT.mc_id=DOP-MVP-37580">What's new in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime?WT.mc_id=DOP-MVP-37580">What's new in the .NET 11 runtime - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15?WT.mc_id=DOP-MVP-37580">What's new in C# 15 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11?WT.mc_id=DOP-MVP-37580">What's new in ASP.NET Core in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/compatibility/11?WT.mc_id=DOP-MVP-37580">Breaking changes in .NET 11 - MS Learn</a></li></ul> <p data-slug="dotnet-11-whats-new" data-title-en="What’s New in .NET 11 and C# 15" data-catg=".NET" data-fbimg="https://i.postimg.cc/kgr2g6gv/thumbnail.jpg#1280#720">Notes on .NET 11 (STS, released Nov 2026) and C# 15. Covers union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, runtime async, higher CPU baselines, Process.RunAndCaptureText, and updates to the SDK, ASP.NET Core and EF Core 11, plus breaking changes.</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p>一如 .NET Core 開始的 <a href="/blog/netcore-3-release/">Roadmap 規劃</a>，.NET 固定於每年 11 月發佈新版，單數版號為 STS、雙數為 LTS (長期支援版，提供三年支援)，.NET 11 於 2026-11-10 在 .NET Conf 2026 正式發佈，搭配 C# 15、F# 11、EF Core 11。</p> <p>AI 時代，為程式語言新版寫筆記顯得有點尷尬，套句好口貝雪瑞的名言「零人在乎」，哈!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>不過，考慮在企業裡 .NET 能再戰十年沒問題，多懂一點 C# 讓你在 AI 裁員潮下提高一些存活機率，或許可當成動機。XD</p> <p>本次發行的 .NET 11 屬 STS (Standard Term Support) 版本，支援期兩年；而 .NET 10 仍是 LTS，.NET 8 與 .NET 9 則於 2026-11-10 終止支援。</p> <p>先介紹 C# 15 的新功能。其中 Memory safety 為預覽性質，需加註 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，其餘皆為正式功能。</p> <ol><li>Union types<br> 可使用 <code>union</code> 關鍵字宣告「值必為數種型別之一」，各 case 型別可隱含轉換；<code>switch</code> 運算式由編譯器檢查是否涵蓋所有 case，不需 default 分支。 <pre><code>public record class Cat(string Name);
-public record class Dog(string Name);
-public record class Bird(string Name);
-public union Pet(Cat, Dog, Bird);
-Pet pet = new Dog("Rex");
-string name = pet switch
-{
-Dog d =&gt; d.Name,
-Cat c =&gt; c.Name,
-Bird b =&gt; b.Name,
-};
-</code></pre> </li> <li>Closed hierarchies<br> <code>closed</code> 修飾詞限制類別只能在宣告的組件內被繼承，編譯器掌握所有直接子型別，可進行完整性檢查。<br> <code>closed</code> 類別隱含 <code>abstract</code>，不可與 <code>sealed</code>、<code>static</code>、明確的 <code>abstract</code> 併用，且不具遞移性，中間層子類別要再標 <code>closed</code> 才會往下檢查。 <pre><code>// === Gates.dll（宣告 closed 的組件）===
-public closed record class GateState;
-public record class Closed : GateState;
-public record class Open(float Percent) : GateState;
-// === App.exe（參考 Gates.dll 的其他組件）===
-public record class HalfOpen : GateState;   // 編譯錯誤：不能在宣告組件以外繼承 closed 類別
-// 外部不能新增子型別，編譯器可確認以下 switch 已涵蓋所有情況
-string Describe(GateState state) =&gt; state switch
-{
-Closed =&gt; "closed",
-Open(var percent) =&gt; $"{percent}% open",
-};
-</code></pre> </li> <li>Collection expression arguments<br> 集合運算式第一個元素可寫 <code>with(...)</code>，將引數傳給建構式或 Factory 方法 (例如集合型別、Comparer)。 <pre><code>string[] values = ["one", "two", "three"];
-// C# 14 以前：要傳建構式引數，就不能用集合運算式
-var names = new List&lt;string&gt;(capacity: values.Length * 2);
-names.AddRange(values);
-var set = new HashSet&lt;string&gt;(StringComparer.OrdinalIgnoreCase) { "Hello", "HELLO" };
-// C# 15：with(...) 的內容就是建構式引數
-List&lt;string&gt; names2 = [with(capacity: values.Length * 2), .. values];
-HashSet&lt;string&gt; set2 = [with(StringComparer.OrdinalIgnoreCase), "Hello", "HELLO"];
-</code></pre> </li> <li>Extension indexers<br> <code>extension</code> 區塊內可宣告索引子，需有具名的 receiver 參數。 <pre><code>// C# 14：extension 區塊內只能用方法代替索引子
-public static class SequenceExtensions
-{
-extension(IEnumerable&lt;int&gt; sequence)
-{
-public int At(int index) =&gt; sequence.ElementAt(index);
-}
-}
-int third = Enumerable.Range(1, 10).At(2);   // 3
-// C# 15：extension 區塊內可宣告索引子
-public static class SequenceIndexer
-{
-extension(IEnumerable&lt;int&gt; sequence)
-{
-public int this[int index] =&gt; sequence.ElementAt(index);
-}
-}
-int third2 = Enumerable.Range(1, 10)[2];     // 3
-</code></pre> </li> <li>Labeled break / continue<br> <code>break</code>、<code>continue</code> 可指定外層迴圈或 <code>switch</code> 的標籤，免除旗標變數或 <code>goto</code>。 <pre><code>outer: for (int row = 0; row &lt; grid.Height; row++)
-{
-for (int col = 0; col &lt; grid.Width; col++)
-{
-// 指定 continue 或 break 更外層的迴圈
-if (grid[row, col].IsBlocked) continue outer;
-if (grid[row, col].IsGoal) break outer;
-}
-}
-</code></pre> </li> <li>Memory safety (Preview)<br> <code>unsafe</code> 的意義從「這裡有指標」改為「實際存取 Unmanaged 記憶體的操作」。(需 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，新規則另需 <code>updated-memory-safety-rules</code> 功能旗標。)<br> 宣告指標型別、<code>&amp;</code>、<code>fixed</code>、<code>stackalloc</code> 轉指標、<code>sizeof</code> 不再需要 <code>unsafe</code>。<br> 指標取值 (<code>*p</code>、<code>p-&gt;m</code>、<code>p[i]</code>) 與函式指標呼叫仍需 <code>unsafe</code>。<br> 新增 <code>unsafe(expression)</code> 運算式寫法。</li> <li>其他 <ul><li>介面的非 virtual 靜態成員，可在不支援 Default Interface Implementation 的舊 Runtime 上宣告與呼叫。</li></ul> </li></ol> <p>.NET Runtime 部分，有一些調整與強化，但提高了最低硬體需求：</p> <ul><li>x86/x64：JIT/AOT 基準由 <code>x86-64-v1</code> 升為 <code>x86-64-v2</code> (需 SSE4.2、POPCNT 等)；Windows / Linux 的 ReadyToRun 目標升為 <code>x86-64-v3</code> (AVX2 等)。(x86-64-v* 是 AMD、Intel、Red Hat、SUSE 共同在原始 x86-64 基準之上定義的微架構等級)</li> <li>Arm64：Windows 需 <code>LSE</code> (Large System Extensions)；Linux 最低需求不變 (Raspberry Pi 仍可用)；Apple 不變。</li></ul> <p>不符基準的 CPU 會無法執行，並可能顯示缺少 baseline instruction sets 的訊息。</p> <p>另外，.NET 11 的 async 的暫停 / 恢復可改由 Runtime 處理：Stack Trace 更乾淨、負擔更低。此為 Preview 功能，但 <code>net11.0</code> 專案不需 <code>EnablePreviewFeatures</code>，加下列設定即可啟用；Runtime 程式庫本身已用此模式編譯。 <code>xml &lt;PropertyGroup&gt; &lt;Features&gt;runtime-async=on&lt;/Features&gt; &lt;/PropertyGroup&gt;</code></p> <p>還有一些看不見的底層強化：</p> <ul><li>JIT：減少多餘的邊界檢查與分支、強化 Devirtualization、常數摺疊 (含 <code>SequenceEqual</code>)。</li> <li>Native AOT：共用介面分派 Helper，提升大量使用介面的程式效能。</li> <li>硬體指令：<code>Half</code> 使用 FP16 指令、Arm SVE2、AVX-VNNI-512，以及 <code>Vector128&lt;T&gt;</code> 等新增 <code>Zip</code>、<code>Unzip</code>、<code>Concat</code>、<code>CreateGeometricSequence</code>。</li> <li>In-process crash report (Managed Stack Trace 與 Runtime 狀態) 擴及 Linux 與 macOS。</li></ul> <p>至於程式庫 (BCL) 有一些小改良，我看到的亮點是 <code>Process.RunAndCaptureText</code>，這功能超實用，以前得自己寫，現在內建了。其餘有些偏冷僻，可能沒啥機會用到。</p> <ul><li>Process：新增一次完成「執行並擷取輸出」的 <code>RunAndCaptureText</code> (大推) 以及 <code>ProcessStartInfo.StartSuspended</code>、<code>Process.Signal(PosixSignal)</code>、<code>Process.TryGetProcessById</code>、<code>ProcessExitStatus</code>。 <pre><code>// 同步版，可指定逾時
-ProcessTextOutput result = Process.RunAndCaptureText(
-"dotnet", ["--info"], timeout: TimeSpan.FromSeconds(30));
-Console.WriteLine(result.StandardOutput);
-Console.WriteLine(result.StandardError);
-Console.WriteLine(result.ExitStatus.ExitCode);
-// 非同步版，以 CancellationToken 控制
-ProcessTextOutput r2 = await Process.RunAndCaptureTextAsync("git", ["status"], ct);
-</code></pre> </li> <li>壓縮：<code>System.IO.Compression</code> 內建 Zstandard；讀取 ZIP 會驗證 CRC32 (行為變更)；Base64 API 擴充。</li> <li>Stream：<code>ReadOnlyMemoryStream</code>、<code>WritableMemoryStream</code>、<code>ReadOnlySequenceStream</code>、<code>StringStream</code>，包裝記憶體資料免複製。</li> <li>System.Text.Json：支援 C# union 與 F# discriminated union、JSON Lines (JSONL) 輸出、多型與 Source Generation 擴充。</li> <li>LINQ：<code>FullJoin</code> (保留兩側未配對元素)，以及回傳 Tuple 的 <code>Join</code> / <code>GroupJoin</code> 多載。</li> <li>數值：<code>Decimal32</code>、<code>Decimal64</code>、<code>Decimal128</code>、泛型 <code>Complex&lt;T&gt;</code>、<code>Random.NextInteger&lt;T&gt;</code>。</li> <li>驗證：<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>、<code>Validator.ValidateObjectAsync</code>；Options 非同步驗證 <code>IAsyncStartupValidator</code>。</li> <li>網路：<code>DnsResolver</code> 支援具型別的 DNS 記錄查詢、HTTP Request Body 壓縮、<code>QuicStream.Priority</code>、<code>SocketsHttpHandler.InitialHttp2MaxConcurrentStreams</code>。</li> <li>加密：<code>X25519DiffieHellman</code>、<code>Aes.EncryptKeyWrap</code> / <code>DecryptKeyWrap</code>；複合 ML-KEM 與 HPKE (Experimental)。</li> <li>集合：<code>EqualityComparer&lt;T&gt;.Create</code> (Key Selector)、<code>BitArray</code> 可由 Span 建構。</li> <li>診斷：<code>MemoryCache</code> 內建 OpenTelemetry Metrics；<code>Microsoft.Extensions.Diagnostics</code> 可宣告式設定 Activity 追蹤規則。</li> <li>其他：CBOR 增量讀取、Tar 格式選擇、Console 支援 <code>FORCE_COLOR</code>。</li></ul> <p>SDK 與 CLI 有一些小加強：</p> <ul><li>CLI 啟動加速：預設啟用 Native AOT CLI Host 與常駐 MSBuild Server。</li> <li>Linux / macOS 安裝檔縮小 (組件去重複)。</li> <li>File-based apps：<code>#:include</code> 可跨多個原始檔，另支援直接參考 DLL、<code>dotnet format</code>。</li> <li><code>dotnet run -e</code> 傳入環境變數；<code>dotnet sln</code> 可建立、編輯 Solution Filter (<code>.slnf</code>)。</li> <li><code>dotnet watch</code>：整合 Aspire AppHost、當機自動恢復、行動裝置選擇。</li> <li><code>dotnet test</code> (Microsoft.Testing.Platform)：<code>--timeout</code>、<code>--maximum-failed-tests</code>、<code>--results-directory-layout per-module</code>；選項與 VSTest 不互通。</li> <li>容器發佈：<code>SOURCE_DATE_EPOCH</code> 產生可重現的 Image Digest、Podman 多架構建置。</li> <li>NuGet：可設定套件最短發佈時間 (<code>--min-publish-age-hours</code>)，延後採用剛發佈的版本。</li> <li>CLI 遙測由 Application Insights 改為 OpenTelemetry。</li></ul> <p>最後是 ASP.NET Core。</p> <ul><li>Minimal APIs<br> JSON Request / Response Body 支援 C# union，OpenAPI 以 <code>anyOf</code> 表示；不支援 Route、Query、Header、Form 繫結。<br> 新增 <code>[ShortCircuit]</code> 屬性可在路由後略過其餘 Middleware。而 Endpoint Filter 改為在參數繫結失敗時也會執行，可改寫 400 回應。 <pre><code>public union UnionIntString(int, string);
-app.MapGet("/value", () =&gt; new UnionIntString(42));
-app.MapGet("/health", [ShortCircuit] () =&gt; "Healthy");
-</code></pre> </li> <li>提供非同步驗證 (<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>)，Minimal APIs 與 Blazor 表單皆適用；內建訊息多語系。</li> <li>OpenAPI：預設改產生 3.2 版本但可指定回 3.1；支援 SSE 事件 Schema、HTTP QUERY 方法、二進位檔案回應；<code>[Obsolete]</code> 對應 <code>deprecated: true</code>。</li> <li>SignalR：連線不需重連即可更新驗證資訊 (<code>EnableAuthenticationRefresh</code>)；取消 <code>InvokeAsync</code> 的 <code>CancellationToken</code> 可取消一般 Hub 方法。</li> <li>驗證授權：Identity 改用 <code>TimeProvider</code>；Passkey 顯示名稱自動推斷；Device Bound Session Credentials (Experimental)。</li> <li>觀測：HTTP Server Activity 內建 OpenTelemetry 語意屬性，<code>.AddSource("Microsoft.AspNetCore")</code> 即可收集。</li> <li>其他：<code>IOutputCachePolicyProvider</code>、WSL 開發憑證自動信任、<code>Microsoft.AspNetCore.Grpc.Swagger</code> 標為 Deprecated。</li></ul> <p>【ASP.NET Core 升級注意事項】</p> <ul><li>OpenAPI 預設 3.2，且 <code>Microsoft.OpenApi</code> 升級至 3.3.1，需確認 Client 產生器與 API Gateway 相容。</li> <li>QuickGrid 欄位標題與分頁由 <code>&lt;button&gt;</code> 改為 <code>&lt;a&gt;</code>，CSS Selector 需調整；同頁多個 Grid 需設不同 <code>QueryParameterNameOptions</code>。</li> <li><code>Virtualize.OverscanCount</code> 預設值由 3 改為 15。</li> <li>Blazor Web App 範本不再呼叫 <code>app.UseAntiforgery()</code>，CSRF 保護自動處理。</li></ul> <p>Blazor、桌面與行動裝置 App 也有一些更新，目前我沒用到，先跳過。</p> <p>EF Core 11 部分的改良包含：</p> <ul><li>查詢：移除更多不必要的 JOIN、改善 <code>GroupBy</code> 轉譯、支援 <code>FullJoin</code> (視 Provider)。</li> <li>Complex Type 與 JSON 欄位可搭配 TPT / TPC 繼承。</li> <li>Migration 工具與各 Provider 的 JSON 改善。</li> <li>SQL Server 向量索引與近似向量搜尋 (Experimental)。</li></ul> <p>【可能要注意的 Breaking Changes】</p> <ul><li><code>IHost.RunAsync</code> / <code>StopAsync</code> 在 <code>BackgroundService</code> 失敗時會拋出例外。</li> <li>部分 <code>Microsoft.Extensions.*</code> 套件併入 Shared Framework。</li> <li><code>DateOnly</code> / <code>TimeOnly</code> 的 <code>TryParse</code> 對無效輸入會拋出例外。</li> <li><code>MemoryStream</code> 最大容量與例外行為調整。</li> <li>TAR 讀取會驗證 Header Checksum；<code>ZipArchive.CreateAsync</code> 改為立即載入 Entry。</li> <li><code>SslStream</code> Server 端預設停用 AIA 憑證下載。</li> <li>macOS 移除 DSA。</li> <li>Native AOT 在 Unix 的原生程式庫輸出加上 <code>lib</code> 前綴。</li> <li>VSTest 移除 Newtonsoft.Json 相依。</li></ul> <p>【延伸閱讀】</p> <ul><li><a href="https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/?WT.mc_id=DOP-MVP-37580">Announcing .NET 11 - .NET Blog</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview?WT.mc_id=DOP-MVP-37580">What's new in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime?WT.mc_id=DOP-MVP-37580">What's new in the .NET 11 runtime - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15?WT.mc_id=DOP-MVP-37580">What's new in C# 15 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11?WT.mc_id=DOP-MVP-37580">What's new in ASP.NET Core in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/compatibility/11?WT.mc_id=DOP-MVP-37580">Breaking changes in .NET 11 - MS Learn</a></li></ul> <p data-slug="dotnet-11-whats-new" data-title-en="What’s New in .NET 11 and C# 15" data-catg=".NET" data-fbimg="https://i.postimg.cc/kgr2g6gv/thumbnail.jpg#1280#720">Notes on .NET 11 (STS, released Nov 2026) and C# 15. Covers union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, runtime async, higher CPU baselines, Process.RunAndCaptureText, and updates to the SDK, ASP.NET Core and EF Core 11, plus breaking changes.</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p>一如 .NET Core 開始的 <a href="/blog/netcore-3-release/">Roadmap 規劃</a>，.NET 固定於每年 11 月發佈新版，單數版號為 STS、雙數為 LTS (長期支援版，提供三年支援)，.NET 11 於 2026-11-10 在 .NET Conf 2026 正式發佈，搭配 C# 15、F# 11、EF Core 11。</p> <p>AI 時代，為程式語言新版寫筆記顯得有點尷尬，套句好口貝雪瑞的名言「零人在乎」，哈!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>不過，考慮在企業裡 .NET 能再戰十年沒問題，多懂一點 C# 讓你在 AI 裁員潮下提高一些存活機率，或許可當成動機。XD</p> <p>本次發行的 .NET 11 屬 STS (Standard Term Support) 版本，支援期兩年；而 .NET 10 仍是 LTS，.NET 8 與 .NET 9 則於 2026-11-10 終止支援。</p> <p>先介紹 C# 15 的新功能。其中 Memory safety 為預覽性質，需加註 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，其餘皆為正式功能。</p> <ol><li>Union types<br> 可使用 <code>union</code> 關鍵字宣告「值必為數種型別之一」，各 case 型別可隱含轉換；<code>switch</code> 運算式由編譯器檢查是否涵蓋所有 case，不需 default 分支。 <pre><code>public record class Cat(string Name);
-public record class Dog(string Name);
-public record class Bird(string Name);
-public union Pet(Cat, Dog, Bird);
-Pet pet = new Dog("Rex");
-string name = pet switch
-{
-Dog d =&gt; d.Name,
-Cat c =&gt; c.Name,
-Bird b =&gt; b.Name,
-};
-</code></pre> </li> <li>Closed hierarchies<br> <code>closed</code> 修飾詞限制類別只能在宣告的組件內被繼承，編譯器掌握所有直接子型別，可進行完整性檢查。<br> <code>closed</code> 類別隱含 <code>abstract</code>，不可與 <code>sealed</code>、<code>static</code>、明確的 <code>abstract</code> 併用，且不具遞移性，中間層子類別要再標 <code>closed</code> 才會往下檢查。 <pre><code>// === Gates.dll（宣告 closed 的組件）===
-public closed record class GateState;
-public record class Closed : GateState;
-public record class Open(float Percent) : GateState;
-// === App.exe（參考 Gates.dll 的其他組件）===
-public record class HalfOpen : GateState;   // 編譯錯誤：不能在宣告組件以外繼承 closed 類別
-// 外部不能新增子型別，編譯器可確認以下 switch 已涵蓋所有情況
-string Describe(GateState state) =&gt; state switch
-{
-Closed =&gt; "closed",
-Open(var percent) =&gt; $"{percent}% open",
-};
-</code></pre> </li> <li>Collection expression arguments<br> 集合運算式第一個元素可寫 <code>with(...)</code>，將引數傳給建構式或 Factory 方法 (例如集合型別、Comparer)。 <pre><code>string[] values = ["one", "two", "three"];
-// C# 14 以前：要傳建構式引數，就不能用集合運算式
-var names = new List&lt;string&gt;(capacity: values.Length * 2);
-names.AddRange(values);
-var set = new HashSet&lt;string&gt;(StringComparer.OrdinalIgnoreCase) { "Hello", "HELLO" };
-// C# 15：with(...) 的內容就是建構式引數
-List&lt;string&gt; names2 = [with(capacity: values.Length * 2), .. values];
-HashSet&lt;string&gt; set2 = [with(StringComparer.OrdinalIgnoreCase), "Hello", "HELLO"];
-</code></pre> </li> <li>Extension indexers<br> <code>extension</code> 區塊內可宣告索引子，需有具名的 receiver 參數。 <pre><code>// C# 14：extension 區塊內只能用方法代替索引子
-public static class SequenceExtensions
-{
-extension(IEnumerable&lt;int&gt; sequence)
-{
-public int At(int index) =&gt; sequence.ElementAt(index);
-}
-}
-int third = Enumerable.Range(1, 10).At(2);   // 3
-// C# 15：extension 區塊內可宣告索引子
-public static class SequenceIndexer
-{
-extension(IEnumerable&lt;int&gt; sequence)
-{
-public int this[int index] =&gt; sequence.ElementAt(index);
-}
-}
-int third2 = Enumerable.Range(1, 10)[2];     // 3
-</code></pre> </li> <li>Labeled break / continue<br> <code>break</code>、<code>continue</code> 可指定外層迴圈或 <code>switch</code> 的標籤，免除旗標變數或 <code>goto</code>。 <pre><code>outer: for (int row = 0; row &lt; grid.Height; row++)
-{
-for (int col = 0; col &lt; grid.Width; col++)
-{
-// 指定 continue 或 break 更外層的迴圈
-if (grid[row, col].IsBlocked) continue outer;
-if (grid[row, col].IsGoal) break outer;
-}
-}
-</code></pre> </li> <li>Memory safety (Preview)<br> <code>unsafe</code> 的意義從「這裡有指標」改為「實際存取 Unmanaged 記憶體的操作」。(需 <code>&lt;LangVersion&gt;preview&lt;/LangVersion&gt;</code>，新規則另需 <code>updated-memory-safety-rules</code> 功能旗標。)<br> 宣告指標型別、<code>&amp;</code>、<code>fixed</code>、<code>stackalloc</code> 轉指標、<code>sizeof</code> 不再需要 <code>unsafe</code>。<br> 指標取值 (<code>*p</code>、<code>p-&gt;m</code>、<code>p[i]</code>) 與函式指標呼叫仍需 <code>unsafe</code>。<br> 新增 <code>unsafe(expression)</code> 運算式寫法。</li> <li>其他 <ul><li>介面的非 virtual 靜態成員，可在不支援 Default Interface Implementation 的舊 Runtime 上宣告與呼叫。</li></ul> </li></ol> <p>.NET Runtime 部分，有一些調整與強化，但提高了最低硬體需求：</p> <ul><li>x86/x64：JIT/AOT 基準由 <code>x86-64-v1</code> 升為 <code>x86-64-v2</code> (需 SSE4.2、POPCNT 等)；Windows / Linux 的 ReadyToRun 目標升為 <code>x86-64-v3</code> (AVX2 等)。(x86-64-v* 是 AMD、Intel、Red Hat、SUSE 共同在原始 x86-64 基準之上定義的微架構等級)</li> <li>Arm64：Windows 需 <code>LSE</code> (Large System Extensions)；Linux 最低需求不變 (Raspberry Pi 仍可用)；Apple 不變。</li></ul> <p>不符基準的 CPU 會無法執行，並可能顯示缺少 baseline instruction sets 的訊息。</p> <p>另外，.NET 11 的 async 的暫停 / 恢復可改由 Runtime 處理：Stack Trace 更乾淨、負擔更低。此為 Preview 功能，但 <code>net11.0</code> 專案不需 <code>EnablePreviewFeatures</code>，加下列設定即可啟用；Runtime 程式庫本身已用此模式編譯。 <code>xml &lt;PropertyGroup&gt; &lt;Features&gt;runtime-async=on&lt;/Features&gt; &lt;/PropertyGroup&gt;</code></p> <p>還有一些看不見的底層強化：</p> <ul><li>JIT：減少多餘的邊界檢查與分支、強化 Devirtualization、常數摺疊 (含 <code>SequenceEqual</code>)。</li> <li>Native AOT：共用介面分派 Helper，提升大量使用介面的程式效能。</li> <li>硬體指令：<code>Half</code> 使用 FP16 指令、Arm SVE2、AVX-VNNI-512，以及 <code>Vector128&lt;T&gt;</code> 等新增 <code>Zip</code>、<code>Unzip</code>、<code>Concat</code>、<code>CreateGeometricSequence</code>。</li> <li>In-process crash report (Managed Stack Trace 與 Runtime 狀態) 擴及 Linux 與 macOS。</li></ul> <p>至於程式庫 (BCL) 有一些小改良，我看到的亮點是 <code>Process.RunAndCaptureText</code>，這功能超實用，以前得自己寫，現在內建了。其餘有些偏冷僻，可能沒啥機會用到。</p> <ul><li>Process：新增一次完成「執行並擷取輸出」的 <code>RunAndCaptureText</code> (大推) 以及 <code>ProcessStartInfo.StartSuspended</code>、<code>Process.Signal(PosixSignal)</code>、<code>Process.TryGetProcessById</code>、<code>ProcessExitStatus</code>。 <pre><code>// 同步版，可指定逾時
-ProcessTextOutput result = Process.RunAndCaptureText(
-"dotnet", ["--info"], timeout: TimeSpan.FromSeconds(30));
-Console.WriteLine(result.StandardOutput);
-Console.WriteLine(result.StandardError);
-Console.WriteLine(result.ExitStatus.ExitCode);
-// 非同步版，以 CancellationToken 控制
-ProcessTextOutput r2 = await Process.RunAndCaptureTextAsync("git", ["status"], ct);
-</code></pre> </li> <li>壓縮：<code>System.IO.Compression</code> 內建 Zstandard；讀取 ZIP 會驗證 CRC32 (行為變更)；Base64 API 擴充。</li> <li>Stream：<code>ReadOnlyMemoryStream</code>、<code>WritableMemoryStream</code>、<code>ReadOnlySequenceStream</code>、<code>StringStream</code>，包裝記憶體資料免複製。</li> <li>System.Text.Json：支援 C# union 與 F# discriminated union、JSON Lines (JSONL) 輸出、多型與 Source Generation 擴充。</li> <li>LINQ：<code>FullJoin</code> (保留兩側未配對元素)，以及回傳 Tuple 的 <code>Join</code> / <code>GroupJoin</code> 多載。</li> <li>數值：<code>Decimal32</code>、<code>Decimal64</code>、<code>Decimal128</code>、泛型 <code>Complex&lt;T&gt;</code>、<code>Random.NextInteger&lt;T&gt;</code>。</li> <li>驗證：<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>、<code>Validator.ValidateObjectAsync</code>；Options 非同步驗證 <code>IAsyncStartupValidator</code>。</li> <li>網路：<code>DnsResolver</code> 支援具型別的 DNS 記錄查詢、HTTP Request Body 壓縮、<code>QuicStream.Priority</code>、<code>SocketsHttpHandler.InitialHttp2MaxConcurrentStreams</code>。</li> <li>加密：<code>X25519DiffieHellman</code>、<code>Aes.EncryptKeyWrap</code> / <code>DecryptKeyWrap</code>；複合 ML-KEM 與 HPKE (Experimental)。</li> <li>集合：<code>EqualityComparer&lt;T&gt;.Create</code> (Key Selector)、<code>BitArray</code> 可由 Span 建構。</li> <li>診斷：<code>MemoryCache</code> 內建 OpenTelemetry Metrics；<code>Microsoft.Extensions.Diagnostics</code> 可宣告式設定 Activity 追蹤規則。</li> <li>其他：CBOR 增量讀取、Tar 格式選擇、Console 支援 <code>FORCE_COLOR</code>。</li></ul> <p>SDK 與 CLI 有一些小加強：</p> <ul><li>CLI 啟動加速：預設啟用 Native AOT CLI Host 與常駐 MSBuild Server。</li> <li>Linux / macOS 安裝檔縮小 (組件去重複)。</li> <li>File-based apps：<code>#:include</code> 可跨多個原始檔，另支援直接參考 DLL、<code>dotnet format</code>。</li> <li><code>dotnet run -e</code> 傳入環境變數；<code>dotnet sln</code> 可建立、編輯 Solution Filter (<code>.slnf</code>)。</li> <li><code>dotnet watch</code>：整合 Aspire AppHost、當機自動恢復、行動裝置選擇。</li> <li><code>dotnet test</code> (Microsoft.Testing.Platform)：<code>--timeout</code>、<code>--maximum-failed-tests</code>、<code>--results-directory-layout per-module</code>；選項與 VSTest 不互通。</li> <li>容器發佈：<code>SOURCE_DATE_EPOCH</code> 產生可重現的 Image Digest、Podman 多架構建置。</li> <li>NuGet：可設定套件最短發佈時間 (<code>--min-publish-age-hours</code>)，延後採用剛發佈的版本。</li> <li>CLI 遙測由 Application Insights 改為 OpenTelemetry。</li></ul> <p>最後是 ASP.NET Core。</p> <ul><li>Minimal APIs<br> JSON Request / Response Body 支援 C# union，OpenAPI 以 <code>anyOf</code> 表示；不支援 Route、Query、Header、Form 繫結。<br> 新增 <code>[ShortCircuit]</code> 屬性可在路由後略過其餘 Middleware。而 Endpoint Filter 改為在參數繫結失敗時也會執行，可改寫 400 回應。 <pre><code>public union UnionIntString(int, string);
-app.MapGet("/value", () =&gt; new UnionIntString(42));
-app.MapGet("/health", [ShortCircuit] () =&gt; "Healthy");
-</code></pre> </li> <li>提供非同步驗證 (<code>AsyncValidationAttribute</code>、<code>IAsyncValidatableObject</code>)，Minimal APIs 與 Blazor 表單皆適用；內建訊息多語系。</li> <li>OpenAPI：預設改產生 3.2 版本但可指定回 3.1；支援 SSE 事件 Schema、HTTP QUERY 方法、二進位檔案回應；<code>[Obsolete]</code> 對應 <code>deprecated: true</code>。</li> <li>SignalR：連線不需重連即可更新驗證資訊 (<code>EnableAuthenticationRefresh</code>)；取消 <code>InvokeAsync</code> 的 <code>CancellationToken</code> 可取消一般 Hub 方法。</li> <li>驗證授權：Identity 改用 <code>TimeProvider</code>；Passkey 顯示名稱自動推斷；Device Bound Session Credentials (Experimental)。</li> <li>觀測：HTTP Server Activity 內建 OpenTelemetry 語意屬性，<code>.AddSource("Microsoft.AspNetCore")</code> 即可收集。</li> <li>其他：<code>IOutputCachePolicyProvider</code>、WSL 開發憑證自動信任、<code>Microsoft.AspNetCore.Grpc.Swagger</code> 標為 Deprecated。</li></ul> <p>【ASP.NET Core 升級注意事項】</p> <ul><li>OpenAPI 預設 3.2，且 <code>Microsoft.OpenApi</code> 升級至 3.3.1，需確認 Client 產生器與 API Gateway 相容。</li> <li>QuickGrid 欄位標題與分頁由 <code>&lt;button&gt;</code> 改為 <code>&lt;a&gt;</code>，CSS Selector 需調整；同頁多個 Grid 需設不同 <code>QueryParameterNameOptions</code>。</li> <li><code>Virtualize.OverscanCount</code> 預設值由 3 改為 15。</li> <li>Blazor Web App 範本不再呼叫 <code>app.UseAntiforgery()</code>，CSRF 保護自動處理。</li></ul> <p>Blazor、桌面與行動裝置 App 也有一些更新，目前我沒用到，先跳過。</p> <p>EF Core 11 部分的改良包含：</p> <ul><li>查詢：移除更多不必要的 JOIN、改善 <code>GroupBy</code> 轉譯、支援 <code>FullJoin</code> (視 Provider)。</li> <li>Complex Type 與 JSON 欄位可搭配 TPT / TPC 繼承。</li> <li>Migration 工具與各 Provider 的 JSON 改善。</li> <li>SQL Server 向量索引與近似向量搜尋 (Experimental)。</li></ul> <p>【可能要注意的 Breaking Changes】</p> <ul><li><code>IHost.RunAsync</code> / <code>StopAsync</code> 在 <code>BackgroundService</code> 失敗時會拋出例外。</li> <li>部分 <code>Microsoft.Extensions.*</code> 套件併入 Shared Framework。</li> <li><code>DateOnly</code> / <code>TimeOnly</code> 的 <code>TryParse</code> 對無效輸入會拋出例外。</li> <li><code>MemoryStream</code> 最大容量與例外行為調整。</li> <li>TAR 讀取會驗證 Header Checksum；<code>ZipArchive.CreateAsync</code> 改為立即載入 Entry。</li> <li><code>SslStream</code> Server 端預設停用 AIA 憑證下載。</li> <li>macOS 移除 DSA。</li> <li>Native AOT 在 Unix 的原生程式庫輸出加上 <code>lib</code> 前綴。</li> <li>VSTest 移除 Newtonsoft.Json 相依。</li></ul> <p>【延伸閱讀】</p> <ul><li><a href="https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/?WT.mc_id=DOP-MVP-37580">Announcing .NET 11 - .NET Blog</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview?WT.mc_id=DOP-MVP-37580">What's new in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime?WT.mc_id=DOP-MVP-37580">What's new in the .NET 11 runtime - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15?WT.mc_id=DOP-MVP-37580">What's new in C# 15 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11?WT.mc_id=DOP-MVP-37580">What's new in ASP.NET Core in .NET 11 - MS Learn</a></li> <li><a href="https://learn.microsoft.com/en-us/dotnet/core/compatibility/11?WT.mc_id=DOP-MVP-37580">Breaking changes in .NET 11 - MS Learn</a></li></ul> <p data-slug="dotnet-11-whats-new" data-title-en="What’s New in .NET 11 and C# 15" data-catg=".NET" data-fbimg="https://i.postimg.cc/kgr2g6gv/thumbnail.jpg#1280#720">Notes on .NET 11 (STS, released Nov 2026) and C# 15. Covers union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, runtime async, higher CPU baselines, Process.RunAndCaptureText, and updates to the SDK, ASP.NET Core and EF Core 11, plus breaking changes.</p>]]></content:encoded>
-    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"/>
-          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg" medium="image"/>
-    <pubDate>Sun, 15 Nov 2026 01:15:47 GMT</pubDate>
   </item></channel>
 </rss>

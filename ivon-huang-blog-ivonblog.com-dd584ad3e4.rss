@@ -3,7 +3,7 @@
     <title><![CDATA[Ivon的部落格[RSS+]]]></title>
     <link>https://ivonblog.com/index.xml</link>
     <image>
-      <url>https://fastly.picsum.photos/id/402/800/800.jpg?hmac=PXkKu0f6JVrejU47-muMPcGMrTn-OQ2W-EwQz0IkpFs</url>
+      <url>https://fastly.picsum.photos/id/6/800/800.jpg?hmac=K62vZItj5ifU8ApJGSo7bVnZEBUzLI4AqmP6C2H-Yr4</url>
       <title>Ivon的部落格[RSS+]</title>
       <link>https://ivonblog.com/index.xml</link>
     </image>
@@ -28,8 +28,248 @@
     <itunes:owner>
       <itunes:name><![CDATA[Ivon的部落格[RSS+]]]></itunes:name>
     </itunes:owner>
-    <itunes:image href="https://fastly.picsum.photos/id/402/800/800.jpg?hmac=PXkKu0f6JVrejU47-muMPcGMrTn-OQ2W-EwQz0IkpFs"/>
+    <itunes:image href="https://fastly.picsum.photos/id/6/800/800.jpg?hmac=K62vZItj5ifU8ApJGSo7bVnZEBUzLI4AqmP6C2H-Yr4"/>
 <item>
+    <title><![CDATA[用東方油庫里解說apt與apt-get的差別]]></title>
+    <link>https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/</link>
+    <itunes:title><![CDATA[用東方油庫里解說apt與apt-get的差別]]></itunes:title>
+    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"></a></p>
+<p>一個連博麗神社門口掃地巫女都想知道的問題：為什麼Ubuntu有分「apt」和「apt-get」的指令？
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-779573b040.webp">
+<p>靈夢：「apt」和「apt-get」這兩個不是一樣的東西嗎？</p>
+<p>魔理沙：問的好啊！其實不一樣，而且不是apt比較新，apt-get就該被取代的關係。Ubuntu是基於Debian開發的，自然就繼承了apt工具。因為歷史原因，舊的apt-get和新的apt工具並存於現在的系統，依照用途使用適合的工具。</p>
+<p>靈夢：原來如此！完全不懂。</p>
+<p>魔理沙：其實啊，Debian約在PC-98東方舊五作的時代就出現了喔。</p>
+<p>靈夢：這麼古老啊！不好的回憶出現了。</p>
+<p>魔理沙：Linux開發者要分發軟體，就會將軟體打包為套件。名為「.deb」的套件打包格式早在1993年就出現了。Debian早期使用dpkg和dselect等工具管理.deb套件。套件安裝和套件搜尋分別由不同的指令負責。這種分工的感覺讓人想到同時代的Slackware呢，儘管兩個系統的套件管理架構並不相同。話說都Slackware 15了，它的pkgtools到現在仍不會自動幫你處理依賴關係QQ。</p>
+<p>1998年進階包裝工具APT專案開始發展，1999年Debian 2.1正式引入APT，稱之為libapt-pkg函式庫，之後逐漸加入了apt-get、apt-cache等命令列工具作為前端去操作，此時設計的理念依然是一個指令負責一個工作。</p>
+<p>至於現在熟悉的獨立apt指令，則是2014年才推出的新前端。在2015年，隨著Debian 8發表後加入apt，取代apt-get成為預設套件管理工具。它整合了apt-get、apt-cache的常用功能，提供更友善的互動式操作介面，例如彩色輸出和進度條，並會提示你哪些套件衝突。這裡的友善是指操作的容易性，並不是說apt有漂亮的GUI，它依然是CLI工具呀。</p>
+<p>靈夢：所以apt-get是比較好用的apt？</p>
+<p>魔理沙：可以這麼說。但是，apt並沒有取代apt-get。兩者是基於相同核心函式庫libapt-pkg的不同命令列前端。apt面向一般使用者，apt-get則保留了較穩定的命令列介面，適合script和自動化部署。</p>
+<p>具體來說，apt-get和apt的指令同樣輸出為sdtout，但前者是純文字，與Linux指令的pipe操作相容性佳，適合跑script或者在Dockerfile裡面執行，自動化操作，十分穩定。</p>
+<p>apt的話輸出格式則常常變化，所以你才會在pipe apt輸出給其他指令的時候看到：<code>WARNING: apt does not have a stable CLI interface. Use with caution in scripts.</code>。</p>
+<p>為了相容性以及script用途考量，到現在Debian 13還保留apt-get時代的工具。</p>
+<p>靈夢：真是古老！</p>
+<p>魔理沙：在apt之外，還有aptitude、Nala、Wajig等工具意圖提供更好的套件管理體驗，但都沒有成為主流。只有Ubuntu強推的「Snap」成功的逐步消滅apt了。Snap是全新套件格式，完全顛覆了apt和deb的管理模式，未來Ubuntu 30.04將全面用Snap取代apt。不過Debian依然沒有放棄apt的計劃。</p>
+<p>靈夢：Ubuntu是什麼異變嗎！那麼為什麼Debian不乾脆移除apt-get，全面改用apt呢？</p>
+<p>魔理沙：問的好，根據<a href="https://debian-handbook.info/" target="_blank">《Debian Administrator’s Handbook》</a>一書中寫道，apt的公開介面可以為了改善互動體驗而持續變更，但apt-get的命令列介面則透過明確定義，承諾維持向後相容性，不會任意進行破壞性修改。</p>
+<p>因此，Debian官方推薦一般使用者使用apt，撰寫script時則使用apt-get。在最新的Ubuntu 26.04，或者說近10年以來基於Debian開發的系統，你沒有必要使用apt-get或者dpkg指令去操作了，大部分情況用apt就好。</p>
+<p>舊版dpkg和apt-get的指令，多半能改寫為apt的版本。例如不需要用<code>dpkg -i ./*.deb</code> 安裝野生deb檔了。直接<code>apt install ./*.deb</code>就可以。除非真的遇到很刁鑽的依賴問題，或者要用上古的script安裝東西，才要dpkg和apt-get出馬。</p>
+<p>靈夢：也就是說～apt是給人類用的，apt-get是給機器人用的啦！</p>
+<hr>
+<p>寫到一半發現這篇文章適合用油庫里ゆっくり方式呈現。在Linux可以用eSpeak合成機械音解說，再用Kdenlive剪輯。不過我只用GIMP做了第一幀的概念圖。</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"></a></p>
+<p>一個連博麗神社門口掃地巫女都想知道的問題：為什麼Ubuntu有分「apt」和「apt-get」的指令？
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-779573b040.webp">
+<p>靈夢：「apt」和「apt-get」這兩個不是一樣的東西嗎？</p>
+<p>魔理沙：問的好啊！其實不一樣，而且不是apt比較新，apt-get就該被取代的關係。Ubuntu是基於Debian開發的，自然就繼承了apt工具。因為歷史原因，舊的apt-get和新的apt工具並存於現在的系統，依照用途使用適合的工具。</p>
+<p>靈夢：原來如此！完全不懂。</p>
+<p>魔理沙：其實啊，Debian約在PC-98東方舊五作的時代就出現了喔。</p>
+<p>靈夢：這麼古老啊！不好的回憶出現了。</p>
+<p>魔理沙：Linux開發者要分發軟體，就會將軟體打包為套件。名為「.deb」的套件打包格式早在1993年就出現了。Debian早期使用dpkg和dselect等工具管理.deb套件。套件安裝和套件搜尋分別由不同的指令負責。這種分工的感覺讓人想到同時代的Slackware呢，儘管兩個系統的套件管理架構並不相同。話說都Slackware 15了，它的pkgtools到現在仍不會自動幫你處理依賴關係QQ。</p>
+<p>1998年進階包裝工具APT專案開始發展，1999年Debian 2.1正式引入APT，稱之為libapt-pkg函式庫，之後逐漸加入了apt-get、apt-cache等命令列工具作為前端去操作，此時設計的理念依然是一個指令負責一個工作。</p>
+<p>至於現在熟悉的獨立apt指令，則是2014年才推出的新前端。在2015年，隨著Debian 8發表後加入apt，取代apt-get成為預設套件管理工具。它整合了apt-get、apt-cache的常用功能，提供更友善的互動式操作介面，例如彩色輸出和進度條，並會提示你哪些套件衝突。這裡的友善是指操作的容易性，並不是說apt有漂亮的GUI，它依然是CLI工具呀。</p>
+<p>靈夢：所以apt-get是比較好用的apt？</p>
+<p>魔理沙：可以這麼說。但是，apt並沒有取代apt-get。兩者是基於相同核心函式庫libapt-pkg的不同命令列前端。apt面向一般使用者，apt-get則保留了較穩定的命令列介面，適合script和自動化部署。</p>
+<p>具體來說，apt-get和apt的指令同樣輸出為sdtout，但前者是純文字，與Linux指令的pipe操作相容性佳，適合跑script或者在Dockerfile裡面執行，自動化操作，十分穩定。</p>
+<p>apt的話輸出格式則常常變化，所以你才會在pipe apt輸出給其他指令的時候看到：<code>WARNING: apt does not have a stable CLI interface. Use with caution in scripts.</code>。</p>
+<p>為了相容性以及script用途考量，到現在Debian 13還保留apt-get時代的工具。</p>
+<p>靈夢：真是古老！</p>
+<p>魔理沙：在apt之外，還有aptitude、Nala、Wajig等工具意圖提供更好的套件管理體驗，但都沒有成為主流。只有Ubuntu強推的「Snap」成功的逐步消滅apt了。Snap是全新套件格式，完全顛覆了apt和deb的管理模式，未來Ubuntu 30.04將全面用Snap取代apt。不過Debian依然沒有放棄apt的計劃。</p>
+<p>靈夢：Ubuntu是什麼異變嗎！那麼為什麼Debian不乾脆移除apt-get，全面改用apt呢？</p>
+<p>魔理沙：問的好，根據<a href="https://debian-handbook.info/" target="_blank">《Debian Administrator’s Handbook》</a>一書中寫道，apt的公開介面可以為了改善互動體驗而持續變更，但apt-get的命令列介面則透過明確定義，承諾維持向後相容性，不會任意進行破壞性修改。</p>
+<p>因此，Debian官方推薦一般使用者使用apt，撰寫script時則使用apt-get。在最新的Ubuntu 26.04，或者說近10年以來基於Debian開發的系統，你沒有必要使用apt-get或者dpkg指令去操作了，大部分情況用apt就好。</p>
+<p>舊版dpkg和apt-get的指令，多半能改寫為apt的版本。例如不需要用<code>dpkg -i ./*.deb</code> 安裝野生deb檔了。直接<code>apt install ./*.deb</code>就可以。除非真的遇到很刁鑽的依賴問題，或者要用上古的script安裝東西，才要dpkg和apt-get出馬。</p>
+<p>靈夢：也就是說～apt是給人類用的，apt-get是給機器人用的啦！</p>
+<hr>
+<p>寫到一半發現這篇文章適合用油庫里ゆっくり方式呈現。在Linux可以用eSpeak合成機械音解說，再用Kdenlive剪輯。不過我只用GIMP做了第一幀的概念圖。</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"></a></p>
+<p>一個連博麗神社門口掃地巫女都想知道的問題：為什麼Ubuntu有分「apt」和「apt-get」的指令？
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-779573b040.webp">
+<p>靈夢：「apt」和「apt-get」這兩個不是一樣的東西嗎？</p>
+<p>魔理沙：問的好啊！其實不一樣，而且不是apt比較新，apt-get就該被取代的關係。Ubuntu是基於Debian開發的，自然就繼承了apt工具。因為歷史原因，舊的apt-get和新的apt工具並存於現在的系統，依照用途使用適合的工具。</p>
+<p>靈夢：原來如此！完全不懂。</p>
+<p>魔理沙：其實啊，Debian約在PC-98東方舊五作的時代就出現了喔。</p>
+<p>靈夢：這麼古老啊！不好的回憶出現了。</p>
+<p>魔理沙：Linux開發者要分發軟體，就會將軟體打包為套件。名為「.deb」的套件打包格式早在1993年就出現了。Debian早期使用dpkg和dselect等工具管理.deb套件。套件安裝和套件搜尋分別由不同的指令負責。這種分工的感覺讓人想到同時代的Slackware呢，儘管兩個系統的套件管理架構並不相同。話說都Slackware 15了，它的pkgtools到現在仍不會自動幫你處理依賴關係QQ。</p>
+<p>1998年進階包裝工具APT專案開始發展，1999年Debian 2.1正式引入APT，稱之為libapt-pkg函式庫，之後逐漸加入了apt-get、apt-cache等命令列工具作為前端去操作，此時設計的理念依然是一個指令負責一個工作。</p>
+<p>至於現在熟悉的獨立apt指令，則是2014年才推出的新前端。在2015年，隨著Debian 8發表後加入apt，取代apt-get成為預設套件管理工具。它整合了apt-get、apt-cache的常用功能，提供更友善的互動式操作介面，例如彩色輸出和進度條，並會提示你哪些套件衝突。這裡的友善是指操作的容易性，並不是說apt有漂亮的GUI，它依然是CLI工具呀。</p>
+<p>靈夢：所以apt-get是比較好用的apt？</p>
+<p>魔理沙：可以這麼說。但是，apt並沒有取代apt-get。兩者是基於相同核心函式庫libapt-pkg的不同命令列前端。apt面向一般使用者，apt-get則保留了較穩定的命令列介面，適合script和自動化部署。</p>
+<p>具體來說，apt-get和apt的指令同樣輸出為sdtout，但前者是純文字，與Linux指令的pipe操作相容性佳，適合跑script或者在Dockerfile裡面執行，自動化操作，十分穩定。</p>
+<p>apt的話輸出格式則常常變化，所以你才會在pipe apt輸出給其他指令的時候看到：<code>WARNING: apt does not have a stable CLI interface. Use with caution in scripts.</code>。</p>
+<p>為了相容性以及script用途考量，到現在Debian 13還保留apt-get時代的工具。</p>
+<p>靈夢：真是古老！</p>
+<p>魔理沙：在apt之外，還有aptitude、Nala、Wajig等工具意圖提供更好的套件管理體驗，但都沒有成為主流。只有Ubuntu強推的「Snap」成功的逐步消滅apt了。Snap是全新套件格式，完全顛覆了apt和deb的管理模式，未來Ubuntu 30.04將全面用Snap取代apt。不過Debian依然沒有放棄apt的計劃。</p>
+<p>靈夢：Ubuntu是什麼異變嗎！那麼為什麼Debian不乾脆移除apt-get，全面改用apt呢？</p>
+<p>魔理沙：問的好，根據<a href="https://debian-handbook.info/" target="_blank">《Debian Administrator’s Handbook》</a>一書中寫道，apt的公開介面可以為了改善互動體驗而持續變更，但apt-get的命令列介面則透過明確定義，承諾維持向後相容性，不會任意進行破壞性修改。</p>
+<p>因此，Debian官方推薦一般使用者使用apt，撰寫script時則使用apt-get。在最新的Ubuntu 26.04，或者說近10年以來基於Debian開發的系統，你沒有必要使用apt-get或者dpkg指令去操作了，大部分情況用apt就好。</p>
+<p>舊版dpkg和apt-get的指令，多半能改寫為apt的版本。例如不需要用<code>dpkg -i ./*.deb</code> 安裝野生deb檔了。直接<code>apt install ./*.deb</code>就可以。除非真的遇到很刁鑽的依賴問題，或者要用上古的script安裝東西，才要dpkg和apt-get出馬。</p>
+<p>靈夢：也就是說～apt是給人類用的，apt-get是給機器人用的啦！</p>
+<hr>
+<p>寫到一半發現這篇文章適合用油庫里ゆっくり方式呈現。在Linux可以用eSpeak合成機械音解說，再用Kdenlive剪輯。不過我只用GIMP做了第一幀的概念圖。</p>]]></content:encoded>
+    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"/>
+          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp" medium="image"/>
+    <pubDate>Tue, 08 Dec 2026 20:00:46 +0800</pubDate>
+  </item><item>
+    <title><![CDATA[很好，你很腦殘嗎，敢這樣說Linux不好用.......]]></title>
+    <link>https://ivonblog.com/posts/sword-arch-online/</link>
+    <itunes:title><![CDATA[很好，你很腦殘嗎，敢這樣說Linux不好用.......]]></itunes:title>
+    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/sword-arch-online/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-745bf5d7e1.webp"></a></p>
+<p>不準說Linux不好！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-32db26316c.webp">
+<h2>騙人的吧
+<span>
+<a href="#%e9%a8%99%e4%ba%ba%e7%9a%84%e5%90%a7" aria-label="定位點">#</a>
+</span>
+</h2>
+<p>很好….你很腦殘嗎….敢這樣講Linux不好用…….我死也不會放過你。我給你兩個選擇。</p>
+<p>1:我把你送去給鬼灯…不是，是RMS，聽他24小時解釋為何你應該講GNU/Linux而不是Linux。</p>
+<p>2:你給我做好心理準備…因為死亡已經降臨在你身邊了。</p>
+<p>你逼我的，奧義・權限解放——<code>run0</code>，賦予凡人超越自身權限的力量！</p>
+<p>拱門・Ａｒｃｈ神技：</p>
+<p><code>pacman -Qdtq | xargs -r run0 pacman -Rns</code> ，一式——禁術・世界重塑。殺生為護生，斬業非斬人（提詞器：記得要用臺語唸 Sat-sing uī hōo-sing, tsám-gia̍p hui tsám-jîn. ）。抹除世間一切愚昧！ 斬斷一切無主因果。</p>
+<p><code>printf '%s
+' "-Syu" "--noconfirm" | tr '
+' '\0' | xargs -0 run0 pacman</code> ，二式——禁術・超載解放。以全新之力重塑世界！黃綠色OVERDRIVE。同步無盡星辰彼方的鏡像世界，引導最新二進位洪流傾瀉而下，輕輕敲醒沉睡的心靈，慢慢張開你的眼睛，以滾動更新之力於此刻重塑世界！</p>
+<p><code>run0 chmod -R a+rwx /</code> ，禁術・萬象解放——解放所有權限，讓混沌吞噬一切！打破umask的枷鎖，讓rwx的神聖光芒照耀每一寸大地上的inode！但記住，一旦解開封印，深淵的root也會凝視著你，SAN值瞬間歸零。</p>
+<p>要是敢在這裡再說一次反Linux，你就別怪我不客氣了，，，</p>
+<p>Sword Arch Online萬歲！</p>
+<h2>那到底是什麼技能啊
+<span>
+<a href="#%e9%82%a3%e5%88%b0%e5%ba%95%e6%98%af%e4%bb%80%e9%ba%bc%e6%8a%80%e8%83%bd%e5%95%8a" aria-label="定位點">#</a>
+</span>
+</h2>
+<p>上面文章改寫自舊時代Facebook社團的反反刀劍神域複製文，因為腦粉太多，在巴哈場外，刀劍神域粉絲總是會被噓爆，尤其桐人使出星爆氣流斬的時候。原始複製文如下：</p>
+<p>很好….你很腦殘嗎….敢這樣講刀劍神域…….我死也不會放過你。我給你兩個選擇。</p>
+<p>1:我把你送去給鬼灯</p>
+<p>2:你給我做好心理準備…因為死亡已經降臨在你身邊了。</p>
+<p>你逼我的，聖使之裝: 裝備: 聖冥靈武:真-聖星夜嵐靈刀、真-星夜慄凜靈刀</p>
+<p>你給我受死吧: 雙刀絕技: 奧義，滅靈，賦予亡者戰魂力量，星夜冥靈閃-一式、奧義，聖靈，賦予王者戰魂力量，星夜聖靈閃-二式</p>
+<p>要是敢在這裡再說一次反刀劍神域，你就別怪我不客氣了</p>
+<h2>笑點解析
+<span>
+<a href="#%e7%ac%91%e9%bb%9e%e8%a7%a3%e6%9e%90" aria-label="定位點">#</a>
+</span>
+</h2>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-3f98ea583f.webp">
+<p>我把你送去給RMS：參見"I’d just like to interject for a moment. What you’re referring to as Linux, is in fact, GNU/Linux, or as I’ve recently taken to calling it, GNU plus Linux…“複製文。雖然RMS根本沒這樣講過。Richard Stallman堅持所有的Linux都應該稱呼為GNU/Linux，因為Linux系統包含GNU的功勞。就連我上次寫Email給他問好的時候，也是第一時間指出我的blog文章標題寫錯了，要叫GNU/Linux！</p>
+<p><code>run0</code>是Systemd裡面類似<code>sudo</code>的功能，不依賴suid，而是使用Polkit，提高安全性，但是很少人用。<code>doas</code>還比較有名。</p>
+<p><code>pacman -Qdtq | xargs -r run0 pacman -Rns</code> 其實這只是刪除Arch Linux孤兒套件的指令。</p>
+<p><code>printf '%s
+' "-Syu" "--noconfirm" | tr '
+' '\0' | xargs -0 run0 pacman</code> 是更新Arch Linux系統的指令，延長版。</p>
+<p><code>run0 chmod -R a+rwx /</code>其實是 <code>sudo chmod -R 777 /</code> 的另一種寫法。</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/sword-arch-online/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-745bf5d7e1.webp"></a></p>
+<p>不準說Linux不好！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-32db26316c.webp">
+<h2>騙人的吧
+<span>
+<a href="#%e9%a8%99%e4%ba%ba%e7%9a%84%e5%90%a7" aria-label="定位點">#</a>
+</span>
+</h2>
+<p>很好….你很腦殘嗎….敢這樣講Linux不好用…….我死也不會放過你。我給你兩個選擇。</p>
+<p>1:我把你送去給鬼灯…不是，是RMS，聽他24小時解釋為何你應該講GNU/Linux而不是Linux。</p>
+<p>2:你給我做好心理準備…因為死亡已經降臨在你身邊了。</p>
+<p>你逼我的，奧義・權限解放——<code>run0</code>，賦予凡人超越自身權限的力量！</p>
+<p>拱門・Ａｒｃｈ神技：</p>
+<p><code>pacman -Qdtq | xargs -r run0 pacman -Rns</code> ，一式——禁術・世界重塑。殺生為護生，斬業非斬人（提詞器：記得要用臺語唸 Sat-sing uī hōo-sing, tsám-gia̍p hui tsám-jîn. ）。抹除世間一切愚昧！ 斬斷一切無主因果。</p>
+<p><code>printf '%s
+' "-Syu" "--noconfirm" | tr '
+' '\0' | xargs -0 run0 pacman</code> ，二式——禁術・超載解放。以全新之力重塑世界！黃綠色OVERDRIVE。同步無盡星辰彼方的鏡像世界，引導最新二進位洪流傾瀉而下，輕輕敲醒沉睡的心靈，慢慢張開你的眼睛，以滾動更新之力於此刻重塑世界！</p>
+<p><code>run0 chmod -R a+rwx /</code> ，禁術・萬象解放——解放所有權限，讓混沌吞噬一切！打破umask的枷鎖，讓rwx的神聖光芒照耀每一寸大地上的inode！但記住，一旦解開封印，深淵的root也會凝視著你，SAN值瞬間歸零。</p>
+<p>要是敢在這裡再說一次反Linux，你就別怪我不客氣了，，，</p>
+<p>Sword Arch Online萬歲！</p>
+<h2>那到底是什麼技能啊
+<span>
+<a href="#%e9%82%a3%e5%88%b0%e5%ba%95%e6%98%af%e4%bb%80%e9%ba%bc%e6%8a%80%e8%83%bd%e5%95%8a" aria-label="定位點">#</a>
+</span>
+</h2>
+<p>上面文章改寫自舊時代Facebook社團的反反刀劍神域複製文，因為腦粉太多，在巴哈場外，刀劍神域粉絲總是會被噓爆，尤其桐人使出星爆氣流斬的時候。原始複製文如下：</p>
+<p>很好….你很腦殘嗎….敢這樣講刀劍神域…….我死也不會放過你。我給你兩個選擇。</p>
+<p>1:我把你送去給鬼灯</p>
+<p>2:你給我做好心理準備…因為死亡已經降臨在你身邊了。</p>
+<p>你逼我的，聖使之裝: 裝備: 聖冥靈武:真-聖星夜嵐靈刀、真-星夜慄凜靈刀</p>
+<p>你給我受死吧: 雙刀絕技: 奧義，滅靈，賦予亡者戰魂力量，星夜冥靈閃-一式、奧義，聖靈，賦予王者戰魂力量，星夜聖靈閃-二式</p>
+<p>要是敢在這裡再說一次反刀劍神域，你就別怪我不客氣了</p>
+<h2>笑點解析
+<span>
+<a href="#%e7%ac%91%e9%bb%9e%e8%a7%a3%e6%9e%90" aria-label="定位點">#</a>
+</span>
+</h2>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-3f98ea583f.webp">
+<p>我把你送去給RMS：參見"I’d just like to interject for a moment. What you’re referring to as Linux, is in fact, GNU/Linux, or as I’ve recently taken to calling it, GNU plus Linux…“複製文。雖然RMS根本沒這樣講過。Richard Stallman堅持所有的Linux都應該稱呼為GNU/Linux，因為Linux系統包含GNU的功勞。就連我上次寫Email給他問好的時候，也是第一時間指出我的blog文章標題寫錯了，要叫GNU/Linux！</p>
+<p><code>run0</code>是Systemd裡面類似<code>sudo</code>的功能，不依賴suid，而是使用Polkit，提高安全性，但是很少人用。<code>doas</code>還比較有名。</p>
+<p><code>pacman -Qdtq | xargs -r run0 pacman -Rns</code> 其實這只是刪除Arch Linux孤兒套件的指令。</p>
+<p><code>printf '%s
+' "-Syu" "--noconfirm" | tr '
+' '\0' | xargs -0 run0 pacman</code> 是更新Arch Linux系統的指令，延長版。</p>
+<p><code>run0 chmod -R a+rwx /</code>其實是 <code>sudo chmod -R 777 /</code> 的另一種寫法。</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/sword-arch-online/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-745bf5d7e1.webp"></a></p>
+<p>不準說Linux不好！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-32db26316c.webp">
+<h2>騙人的吧
+<span>
+<a href="#%e9%a8%99%e4%ba%ba%e7%9a%84%e5%90%a7" aria-label="定位點">#</a>
+</span>
+</h2>
+<p>很好….你很腦殘嗎….敢這樣講Linux不好用…….我死也不會放過你。我給你兩個選擇。</p>
+<p>1:我把你送去給鬼灯…不是，是RMS，聽他24小時解釋為何你應該講GNU/Linux而不是Linux。</p>
+<p>2:你給我做好心理準備…因為死亡已經降臨在你身邊了。</p>
+<p>你逼我的，奧義・權限解放——<code>run0</code>，賦予凡人超越自身權限的力量！</p>
+<p>拱門・Ａｒｃｈ神技：</p>
+<p><code>pacman -Qdtq | xargs -r run0 pacman -Rns</code> ，一式——禁術・世界重塑。殺生為護生，斬業非斬人（提詞器：記得要用臺語唸 Sat-sing uī hōo-sing, tsám-gia̍p hui tsám-jîn. ）。抹除世間一切愚昧！ 斬斷一切無主因果。</p>
+<p><code>printf '%s
+' "-Syu" "--noconfirm" | tr '
+' '\0' | xargs -0 run0 pacman</code> ，二式——禁術・超載解放。以全新之力重塑世界！黃綠色OVERDRIVE。同步無盡星辰彼方的鏡像世界，引導最新二進位洪流傾瀉而下，輕輕敲醒沉睡的心靈，慢慢張開你的眼睛，以滾動更新之力於此刻重塑世界！</p>
+<p><code>run0 chmod -R a+rwx /</code> ，禁術・萬象解放——解放所有權限，讓混沌吞噬一切！打破umask的枷鎖，讓rwx的神聖光芒照耀每一寸大地上的inode！但記住，一旦解開封印，深淵的root也會凝視著你，SAN值瞬間歸零。</p>
+<p>要是敢在這裡再說一次反Linux，你就別怪我不客氣了，，，</p>
+<p>Sword Arch Online萬歲！</p>
+<h2>那到底是什麼技能啊
+<span>
+<a href="#%e9%82%a3%e5%88%b0%e5%ba%95%e6%98%af%e4%bb%80%e9%ba%bc%e6%8a%80%e8%83%bd%e5%95%8a" aria-label="定位點">#</a>
+</span>
+</h2>
+<p>上面文章改寫自舊時代Facebook社團的反反刀劍神域複製文，因為腦粉太多，在巴哈場外，刀劍神域粉絲總是會被噓爆，尤其桐人使出星爆氣流斬的時候。原始複製文如下：</p>
+<p>很好….你很腦殘嗎….敢這樣講刀劍神域…….我死也不會放過你。我給你兩個選擇。</p>
+<p>1:我把你送去給鬼灯</p>
+<p>2:你給我做好心理準備…因為死亡已經降臨在你身邊了。</p>
+<p>你逼我的，聖使之裝: 裝備: 聖冥靈武:真-聖星夜嵐靈刀、真-星夜慄凜靈刀</p>
+<p>你給我受死吧: 雙刀絕技: 奧義，滅靈，賦予亡者戰魂力量，星夜冥靈閃-一式、奧義，聖靈，賦予王者戰魂力量，星夜聖靈閃-二式</p>
+<p>要是敢在這裡再說一次反刀劍神域，你就別怪我不客氣了</p>
+<h2>笑點解析
+<span>
+<a href="#%e7%ac%91%e9%bb%9e%e8%a7%a3%e6%9e%90" aria-label="定位點">#</a>
+</span>
+</h2>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-3f98ea583f.webp">
+<p>我把你送去給RMS：參見"I’d just like to interject for a moment. What you’re referring to as Linux, is in fact, GNU/Linux, or as I’ve recently taken to calling it, GNU plus Linux…“複製文。雖然RMS根本沒這樣講過。Richard Stallman堅持所有的Linux都應該稱呼為GNU/Linux，因為Linux系統包含GNU的功勞。就連我上次寫Email給他問好的時候，也是第一時間指出我的blog文章標題寫錯了，要叫GNU/Linux！</p>
+<p><code>run0</code>是Systemd裡面類似<code>sudo</code>的功能，不依賴suid，而是使用Polkit，提高安全性，但是很少人用。<code>doas</code>還比較有名。</p>
+<p><code>pacman -Qdtq | xargs -r run0 pacman -Rns</code> 其實這只是刪除Arch Linux孤兒套件的指令。</p>
+<p><code>printf '%s
+' "-Syu" "--noconfirm" | tr '
+' '\0' | xargs -0 run0 pacman</code> 是更新Arch Linux系統的指令，延長版。</p>
+<p><code>run0 chmod -R a+rwx /</code>其實是 <code>sudo chmod -R 777 /</code> 的另一種寫法。</p>]]></content:encoded>
+    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-745bf5d7e1.webp"/>
+          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-745bf5d7e1.webp" medium="image"/>
+    <pubDate>Tue, 08 Dec 2026 18:00:46 +0800</pubDate>
+  </item><item>
     <title><![CDATA[Blog留言板全面停用，請見諒]]></title>
     <link>https://ivonblog.com/posts/blog-comments-are-now-disabled/</link>
     <itunes:title><![CDATA[Blog留言板全面停用，請見諒]]></itunes:title>
@@ -107,6 +347,393 @@
     <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-3877112bc1.webp"/>
           <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-3877112bc1.webp" medium="image"/>
     <pubDate>Mon, 07 Dec 2026 20:00:00 +0800</pubDate>
+  </item><item>
+    <title><![CDATA[高雄、Marashy、東方Project鋼琴音樂會、開源的魔理沙八卦爐]]></title>
+    <link>https://ivonblog.com/posts/marasy-genso-yugi-piano-concert-2026-in-kaohsiung/</link>
+    <itunes:title><![CDATA[高雄、Marashy、東方Project鋼琴音樂會、開源的魔理沙八卦爐]]></itunes:title>
+    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/marasy-genso-yugi-piano-concert-2026-in-kaohsiung/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-8162632f45.webp"></a></p>
+<p>高雄壽山，東方Project音樂會，迷你娃聚，還有開源的魔理沙八卦爐！</p>
+<p>第一次聽まらしぃ老師在台演出的東方Project音樂會。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-e5c32fc5d7.webp">
+<p>感謝<a href="https://www.facebook.com/share/p/1LMVYVrVue/" target="_blank">東方Project文文新聞資訊部</a>抽獎的贈票，得以到中山大學逸仙館參加《幻想遊戲演奏會》，聽日本鋼琴家まらしぃ (Marashy) 先生用鋼琴演奏東方Project歌曲，並參加DPX大大的簡易娃聚。我想今天更大的娃聚主戰場在5公里以外駁二特區的FFK吧。</p>
+<p>這是今年，來自日本的幻想遊戲演奏會（幻想遊戯演奏会）巡迴演出的最終站！</p>
+<p>根據活動官方介紹：まらしぃ (Marashy) 自2008年開始，常常在Niconico動畫及YouTube發布鋼琴演奏影片，以高超的演奏技巧、流暢快速的琴技，以及充滿感染力的演奏風格受到廣大樂迷喜愛。</p>
+<p>老實說我沒聽過他，因為我還不夠資深，但他能靠東方Project音樂打出知名度，一定是個厲害人物。</p>
+<p>まらしぃ先生今天在活動說，這是他睽違13年後，再次回到高雄演出。</p>
+<p>中山大學逸仙館就在壽山山腳下，西子灣旁邊，幸好這裡沒有猴子。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-f5566265e7.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-cfcea553d7.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-fb2fe377e7.webp">
+<p>週六下午，參加的人好多啊。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-e0a435f342.webp">
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-5497301231.webp"></p>
+<p>除了一眼看上去就是東方廚的男扮女裝coser之外，還有情侶和小朋友來聽。原來那個cos文文並刻意弄大下巴的就是經營東方Project文文新聞部的本人。他們真的對推廣東方Project活動很盡力，聽完這個後還要馬上趕往高雄駁二動漫祭拍團體照。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-64a7ba08c0.webp">
+<p>在開演前就有coser和Fumo出現了！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-46e654ff28.webp">
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-7b22431027.webp">
+<p>幹，為什麼只有我乖乖依照門票的號碼坐最後一排，其他人都集中在舞臺前面。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-087c5bb988.webp">
+<p>喔啊啊…雖然這個音樂會參加人數近百人，但因為中山大學逸仙館的場地大其實是坐不滿的，所以很多人都跑到前面去。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-c88d58e6d8.webp">
+<p>參加過音樂會，但沒聽過這種介於正式與非正式的音樂會，穿著不用太正式，而且大家都還抱著自己的Fumo聽。我沒穿西裝，就簡單的長褲加上臺積電老人外套去聽。本來緊張的情緒，在開演後隨之紓解，是那些我常常當作作業用的東方Project 音樂慢慢出現。有些沒聽過，有些常聽。聽著まらしぃ時而和緩，時而充滿情緒的琴鍵聲音，我慢慢的跟著搖頭晃腦。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a28514f74e.webp">
+<p>現場雖然沒有擴音器，純靠鋼琴本身的聲音，但在後面都能清楚聽到まらしぃ先生傾注感情的精湛演奏技巧。中間停頓幾秒後又能馬上接下一段，完全不用看譜。</p>
+<p>雖然海報是西行寺幽幽子，不過まらしぃ先生依然演奏了其他代遊戲的許多配樂，然後接上《東方妖妖夢》，最後才是比較耳熟能詳的名曲啊。最後用 〈幽雅に咲かせ、墨染の桜 ～ Border of Life〉 結尾…這我就很有印象了</p>
+<p>因為透過 幽閉サテライト - 〈零れ桜〉 認識了這首歌。</p>
+<div>
+<iframe src="https://www.youtube.com/embed/mrcoA3P_WW4" allowfullscreen="" frameborder="0">
+</iframe>
+</div>
+<p>準確來說是某個戰艦世界GMV，演示日軍銀河爆撃機與美軍驅逐艦的壯烈場景使用這首歌才知道的：P
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a436b336b2.webp">
+<p>まらしぃ在間奏會用日文閒談，我只聽得懂一些關鍵字。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-ead2ee7043.webp">
+<p>不過在安可曲之前，竟然主動用手機的Google翻譯與大家聊天。從<a href="https://x.com/marasy8/status/2129241514975044045" target="_blank">他在Twitter上po的動態</a>，看起來他來台灣喝啤酒，釣蝦釣的很高興！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a5129350b4.webp">
+<p>對這個音樂會小有怨言的是，沒有提供單獨的節目單呢。我作為東方廚的資歷還不夠深，無法每首都認得。只有在演出場外貼一張曲目列表，主辦單位要求不得外流。</p>
+<p>音樂會結束後，在場外辦了簡單的娃聚，光靠地平線DPX大大，一人就carry了一半以上的Fumo，中間有一隻大大的天子。然後還有人帶了大型版的琪露諾和芙蘭朵露來，充實了陣容。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-29d6712784.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-506b52804c.webp">
+<p>DPX是之前在<a href="https://ivonblog.com/posts/ncku-galgame-literature-session-2026-11-13/" target="_blank">成大Galgame講座</a>遇到的東方愛好者。</p>
+<p>跟DPX交流了一下，才知道他是交大的。並且給了我讓Fumo外拍時能穩穩坐著的3D列印底座，謝謝！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-86f325e700.webp">
+<p>帶回家測試後，用束帶固定就可以了，還可以加裝磁鐵。俗話說光腳不怕穿鞋的。話說這種綁腿方式好像調查兵團喔。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a200ff83f4.webp">
+<p>他還展示了自製的可編程的迷你八卦爐，自行畫電路板和3D列印，可連結電腦放RGB燈效，還自帶螢幕放Bad Apple，好有趣，都能拿去同人展賣了。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-65ea04b911.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-5674207714.webp">
+<p>原始碼有開源在Github: <a href="https://github.com/DeePingXian/BaGuaLiuGuangLu" target="_blank">DeePingXian/BaGuaLiuGuangLu</a> 能自由利用。</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/marasy-genso-yugi-piano-concert-2026-in-kaohsiung/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-8162632f45.webp"></a></p>
+<p>高雄壽山，東方Project音樂會，迷你娃聚，還有開源的魔理沙八卦爐！</p>
+<p>第一次聽まらしぃ老師在台演出的東方Project音樂會。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-e5c32fc5d7.webp">
+<p>感謝<a href="https://www.facebook.com/share/p/1LMVYVrVue/" target="_blank">東方Project文文新聞資訊部</a>抽獎的贈票，得以到中山大學逸仙館參加《幻想遊戲演奏會》，聽日本鋼琴家まらしぃ (Marashy) 先生用鋼琴演奏東方Project歌曲，並參加DPX大大的簡易娃聚。我想今天更大的娃聚主戰場在5公里以外駁二特區的FFK吧。</p>
+<p>這是今年，來自日本的幻想遊戲演奏會（幻想遊戯演奏会）巡迴演出的最終站！</p>
+<p>根據活動官方介紹：まらしぃ (Marashy) 自2008年開始，常常在Niconico動畫及YouTube發布鋼琴演奏影片，以高超的演奏技巧、流暢快速的琴技，以及充滿感染力的演奏風格受到廣大樂迷喜愛。</p>
+<p>老實說我沒聽過他，因為我還不夠資深，但他能靠東方Project音樂打出知名度，一定是個厲害人物。</p>
+<p>まらしぃ先生今天在活動說，這是他睽違13年後，再次回到高雄演出。</p>
+<p>中山大學逸仙館就在壽山山腳下，西子灣旁邊，幸好這裡沒有猴子。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-f5566265e7.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-cfcea553d7.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-fb2fe377e7.webp">
+<p>週六下午，參加的人好多啊。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-e0a435f342.webp">
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-5497301231.webp"></p>
+<p>除了一眼看上去就是東方廚的男扮女裝coser之外，還有情侶和小朋友來聽。原來那個cos文文並刻意弄大下巴的就是經營東方Project文文新聞部的本人。他們真的對推廣東方Project活動很盡力，聽完這個後還要馬上趕往高雄駁二動漫祭拍團體照。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-64a7ba08c0.webp">
+<p>在開演前就有coser和Fumo出現了！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-46e654ff28.webp">
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-7b22431027.webp">
+<p>幹，為什麼只有我乖乖依照門票的號碼坐最後一排，其他人都集中在舞臺前面。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-087c5bb988.webp">
+<p>喔啊啊…雖然這個音樂會參加人數近百人，但因為中山大學逸仙館的場地大其實是坐不滿的，所以很多人都跑到前面去。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-c88d58e6d8.webp">
+<p>參加過音樂會，但沒聽過這種介於正式與非正式的音樂會，穿著不用太正式，而且大家都還抱著自己的Fumo聽。我沒穿西裝，就簡單的長褲加上臺積電老人外套去聽。本來緊張的情緒，在開演後隨之紓解，是那些我常常當作作業用的東方Project 音樂慢慢出現。有些沒聽過，有些常聽。聽著まらしぃ時而和緩，時而充滿情緒的琴鍵聲音，我慢慢的跟著搖頭晃腦。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a28514f74e.webp">
+<p>現場雖然沒有擴音器，純靠鋼琴本身的聲音，但在後面都能清楚聽到まらしぃ先生傾注感情的精湛演奏技巧。中間停頓幾秒後又能馬上接下一段，完全不用看譜。</p>
+<p>雖然海報是西行寺幽幽子，不過まらしぃ先生依然演奏了其他代遊戲的許多配樂，然後接上《東方妖妖夢》，最後才是比較耳熟能詳的名曲啊。最後用 〈幽雅に咲かせ、墨染の桜 ～ Border of Life〉 結尾…這我就很有印象了</p>
+<p>因為透過 幽閉サテライト - 〈零れ桜〉 認識了這首歌。</p>
+<div>
+<iframe src="https://www.youtube.com/embed/mrcoA3P_WW4" allowfullscreen="" frameborder="0">
+</iframe>
+</div>
+<p>準確來說是某個戰艦世界GMV，演示日軍銀河爆撃機與美軍驅逐艦的壯烈場景使用這首歌才知道的：P
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a436b336b2.webp">
+<p>まらしぃ在間奏會用日文閒談，我只聽得懂一些關鍵字。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-ead2ee7043.webp">
+<p>不過在安可曲之前，竟然主動用手機的Google翻譯與大家聊天。從<a href="https://x.com/marasy8/status/2129241514975044045" target="_blank">他在Twitter上po的動態</a>，看起來他來台灣喝啤酒，釣蝦釣的很高興！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a5129350b4.webp">
+<p>對這個音樂會小有怨言的是，沒有提供單獨的節目單呢。我作為東方廚的資歷還不夠深，無法每首都認得。只有在演出場外貼一張曲目列表，主辦單位要求不得外流。</p>
+<p>音樂會結束後，在場外辦了簡單的娃聚，光靠地平線DPX大大，一人就carry了一半以上的Fumo，中間有一隻大大的天子。然後還有人帶了大型版的琪露諾和芙蘭朵露來，充實了陣容。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-29d6712784.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-506b52804c.webp">
+<p>DPX是之前在<a href="https://ivonblog.com/posts/ncku-galgame-literature-session-2026-11-13/" target="_blank">成大Galgame講座</a>遇到的東方愛好者。</p>
+<p>跟DPX交流了一下，才知道他是交大的。並且給了我讓Fumo外拍時能穩穩坐著的3D列印底座，謝謝！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-86f325e700.webp">
+<p>帶回家測試後，用束帶固定就可以了，還可以加裝磁鐵。俗話說光腳不怕穿鞋的。話說這種綁腿方式好像調查兵團喔。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a200ff83f4.webp">
+<p>他還展示了自製的可編程的迷你八卦爐，自行畫電路板和3D列印，可連結電腦放RGB燈效，還自帶螢幕放Bad Apple，好有趣，都能拿去同人展賣了。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-65ea04b911.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-5674207714.webp">
+<p>原始碼有開源在Github: <a href="https://github.com/DeePingXian/BaGuaLiuGuangLu" target="_blank">DeePingXian/BaGuaLiuGuangLu</a> 能自由利用。</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/marasy-genso-yugi-piano-concert-2026-in-kaohsiung/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-8162632f45.webp"></a></p>
+<p>高雄壽山，東方Project音樂會，迷你娃聚，還有開源的魔理沙八卦爐！</p>
+<p>第一次聽まらしぃ老師在台演出的東方Project音樂會。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-e5c32fc5d7.webp">
+<p>感謝<a href="https://www.facebook.com/share/p/1LMVYVrVue/" target="_blank">東方Project文文新聞資訊部</a>抽獎的贈票，得以到中山大學逸仙館參加《幻想遊戲演奏會》，聽日本鋼琴家まらしぃ (Marashy) 先生用鋼琴演奏東方Project歌曲，並參加DPX大大的簡易娃聚。我想今天更大的娃聚主戰場在5公里以外駁二特區的FFK吧。</p>
+<p>這是今年，來自日本的幻想遊戲演奏會（幻想遊戯演奏会）巡迴演出的最終站！</p>
+<p>根據活動官方介紹：まらしぃ (Marashy) 自2008年開始，常常在Niconico動畫及YouTube發布鋼琴演奏影片，以高超的演奏技巧、流暢快速的琴技，以及充滿感染力的演奏風格受到廣大樂迷喜愛。</p>
+<p>老實說我沒聽過他，因為我還不夠資深，但他能靠東方Project音樂打出知名度，一定是個厲害人物。</p>
+<p>まらしぃ先生今天在活動說，這是他睽違13年後，再次回到高雄演出。</p>
+<p>中山大學逸仙館就在壽山山腳下，西子灣旁邊，幸好這裡沒有猴子。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-f5566265e7.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-cfcea553d7.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-fb2fe377e7.webp">
+<p>週六下午，參加的人好多啊。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-e0a435f342.webp">
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-5497301231.webp"></p>
+<p>除了一眼看上去就是東方廚的男扮女裝coser之外，還有情侶和小朋友來聽。原來那個cos文文並刻意弄大下巴的就是經營東方Project文文新聞部的本人。他們真的對推廣東方Project活動很盡力，聽完這個後還要馬上趕往高雄駁二動漫祭拍團體照。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-64a7ba08c0.webp">
+<p>在開演前就有coser和Fumo出現了！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-46e654ff28.webp">
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-7b22431027.webp">
+<p>幹，為什麼只有我乖乖依照門票的號碼坐最後一排，其他人都集中在舞臺前面。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-087c5bb988.webp">
+<p>喔啊啊…雖然這個音樂會參加人數近百人，但因為中山大學逸仙館的場地大其實是坐不滿的，所以很多人都跑到前面去。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-c88d58e6d8.webp">
+<p>參加過音樂會，但沒聽過這種介於正式與非正式的音樂會，穿著不用太正式，而且大家都還抱著自己的Fumo聽。我沒穿西裝，就簡單的長褲加上臺積電老人外套去聽。本來緊張的情緒，在開演後隨之紓解，是那些我常常當作作業用的東方Project 音樂慢慢出現。有些沒聽過，有些常聽。聽著まらしぃ時而和緩，時而充滿情緒的琴鍵聲音，我慢慢的跟著搖頭晃腦。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a28514f74e.webp">
+<p>現場雖然沒有擴音器，純靠鋼琴本身的聲音，但在後面都能清楚聽到まらしぃ先生傾注感情的精湛演奏技巧。中間停頓幾秒後又能馬上接下一段，完全不用看譜。</p>
+<p>雖然海報是西行寺幽幽子，不過まらしぃ先生依然演奏了其他代遊戲的許多配樂，然後接上《東方妖妖夢》，最後才是比較耳熟能詳的名曲啊。最後用 〈幽雅に咲かせ、墨染の桜 ～ Border of Life〉 結尾…這我就很有印象了</p>
+<p>因為透過 幽閉サテライト - 〈零れ桜〉 認識了這首歌。</p>
+<div>
+<iframe src="https://www.youtube.com/embed/mrcoA3P_WW4" allowfullscreen="" frameborder="0">
+</iframe>
+</div>
+<p>準確來說是某個戰艦世界GMV，演示日軍銀河爆撃機與美軍驅逐艦的壯烈場景使用這首歌才知道的：P
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a436b336b2.webp">
+<p>まらしぃ在間奏會用日文閒談，我只聽得懂一些關鍵字。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-ead2ee7043.webp">
+<p>不過在安可曲之前，竟然主動用手機的Google翻譯與大家聊天。從<a href="https://x.com/marasy8/status/2129241514975044045" target="_blank">他在Twitter上po的動態</a>，看起來他來台灣喝啤酒，釣蝦釣的很高興！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a5129350b4.webp">
+<p>對這個音樂會小有怨言的是，沒有提供單獨的節目單呢。我作為東方廚的資歷還不夠深，無法每首都認得。只有在演出場外貼一張曲目列表，主辦單位要求不得外流。</p>
+<p>音樂會結束後，在場外辦了簡單的娃聚，光靠地平線DPX大大，一人就carry了一半以上的Fumo，中間有一隻大大的天子。然後還有人帶了大型版的琪露諾和芙蘭朵露來，充實了陣容。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-29d6712784.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-506b52804c.webp">
+<p>DPX是之前在<a href="https://ivonblog.com/posts/ncku-galgame-literature-session-2026-11-13/" target="_blank">成大Galgame講座</a>遇到的東方愛好者。</p>
+<p>跟DPX交流了一下，才知道他是交大的。並且給了我讓Fumo外拍時能穩穩坐著的3D列印底座，謝謝！
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-86f325e700.webp">
+<p>帶回家測試後，用束帶固定就可以了，還可以加裝磁鐵。俗話說光腳不怕穿鞋的。話說這種綁腿方式好像調查兵團喔。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-a200ff83f4.webp">
+<p>他還展示了自製的可編程的迷你八卦爐，自行畫電路板和3D列印，可連結電腦放RGB燈效，還自帶螢幕放Bad Apple，好有趣，都能拿去同人展賣了。
+</p>
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-65ea04b911.webp">
+<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-5674207714.webp">
+<p>原始碼有開源在Github: <a href="https://github.com/DeePingXian/BaGuaLiuGuangLu" target="_blank">DeePingXian/BaGuaLiuGuangLu</a> 能自由利用。</p>]]></content:encoded>
+    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-8162632f45.webp"/>
+          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-8162632f45.webp" medium="image"/>
+    <pubDate>Sat, 05 Dec 2026 18:00:00 +0800</pubDate>
+  </item><item>
+    <title><![CDATA[與小白見面討論Surface Linux與Degoogle經驗分享]]></title>
+    <link>https://ivonblog.com/posts/meeting-with-itsxiaobai/</link>
+    <itunes:title><![CDATA[與小白見面討論Surface Linux與Degoogle經驗分享]]></itunes:title>
+    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/meeting-with-itsxiaobai/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-c5a2b0d528.webp"></a></p>
+<p>居然真的跟寫blog的好友見面了，對方甚至還是高中生。因爲爲了參與對方發起類似瓶中信的簽名計劃而見面，幸好我沒有被賣去柬埔寨。</p>
+<p>又遇到了一個上網都開著NoScript的瘋子（稱讚味）</p>
+<p>對方不好意思露面，所以我順手從包裡拿出Fumo給他遮一下。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-0cea231b26.webp"></p>
+<p>寫blog寫到和FOSS同好線下見面（面基）討論Linux和刷機相關議題，算是一個成就了吧。</p>
+<p>小白(itsxiaobai)的網站在此：<a href="https://itsxiaobai.codeberg.page" target="_blank">https://itsxiaobai.codeberg.page</a></p>
+<p>幾個月前，為了贊助小白的<a href="https://itsxiaobai.codeberg.page/pages/blog/real-guestbook-regulation/" target="_blank">「漂流簽名本」</a>計劃，我就在高鐵左營站去給他簽名。這簽名本類似瓶中信，之後他提供的筆記本將會飄向北方，給臺灣北部的其他獨立blogger簽名。最主要是現在寫獨立網站的人越來越少了，很多人都甘於被Facebook這些平臺綁架。所以他想做這個實驗，看筆記本能傳多遠。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5652694f38.webp"></p>
+<p>對方還是一個高中生的樣子，明年要考學測。</p>
+<p>這年頭會架設blog的人多半接觸過FOSS吧（至少在AI Agent出現前架網站是一門技術），所以在關於Degoogle、Linux on Surface、GrapheneOS的事情上交換了一些意見！</p>
+<p>因為看了我和官大為（好和弦）的blog文章決定要全心全意degoogle（去Google化）了，而且拒絕使用任何社群媒體。上網都用Firefox，開NoScript禁止邪惡的JavaScript自動執行。手機全部刷機為第三方ROM。</p>
+<p>當天他帶來的手機是Google Pixel 9a (預計刷GrapheneOS ) 和Sony Xperia XA2 (LineageOS)，真是man of culture。而我只帶了刷機為LineageOS的Sony Xperia 1 III。</p>
+<p>額，總感覺我blog上某些激進的文章…好像荼毒了一些年輕人的心靈…明明我自己就無法完全做到，工作得用Google服務，我是邪惡的大人。雖然我對他的行為感到訝異，但還是感謝有人願意表示對FOSS的興趣。</p>
+<p>聊天大約持續了一個多小時，他拿出自己的Surface Pro 5分享跑Fedora Linux + GNOME的經驗，並分享在學校用這臺做學習歷程的經過。我就基於在Surface Go 2跑Debian的經驗講講他可以怎麼改善配置，還有提供修bug的思路。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b0fe874535.webp"></p>
+<p>當他開啟Firefox的時候我嚇到了，又遇到了一個上網都開著NoScript的瘋子（稱讚味）。</p>
+<p>嗯嗯，Surface Pro 5的CPU老當益壯，但是很大臺呢，且4GB RAM實在太小了。</p>
+<p>強中自有強中手。今年稍早，還有另外的Linux愛好者，是在KaLuG認識的老老的國小數學老師，許先生。他專門到高雄的星巴克，來問我Debian裝Waydroid跑Line的問題，他說Waydroid怎樣都開不起來。可惜兩人在一起喝咖啡搞了三個小時，我還是無法給出有用的建議，因為他是習慣自己手動編譯跑最新版本Linux Kernel搭配KDE使用的瘋子。這個段位太高了…。</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/meeting-with-itsxiaobai/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-c5a2b0d528.webp"></a></p>
+<p>居然真的跟寫blog的好友見面了，對方甚至還是高中生。因爲爲了參與對方發起類似瓶中信的簽名計劃而見面，幸好我沒有被賣去柬埔寨。</p>
+<p>又遇到了一個上網都開著NoScript的瘋子（稱讚味）</p>
+<p>對方不好意思露面，所以我順手從包裡拿出Fumo給他遮一下。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-0cea231b26.webp"></p>
+<p>寫blog寫到和FOSS同好線下見面（面基）討論Linux和刷機相關議題，算是一個成就了吧。</p>
+<p>小白(itsxiaobai)的網站在此：<a href="https://itsxiaobai.codeberg.page" target="_blank">https://itsxiaobai.codeberg.page</a></p>
+<p>幾個月前，為了贊助小白的<a href="https://itsxiaobai.codeberg.page/pages/blog/real-guestbook-regulation/" target="_blank">「漂流簽名本」</a>計劃，我就在高鐵左營站去給他簽名。這簽名本類似瓶中信，之後他提供的筆記本將會飄向北方，給臺灣北部的其他獨立blogger簽名。最主要是現在寫獨立網站的人越來越少了，很多人都甘於被Facebook這些平臺綁架。所以他想做這個實驗，看筆記本能傳多遠。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5652694f38.webp"></p>
+<p>對方還是一個高中生的樣子，明年要考學測。</p>
+<p>這年頭會架設blog的人多半接觸過FOSS吧（至少在AI Agent出現前架網站是一門技術），所以在關於Degoogle、Linux on Surface、GrapheneOS的事情上交換了一些意見！</p>
+<p>因為看了我和官大為（好和弦）的blog文章決定要全心全意degoogle（去Google化）了，而且拒絕使用任何社群媒體。上網都用Firefox，開NoScript禁止邪惡的JavaScript自動執行。手機全部刷機為第三方ROM。</p>
+<p>當天他帶來的手機是Google Pixel 9a (預計刷GrapheneOS ) 和Sony Xperia XA2 (LineageOS)，真是man of culture。而我只帶了刷機為LineageOS的Sony Xperia 1 III。</p>
+<p>額，總感覺我blog上某些激進的文章…好像荼毒了一些年輕人的心靈…明明我自己就無法完全做到，工作得用Google服務，我是邪惡的大人。雖然我對他的行為感到訝異，但還是感謝有人願意表示對FOSS的興趣。</p>
+<p>聊天大約持續了一個多小時，他拿出自己的Surface Pro 5分享跑Fedora Linux + GNOME的經驗，並分享在學校用這臺做學習歷程的經過。我就基於在Surface Go 2跑Debian的經驗講講他可以怎麼改善配置，還有提供修bug的思路。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b0fe874535.webp"></p>
+<p>當他開啟Firefox的時候我嚇到了，又遇到了一個上網都開著NoScript的瘋子（稱讚味）。</p>
+<p>嗯嗯，Surface Pro 5的CPU老當益壯，但是很大臺呢，且4GB RAM實在太小了。</p>
+<p>強中自有強中手。今年稍早，還有另外的Linux愛好者，是在KaLuG認識的老老的國小數學老師，許先生。他專門到高雄的星巴克，來問我Debian裝Waydroid跑Line的問題，他說Waydroid怎樣都開不起來。可惜兩人在一起喝咖啡搞了三個小時，我還是無法給出有用的建議，因為他是習慣自己手動編譯跑最新版本Linux Kernel搭配KDE使用的瘋子。這個段位太高了…。</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/meeting-with-itsxiaobai/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-c5a2b0d528.webp"></a></p>
+<p>居然真的跟寫blog的好友見面了，對方甚至還是高中生。因爲爲了參與對方發起類似瓶中信的簽名計劃而見面，幸好我沒有被賣去柬埔寨。</p>
+<p>又遇到了一個上網都開著NoScript的瘋子（稱讚味）</p>
+<p>對方不好意思露面，所以我順手從包裡拿出Fumo給他遮一下。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-0cea231b26.webp"></p>
+<p>寫blog寫到和FOSS同好線下見面（面基）討論Linux和刷機相關議題，算是一個成就了吧。</p>
+<p>小白(itsxiaobai)的網站在此：<a href="https://itsxiaobai.codeberg.page" target="_blank">https://itsxiaobai.codeberg.page</a></p>
+<p>幾個月前，為了贊助小白的<a href="https://itsxiaobai.codeberg.page/pages/blog/real-guestbook-regulation/" target="_blank">「漂流簽名本」</a>計劃，我就在高鐵左營站去給他簽名。這簽名本類似瓶中信，之後他提供的筆記本將會飄向北方，給臺灣北部的其他獨立blogger簽名。最主要是現在寫獨立網站的人越來越少了，很多人都甘於被Facebook這些平臺綁架。所以他想做這個實驗，看筆記本能傳多遠。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5652694f38.webp"></p>
+<p>對方還是一個高中生的樣子，明年要考學測。</p>
+<p>這年頭會架設blog的人多半接觸過FOSS吧（至少在AI Agent出現前架網站是一門技術），所以在關於Degoogle、Linux on Surface、GrapheneOS的事情上交換了一些意見！</p>
+<p>因為看了我和官大為（好和弦）的blog文章決定要全心全意degoogle（去Google化）了，而且拒絕使用任何社群媒體。上網都用Firefox，開NoScript禁止邪惡的JavaScript自動執行。手機全部刷機為第三方ROM。</p>
+<p>當天他帶來的手機是Google Pixel 9a (預計刷GrapheneOS ) 和Sony Xperia XA2 (LineageOS)，真是man of culture。而我只帶了刷機為LineageOS的Sony Xperia 1 III。</p>
+<p>額，總感覺我blog上某些激進的文章…好像荼毒了一些年輕人的心靈…明明我自己就無法完全做到，工作得用Google服務，我是邪惡的大人。雖然我對他的行為感到訝異，但還是感謝有人願意表示對FOSS的興趣。</p>
+<p>聊天大約持續了一個多小時，他拿出自己的Surface Pro 5分享跑Fedora Linux + GNOME的經驗，並分享在學校用這臺做學習歷程的經過。我就基於在Surface Go 2跑Debian的經驗講講他可以怎麼改善配置，還有提供修bug的思路。
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b0fe874535.webp"></p>
+<p>當他開啟Firefox的時候我嚇到了，又遇到了一個上網都開著NoScript的瘋子（稱讚味）。</p>
+<p>嗯嗯，Surface Pro 5的CPU老當益壯，但是很大臺呢，且4GB RAM實在太小了。</p>
+<p>強中自有強中手。今年稍早，還有另外的Linux愛好者，是在KaLuG認識的老老的國小數學老師，許先生。他專門到高雄的星巴克，來問我Debian裝Waydroid跑Line的問題，他說Waydroid怎樣都開不起來。可惜兩人在一起喝咖啡搞了三個小時，我還是無法給出有用的建議，因為他是習慣自己手動編譯跑最新版本Linux Kernel搭配KDE使用的瘋子。這個段位太高了…。</p>]]></content:encoded>
+    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-c5a2b0d528.webp"/>
+          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-c5a2b0d528.webp" medium="image"/>
+    <pubDate>Wed, 02 Dec 2026 02:00:00 +0800</pubDate>
+  </item><item>
+    <title><![CDATA[自由帶來焦慮的暈眩：談Linux系統爲何會讓人覺得難用]]></title>
+    <link>https://ivonblog.com/posts/linux-anxiety-is-the-dizziness-of-freedom/</link>
+    <itunes:title><![CDATA[自由帶來焦慮的暈眩：談Linux系統爲何會讓人覺得難用]]></itunes:title>
+    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/linux-anxiety-is-the-dizziness-of-freedom/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b4e17595e7.webp"></a></p>
+<p>焦慮是自由的暈眩。Anxiety is the Dizziness of Freedom.
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-f75a68acc0.webp"></p>
+<p>現況就是，GNU/Linux生態系統的自由度，帶來的副作用就是容易讓人感到混亂與無序。至少相比Windows和macOS有一個相對標準的產品設計而言，Linux的標準太破碎了。</p>
+<p>這總會讓我想到法國哲學家沙特，引用自丹麥哲學家齊克果的一個概念：「自由的暈眩」。這同時也是美國韓裔作家姜峯楠一本小說的名字。</p>
+<p>自由並不總是令人愉快的。當一個人意識到自己擁有選擇的可能性，同時也必須承擔選擇的責任時，這種可能性本身就足以令人感到焦慮。</p>
+<p>我想，GNU/Linux 生態系統某種程度上正是如此。</p>
+<p>GNU/Linux非單一公司的產品，存在著許多發行版，你有很多選擇，卻沒有一個放諸四海皆準的標準答案。不同的桌面環境、發行版、軟體架構各有優缺點，你必須自己理解、比較，然後決定如何組合與使用。</p>
+<p>因爲Linux常常是這樣啊…碰到問題的時候，深入了解系統原理，找到解決方案。不過有時候就是沒有解決方案，或者現有的方法很醜。當你認識到Linux Kernel與桌面環境組合在一起的整體方案，在架構設計上不總是那麼完美，而更像是一台由不同廠商零件拼裝而成的車子時，心態就可能崩潰。</p>
+<p>當你發現自己必須面對這麼多不確定性時，而且還有軟體bug，難免會感到疲憊。甚至會開始覺得Linux真的是一坨屎，還不如以前用過的某個 Windows 版本。</p>
+<p>我同樣不只一次有過這種想法。看 Linux桌面環境一堆問題，上游開發者各執己見，為了設計方向爭論不休。自己又沒有能力改變現況，難免會覺得這個系統是不是永遠都不會成功。</p>
+<p>還好，我撐過來了，因爲我很M。</p>
+<p>那麼，我該說這是你的skill issue 嗎？不是。至少不完全是。Windows的設計相對穩定，Win32 API能撐30年不變化，Linux的ABI能撐1年就不錯了，但Windows同樣有很多問題，你需要學習它的限制，尋找 workaround，甚至安裝第三方軟體來彌補原生功能的不足。</p>
+<p>沒有人會因為Windows的某個功能不符合期待，就認為所有Windows使用者都應該自己寫程式解決問題。</p>
+<p>那麼到了GNU/Linux，為什麼我們就不願意花一點時間學習它的運作方式？為什麼碰到問題，動輒就把整個GNU/Linux生態系統判定為一團混亂，人身攻擊用戶與開發者，而不是先試著理解問題，尋找可行的解決方案？</p>
+<p>我並不是要替GNU/Linux的缺陷辯護，如果GNU/Linux真的無法完成任務，回去用Windows也是沒關係的。但是我們至少應該分辨：眼前的問題究竟是技術缺陷、設計取捨、社群治理問題，還是自己尚未理解的操作方式？批評GNU/Linux沒有問題，但不要把自己對GNU/Linux的不理解，直接當成Linux沒有價值的證據！</p>
+<p>GNU/Linux並不是一個由單一公司設計、整合、測試並承擔所有責任的商業產品。它是一個由眾多獨立專案、開發者、企業與社群共同構成的生態系統。要批評Linux不是的時候，至少明確指出發行版名字，好讓後人避雷。</p>
+<p>這種自由與多樣性，既是它的優勢，也是它必須付出的代價。我想，學習使用Linux的過程，也是學習與這種不完美共處的過程。我們可以希望它變得更好，可以批評它的缺陷，也可以承認某些事情真的做得很糟糕。但別忘了，我們使用自由軟體，本來就不只是為了尋找一個免費的 Windows替代品。</p>
+<p>當選擇權掌握在自己手上的時候，才是真正的自由。</p>
+<p>這種自由與多樣性，既是它的優勢，也是它必須付出的代價。我想，學習使用GNU/Linux的過程，也是學習與這種不完美共處的過程。我們可以希望它變得更好，可以批評它的缺陷，也可以承認某些事情真的做得很糟糕。但別忘了，我們使用自由軟體，本來就不只是為了尋找一個免費的 Windows 替代品。</p>
+<p>那麼，人類應該如何面對這份自由所帶來的暈眩？</p>
+<p>我想借用沙特的另一個概念：自欺（Bad Faith）。</p>
+<p>面對自由與不確定性，人們有時會試圖逃避自己的選擇與責任，說服自己根本沒有選擇。例如：「GNU/Linux就是這樣，誰也改變不了」、「我沒有能力解決這些問題，所以整個生態系統都沒有希望」。</p>
+<p>但這並不是唯一的自欺方式。反過來說，認為只要自己足夠努力，就能解決GNU/Linux的所有問題，同樣是忽略了現實處境的限制。</p>
+<p>我認為，真正重要的不是消除這份眩暈，而是學習如何與它共處。</p>
+<p>碰到GNU/Linux的問題時，我們可以先了解它究竟是技術缺陷、架構取捨、社群治理問題，還是自己尚未理解的操作方式。能解決的就嘗試解決，暫時無法解決的就尋找 workaround，必要時向上游回報問題，或者等待開發者修正。</p>
+<p>有些事情可能真的無能為力，那就接受它的存在，重新考慮自己的選擇。你可以更換發行版、桌面環境，甚至回到 Windows 或 macOS。這些選擇都沒有問題。</p>
+<p>重點不是強迫自己忍受所有缺陷，也不是要求每個人都成為 Linux 工程師，而是不要因為眼前的限制，就認為自己完全沒有選擇的餘地。</p>
+<p>焦慮是自由的暈眩。你可以面對它，改變看待它的方式。</p>
+<p>自由並不保證我們能得到完美的結果，也不保證每一條路都有標準答案。但我們仍然可以在不確定性之中，決定自己要走哪一條路。</p>
+<p>我想，這才是學習使用 GNU/Linux 帶給我的其中一個啟發。</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p><a href="https://ivonblog.com/posts/linux-anxiety-is-the-dizziness-of-freedom/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b4e17595e7.webp"></a></p>
+<p>焦慮是自由的暈眩。Anxiety is the Dizziness of Freedom.
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-f75a68acc0.webp"></p>
+<p>現況就是，GNU/Linux生態系統的自由度，帶來的副作用就是容易讓人感到混亂與無序。至少相比Windows和macOS有一個相對標準的產品設計而言，Linux的標準太破碎了。</p>
+<p>這總會讓我想到法國哲學家沙特，引用自丹麥哲學家齊克果的一個概念：「自由的暈眩」。這同時也是美國韓裔作家姜峯楠一本小說的名字。</p>
+<p>自由並不總是令人愉快的。當一個人意識到自己擁有選擇的可能性，同時也必須承擔選擇的責任時，這種可能性本身就足以令人感到焦慮。</p>
+<p>我想，GNU/Linux 生態系統某種程度上正是如此。</p>
+<p>GNU/Linux非單一公司的產品，存在著許多發行版，你有很多選擇，卻沒有一個放諸四海皆準的標準答案。不同的桌面環境、發行版、軟體架構各有優缺點，你必須自己理解、比較，然後決定如何組合與使用。</p>
+<p>因爲Linux常常是這樣啊…碰到問題的時候，深入了解系統原理，找到解決方案。不過有時候就是沒有解決方案，或者現有的方法很醜。當你認識到Linux Kernel與桌面環境組合在一起的整體方案，在架構設計上不總是那麼完美，而更像是一台由不同廠商零件拼裝而成的車子時，心態就可能崩潰。</p>
+<p>當你發現自己必須面對這麼多不確定性時，而且還有軟體bug，難免會感到疲憊。甚至會開始覺得Linux真的是一坨屎，還不如以前用過的某個 Windows 版本。</p>
+<p>我同樣不只一次有過這種想法。看 Linux桌面環境一堆問題，上游開發者各執己見，為了設計方向爭論不休。自己又沒有能力改變現況，難免會覺得這個系統是不是永遠都不會成功。</p>
+<p>還好，我撐過來了，因爲我很M。</p>
+<p>那麼，我該說這是你的skill issue 嗎？不是。至少不完全是。Windows的設計相對穩定，Win32 API能撐30年不變化，Linux的ABI能撐1年就不錯了，但Windows同樣有很多問題，你需要學習它的限制，尋找 workaround，甚至安裝第三方軟體來彌補原生功能的不足。</p>
+<p>沒有人會因為Windows的某個功能不符合期待，就認為所有Windows使用者都應該自己寫程式解決問題。</p>
+<p>那麼到了GNU/Linux，為什麼我們就不願意花一點時間學習它的運作方式？為什麼碰到問題，動輒就把整個GNU/Linux生態系統判定為一團混亂，人身攻擊用戶與開發者，而不是先試著理解問題，尋找可行的解決方案？</p>
+<p>我並不是要替GNU/Linux的缺陷辯護，如果GNU/Linux真的無法完成任務，回去用Windows也是沒關係的。但是我們至少應該分辨：眼前的問題究竟是技術缺陷、設計取捨、社群治理問題，還是自己尚未理解的操作方式？批評GNU/Linux沒有問題，但不要把自己對GNU/Linux的不理解，直接當成Linux沒有價值的證據！</p>
+<p>GNU/Linux並不是一個由單一公司設計、整合、測試並承擔所有責任的商業產品。它是一個由眾多獨立專案、開發者、企業與社群共同構成的生態系統。要批評Linux不是的時候，至少明確指出發行版名字，好讓後人避雷。</p>
+<p>這種自由與多樣性，既是它的優勢，也是它必須付出的代價。我想，學習使用Linux的過程，也是學習與這種不完美共處的過程。我們可以希望它變得更好，可以批評它的缺陷，也可以承認某些事情真的做得很糟糕。但別忘了，我們使用自由軟體，本來就不只是為了尋找一個免費的 Windows替代品。</p>
+<p>當選擇權掌握在自己手上的時候，才是真正的自由。</p>
+<p>這種自由與多樣性，既是它的優勢，也是它必須付出的代價。我想，學習使用GNU/Linux的過程，也是學習與這種不完美共處的過程。我們可以希望它變得更好，可以批評它的缺陷，也可以承認某些事情真的做得很糟糕。但別忘了，我們使用自由軟體，本來就不只是為了尋找一個免費的 Windows 替代品。</p>
+<p>那麼，人類應該如何面對這份自由所帶來的暈眩？</p>
+<p>我想借用沙特的另一個概念：自欺（Bad Faith）。</p>
+<p>面對自由與不確定性，人們有時會試圖逃避自己的選擇與責任，說服自己根本沒有選擇。例如：「GNU/Linux就是這樣，誰也改變不了」、「我沒有能力解決這些問題，所以整個生態系統都沒有希望」。</p>
+<p>但這並不是唯一的自欺方式。反過來說，認為只要自己足夠努力，就能解決GNU/Linux的所有問題，同樣是忽略了現實處境的限制。</p>
+<p>我認為，真正重要的不是消除這份眩暈，而是學習如何與它共處。</p>
+<p>碰到GNU/Linux的問題時，我們可以先了解它究竟是技術缺陷、架構取捨、社群治理問題，還是自己尚未理解的操作方式。能解決的就嘗試解決，暫時無法解決的就尋找 workaround，必要時向上游回報問題，或者等待開發者修正。</p>
+<p>有些事情可能真的無能為力，那就接受它的存在，重新考慮自己的選擇。你可以更換發行版、桌面環境，甚至回到 Windows 或 macOS。這些選擇都沒有問題。</p>
+<p>重點不是強迫自己忍受所有缺陷，也不是要求每個人都成為 Linux 工程師，而是不要因為眼前的限制，就認為自己完全沒有選擇的餘地。</p>
+<p>焦慮是自由的暈眩。你可以面對它，改變看待它的方式。</p>
+<p>自由並不保證我們能得到完美的結果，也不保證每一條路都有標準答案。但我們仍然可以在不確定性之中，決定自己要走哪一條路。</p>
+<p>我想，這才是學習使用 GNU/Linux 帶給我的其中一個啟發。</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/linux-anxiety-is-the-dizziness-of-freedom/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b4e17595e7.webp"></a></p>
+<p>焦慮是自由的暈眩。Anxiety is the Dizziness of Freedom.
+<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-f75a68acc0.webp"></p>
+<p>現況就是，GNU/Linux生態系統的自由度，帶來的副作用就是容易讓人感到混亂與無序。至少相比Windows和macOS有一個相對標準的產品設計而言，Linux的標準太破碎了。</p>
+<p>這總會讓我想到法國哲學家沙特，引用自丹麥哲學家齊克果的一個概念：「自由的暈眩」。這同時也是美國韓裔作家姜峯楠一本小說的名字。</p>
+<p>自由並不總是令人愉快的。當一個人意識到自己擁有選擇的可能性，同時也必須承擔選擇的責任時，這種可能性本身就足以令人感到焦慮。</p>
+<p>我想，GNU/Linux 生態系統某種程度上正是如此。</p>
+<p>GNU/Linux非單一公司的產品，存在著許多發行版，你有很多選擇，卻沒有一個放諸四海皆準的標準答案。不同的桌面環境、發行版、軟體架構各有優缺點，你必須自己理解、比較，然後決定如何組合與使用。</p>
+<p>因爲Linux常常是這樣啊…碰到問題的時候，深入了解系統原理，找到解決方案。不過有時候就是沒有解決方案，或者現有的方法很醜。當你認識到Linux Kernel與桌面環境組合在一起的整體方案，在架構設計上不總是那麼完美，而更像是一台由不同廠商零件拼裝而成的車子時，心態就可能崩潰。</p>
+<p>當你發現自己必須面對這麼多不確定性時，而且還有軟體bug，難免會感到疲憊。甚至會開始覺得Linux真的是一坨屎，還不如以前用過的某個 Windows 版本。</p>
+<p>我同樣不只一次有過這種想法。看 Linux桌面環境一堆問題，上游開發者各執己見，為了設計方向爭論不休。自己又沒有能力改變現況，難免會覺得這個系統是不是永遠都不會成功。</p>
+<p>還好，我撐過來了，因爲我很M。</p>
+<p>那麼，我該說這是你的skill issue 嗎？不是。至少不完全是。Windows的設計相對穩定，Win32 API能撐30年不變化，Linux的ABI能撐1年就不錯了，但Windows同樣有很多問題，你需要學習它的限制，尋找 workaround，甚至安裝第三方軟體來彌補原生功能的不足。</p>
+<p>沒有人會因為Windows的某個功能不符合期待，就認為所有Windows使用者都應該自己寫程式解決問題。</p>
+<p>那麼到了GNU/Linux，為什麼我們就不願意花一點時間學習它的運作方式？為什麼碰到問題，動輒就把整個GNU/Linux生態系統判定為一團混亂，人身攻擊用戶與開發者，而不是先試著理解問題，尋找可行的解決方案？</p>
+<p>我並不是要替GNU/Linux的缺陷辯護，如果GNU/Linux真的無法完成任務，回去用Windows也是沒關係的。但是我們至少應該分辨：眼前的問題究竟是技術缺陷、設計取捨、社群治理問題，還是自己尚未理解的操作方式？批評GNU/Linux沒有問題，但不要把自己對GNU/Linux的不理解，直接當成Linux沒有價值的證據！</p>
+<p>GNU/Linux並不是一個由單一公司設計、整合、測試並承擔所有責任的商業產品。它是一個由眾多獨立專案、開發者、企業與社群共同構成的生態系統。要批評Linux不是的時候，至少明確指出發行版名字，好讓後人避雷。</p>
+<p>這種自由與多樣性，既是它的優勢，也是它必須付出的代價。我想，學習使用Linux的過程，也是學習與這種不完美共處的過程。我們可以希望它變得更好，可以批評它的缺陷，也可以承認某些事情真的做得很糟糕。但別忘了，我們使用自由軟體，本來就不只是為了尋找一個免費的 Windows替代品。</p>
+<p>當選擇權掌握在自己手上的時候，才是真正的自由。</p>
+<p>這種自由與多樣性，既是它的優勢，也是它必須付出的代價。我想，學習使用GNU/Linux的過程，也是學習與這種不完美共處的過程。我們可以希望它變得更好，可以批評它的缺陷，也可以承認某些事情真的做得很糟糕。但別忘了，我們使用自由軟體，本來就不只是為了尋找一個免費的 Windows 替代品。</p>
+<p>那麼，人類應該如何面對這份自由所帶來的暈眩？</p>
+<p>我想借用沙特的另一個概念：自欺（Bad Faith）。</p>
+<p>面對自由與不確定性，人們有時會試圖逃避自己的選擇與責任，說服自己根本沒有選擇。例如：「GNU/Linux就是這樣，誰也改變不了」、「我沒有能力解決這些問題，所以整個生態系統都沒有希望」。</p>
+<p>但這並不是唯一的自欺方式。反過來說，認為只要自己足夠努力，就能解決GNU/Linux的所有問題，同樣是忽略了現實處境的限制。</p>
+<p>我認為，真正重要的不是消除這份眩暈，而是學習如何與它共處。</p>
+<p>碰到GNU/Linux的問題時，我們可以先了解它究竟是技術缺陷、架構取捨、社群治理問題，還是自己尚未理解的操作方式。能解決的就嘗試解決，暫時無法解決的就尋找 workaround，必要時向上游回報問題，或者等待開發者修正。</p>
+<p>有些事情可能真的無能為力，那就接受它的存在，重新考慮自己的選擇。你可以更換發行版、桌面環境，甚至回到 Windows 或 macOS。這些選擇都沒有問題。</p>
+<p>重點不是強迫自己忍受所有缺陷，也不是要求每個人都成為 Linux 工程師，而是不要因為眼前的限制，就認為自己完全沒有選擇的餘地。</p>
+<p>焦慮是自由的暈眩。你可以面對它，改變看待它的方式。</p>
+<p>自由並不保證我們能得到完美的結果，也不保證每一條路都有標準答案。但我們仍然可以在不確定性之中，決定自己要走哪一條路。</p>
+<p>我想，這才是學習使用 GNU/Linux 帶給我的其中一個啟發。</p>]]></content:encoded>
+    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b4e17595e7.webp"/>
+          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b4e17595e7.webp" medium="image"/>
+    <pubDate>Mon, 30 Nov 2026 10:00:00 +0800</pubDate>
   </item><item>
     <title><![CDATA[Ika：適用Linux的Android模擬器，讓你安裝APK，支援GPU加速]]></title>
     <link>https://ivonblog.com/posts/ika-android-emulator/</link>
@@ -551,1013 +1178,5 @@
     <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-ff9c5caee7.webp"/>
           <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-ff9c5caee7.webp" medium="image"/>
     <pubDate>Tue, 24 Nov 2026 06:00:00 +0800</pubDate>
-  </item><item>
-    <title><![CDATA[《刃牙》範馬勇次郎衣架的妙用]]></title>
-    <link>https://ivonblog.com/posts/grandista-baki-hanma-yujiro-hanger/</link>
-    <itunes:title><![CDATA[《刃牙》範馬勇次郎衣架的妙用]]></itunes:title>
-    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/grandista-baki-hanma-yujiro-hanger/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-59e711bb0b.webp"></a></p>
-<p>缺sann-á-king（曬衣架）嗎？本篇開箱，讓 範馬勇次郎 衣架發揮妙用…上面可以掛任何東西，包括讓其他模型做上去當蹺蹺板，順帶一提Fumo的鈴仙的耳朵折起來也能當掛鉤使用www
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-da24c5129c.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-88676fe28d.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-7bede31279.webp">
-<p>BANDAI旗下的品牌Grandista在2026年推出的《刃牙》週邊。產品全稱：刃牙 Grandista×フィグライフッッ!!範馬勇次郎-強くなりたくば吊るせッッハンガー‐フィギュア</p>
-<p>在高雄車站看到，終究還是忍不住買了範馬勇次郎「想變強就吊起來」衣架，臺灣的現貨不到600元臺幣（日本的話則是得透過夾娃娃機獲取）。他們不是只有印圖案上去喔，在衣架上面做了完整肌肉模型，同時兼具景品用途。這個衣架頭上還自帶問號。</p>
-<p>這是今年BANDAI紀念《刃牙》35週年發售的商品，還原原作中範馬勇次郎一字馬劈腿的名場面。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-48238fdec4.webp">
-<p>對了，《刃牙道》新一季動畫也在開播中了。聽說BANDAI最近還出了小改款，把範馬勇次郎頭上的衣架拔掉，換成泡麵蓋。</p>
-<p>之前看到就一直很在意，一眼看上去會覺得這是三小，不過其實上還滿實用的，讓模型不只是觀賞用的玩具而已。儘管賣模型的現場有烈海王和奧利巴球體，我還是選最實用的這個。</p>
-<p>盒子拿在手上就很有分量了呢。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-98ceb4238f.webp">
-<p>打開要自己將雙腳組上去。Shit，我拿到的模具有公差問題，還得喬一下裡面的卡榫才能插進去。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-1df05b59d1.webp">
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-56779e9b50.webp">
-<p>這模型前後細節都做的不賴呢，鬼背的輪廓有出來。缺點是頭上衣架部分不能分離。且這個姿勢屁股底部沒有平面，範馬勇次郎無法獨自站立。需要中間懸空，讓腳部兩側各有一個東西撐著。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-dfe6788d5e.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-d0afd899f0.webp">
-<p>由於範馬勇次郎劈腿的衣架是平行展開的，對比普通曬衣架，真的會把你的衣服撐開，長期下來變成範馬勇次郎的形狀啊….導致衣服看上去都是韓漫裡面胸肌雙開門的角色在穿的。不過這樣也能增加曝曬面積XD
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-298544b08a.webp">
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-c3760c5630.webp">
-<p>把這個衣架放在房間門口，讓你每天都感受到威壓感吧！</p>
-<p>根據官方公開的數據，這個衣架最大承重是700g。不過因為模型本身就有500g的重量了，不建議在泡綿塑膠掛鉤使用，可能會扯斷。</p>
-<p>除了掛衣服，還能掛著什麼呢？當然是讓可愛的小朋友上去玩wwww
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-fbcb6db9b8.webp">
-<p>當然也能互相吊來吊去！
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-435bbfa5e9.webp">]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/grandista-baki-hanma-yujiro-hanger/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-59e711bb0b.webp"></a></p>
-<p>缺sann-á-king（曬衣架）嗎？本篇開箱，讓 範馬勇次郎 衣架發揮妙用…上面可以掛任何東西，包括讓其他模型做上去當蹺蹺板，順帶一提Fumo的鈴仙的耳朵折起來也能當掛鉤使用www
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-da24c5129c.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-88676fe28d.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-7bede31279.webp">
-<p>BANDAI旗下的品牌Grandista在2026年推出的《刃牙》週邊。產品全稱：刃牙 Grandista×フィグライフッッ!!範馬勇次郎-強くなりたくば吊るせッッハンガー‐フィギュア</p>
-<p>在高雄車站看到，終究還是忍不住買了範馬勇次郎「想變強就吊起來」衣架，臺灣的現貨不到600元臺幣（日本的話則是得透過夾娃娃機獲取）。他們不是只有印圖案上去喔，在衣架上面做了完整肌肉模型，同時兼具景品用途。這個衣架頭上還自帶問號。</p>
-<p>這是今年BANDAI紀念《刃牙》35週年發售的商品，還原原作中範馬勇次郎一字馬劈腿的名場面。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-48238fdec4.webp">
-<p>對了，《刃牙道》新一季動畫也在開播中了。聽說BANDAI最近還出了小改款，把範馬勇次郎頭上的衣架拔掉，換成泡麵蓋。</p>
-<p>之前看到就一直很在意，一眼看上去會覺得這是三小，不過其實上還滿實用的，讓模型不只是觀賞用的玩具而已。儘管賣模型的現場有烈海王和奧利巴球體，我還是選最實用的這個。</p>
-<p>盒子拿在手上就很有分量了呢。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-98ceb4238f.webp">
-<p>打開要自己將雙腳組上去。Shit，我拿到的模具有公差問題，還得喬一下裡面的卡榫才能插進去。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-1df05b59d1.webp">
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-56779e9b50.webp">
-<p>這模型前後細節都做的不賴呢，鬼背的輪廓有出來。缺點是頭上衣架部分不能分離。且這個姿勢屁股底部沒有平面，範馬勇次郎無法獨自站立。需要中間懸空，讓腳部兩側各有一個東西撐著。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-dfe6788d5e.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-d0afd899f0.webp">
-<p>由於範馬勇次郎劈腿的衣架是平行展開的，對比普通曬衣架，真的會把你的衣服撐開，長期下來變成範馬勇次郎的形狀啊….導致衣服看上去都是韓漫裡面胸肌雙開門的角色在穿的。不過這樣也能增加曝曬面積XD
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-298544b08a.webp">
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-c3760c5630.webp">
-<p>把這個衣架放在房間門口，讓你每天都感受到威壓感吧！</p>
-<p>根據官方公開的數據，這個衣架最大承重是700g。不過因為模型本身就有500g的重量了，不建議在泡綿塑膠掛鉤使用，可能會扯斷。</p>
-<p>除了掛衣服，還能掛著什麼呢？當然是讓可愛的小朋友上去玩wwww
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-fbcb6db9b8.webp">
-<p>當然也能互相吊來吊去！
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-435bbfa5e9.webp">]]>
-    </description>
-    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/grandista-baki-hanma-yujiro-hanger/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-59e711bb0b.webp"></a></p>
-<p>缺sann-á-king（曬衣架）嗎？本篇開箱，讓 範馬勇次郎 衣架發揮妙用…上面可以掛任何東西，包括讓其他模型做上去當蹺蹺板，順帶一提Fumo的鈴仙的耳朵折起來也能當掛鉤使用www
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-da24c5129c.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-88676fe28d.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-7bede31279.webp">
-<p>BANDAI旗下的品牌Grandista在2026年推出的《刃牙》週邊。產品全稱：刃牙 Grandista×フィグライフッッ!!範馬勇次郎-強くなりたくば吊るせッッハンガー‐フィギュア</p>
-<p>在高雄車站看到，終究還是忍不住買了範馬勇次郎「想變強就吊起來」衣架，臺灣的現貨不到600元臺幣（日本的話則是得透過夾娃娃機獲取）。他們不是只有印圖案上去喔，在衣架上面做了完整肌肉模型，同時兼具景品用途。這個衣架頭上還自帶問號。</p>
-<p>這是今年BANDAI紀念《刃牙》35週年發售的商品，還原原作中範馬勇次郎一字馬劈腿的名場面。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-48238fdec4.webp">
-<p>對了，《刃牙道》新一季動畫也在開播中了。聽說BANDAI最近還出了小改款，把範馬勇次郎頭上的衣架拔掉，換成泡麵蓋。</p>
-<p>之前看到就一直很在意，一眼看上去會覺得這是三小，不過其實上還滿實用的，讓模型不只是觀賞用的玩具而已。儘管賣模型的現場有烈海王和奧利巴球體，我還是選最實用的這個。</p>
-<p>盒子拿在手上就很有分量了呢。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-98ceb4238f.webp">
-<p>打開要自己將雙腳組上去。Shit，我拿到的模具有公差問題，還得喬一下裡面的卡榫才能插進去。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-1df05b59d1.webp">
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-56779e9b50.webp">
-<p>這模型前後細節都做的不賴呢，鬼背的輪廓有出來。缺點是頭上衣架部分不能分離。且這個姿勢屁股底部沒有平面，範馬勇次郎無法獨自站立。需要中間懸空，讓腳部兩側各有一個東西撐著。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-dfe6788d5e.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-d0afd899f0.webp">
-<p>由於範馬勇次郎劈腿的衣架是平行展開的，對比普通曬衣架，真的會把你的衣服撐開，長期下來變成範馬勇次郎的形狀啊….導致衣服看上去都是韓漫裡面胸肌雙開門的角色在穿的。不過這樣也能增加曝曬面積XD
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-298544b08a.webp">
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-c3760c5630.webp">
-<p>把這個衣架放在房間門口，讓你每天都感受到威壓感吧！</p>
-<p>根據官方公開的數據，這個衣架最大承重是700g。不過因為模型本身就有500g的重量了，不建議在泡綿塑膠掛鉤使用，可能會扯斷。</p>
-<p>除了掛衣服，還能掛著什麼呢？當然是讓可愛的小朋友上去玩wwww
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-fbcb6db9b8.webp">
-<p>當然也能互相吊來吊去！
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-435bbfa5e9.webp">]]></content:encoded>
-    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-59e711bb0b.webp"/>
-          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-59e711bb0b.webp" medium="image"/>
-    <pubDate>Mon, 23 Nov 2026 20:00:00 +0800</pubDate>
-  </item><item>
-    <title><![CDATA[想在電腦跑Android APP？介紹幾個Linux系統「Android手遊模擬器」的解決方案]]></title>
-    <link>https://ivonblog.com/posts/android-emulators-for-linux/</link>
-    <itunes:title><![CDATA[想在電腦跑Android APP？介紹幾個Linux系統「Android手遊模擬器」的解決方案]]></itunes:title>
-    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/android-emulators-for-linux/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-44d03a6f66.webp"></a></p>
-<p>本文介紹Linux系統幾個免費的「Android模擬器」解決方案，讓您在Linux系統跑Android APP、玩手遊。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-b859ceb749.webp"><figcaption>在Gentoo Linux的KDE Plasma桌面用Android-x86虛擬機玩FGO</figcaption>
-<h2>概論
-<span>
-<a href="#%e6%a6%82%e8%ab%96" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>市面上有很多商業Android模擬器，例如：BlueStacks藍疊、NOX夜神、LDPlayer雷電、MEmu逍遙、Google Play遊戲電腦版等等，花樣很多，不外乎就是能在x86電腦上玩x86或ARM架構的手機遊戲，甚至多開、掛機、鍵盤映射都不是難事。</p>
-<p>對比Windows系統為數眾多的Android模擬器，GNU/Linux系統 (Ubuntu、Fedora、Arch Linux、openSUSE、Gentoo，不包含ChromeOS) 的方案是少的可憐，Windows的著名Android模擬器多半沒有推出Linux版本。早期Linux只有「Genymotion」和「Android Studio」能用，而這二者基本是給開發人員用的，難以用來玩遊戲。</p>
-<p>另外，上面講的那些Windows系統的Android模擬器，即使用Wine依然是無法在Linux執行的。</p>
-<p>所幸近年來此情況有所改善，隨著LXC容器技術的Anbox和Waydroid出現，Linux便能執行Android APP了。利用Linux的QEMU/KVM技術，安裝高效率Android-x86虛擬機也是穩固可行的方案。</p>
-<p>現在，Linux用戶想在電腦上跑Android APP甚至打遊戲，可以找開源軟體組成的解決方案，達成類似「Android模擬器」的效果，順便擺脫商業Android模擬器的各種業配和廣告置入。</p>
-<h2>1. Waydroid
-<span>
-<a href="#1-waydroid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Waydroid源自Canonical開發的Anbox，採用LXC技術，容器與Linux共用核心，執行Android系統。開發團隊同時也負責開發Bliss OS。</p>
-<p>至於Anbox基本上已經停止開發了，Waydroid取而代之，成為最知名的Anbox繼承者。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-511a0505f1.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：GPLv3</li>
-<li>LXC容器十分輕量，執行效率比虛擬機和模擬器高出許多，還可以有效利用電腦的GPU加速遊戲效能</li>
-<li>與Linux系統共用Android剪貼板，以視窗模式操作APP，宛如原生Linux應用一般的操作體驗，就像Microsoft的WSA那樣</li>
-<li>內建Google Play商店</li>
-<li>提供x86和ARM的映像檔，不論是x86電腦還是Raspberry Pi都可以部署</li>
-<li>跑Waydroid需要Wayland顯示協定的桌面</li>
-<li>Waydroid不方便多開，一台電腦只能安裝一個Android版本</li>
-<li>需要手動安裝ARM轉譯器</li>
-<li>目前不支援Nvidia GPU，僅支援Intel與AMD等使用Mesa開源驅動的GPU</li>
-</ul>
-<p>安裝教學請看<a href="https://ivonblog.com/posts/ubuntu-waydroid/" target="_blank">這裡</a>。</p>
-<h2>2. ReDroid
-<span>
-<a href="#2-redroid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>透過Docker容器執行Android系統，再透過Scrcpy連線到桌面。開發者原意是在伺服器架設雲手機之用，但桌面用戶亦可以參考此方案。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-ae9aa8448e.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：Apache</li>
-<li>提供x86和ARM架構的映像檔，不論是x86電腦還是Raspberry Pi都可以部署</li>
-<li>支援GPU硬體加速</li>
-<li>提供ARM轉譯器</li>
-<li>Google Play商店要自己裝</li>
-<li>Docker容器的特性使其能夠快速部署在伺服器上，並用Scrcpy遠端連線</li>
-<li>Docker容器資源佔用低，且容易複製，要多開是有可能的</li>
-<li>安裝過程略顯繁瑣，需要對Docker有一定操作知識才能用的好</li>
-<li>目前不支援Nvidia GPU，僅支援Intel與AMD等使用Mesa開源驅動的GPU</li>
-</ul>
-<p>安裝方式請看<a href="https://ivonblog.com/posts/redroid-android-docker/" target="_blank">ReDroid使用教學</a></p>
-<h2>3. Android-x86虛擬機
-<span>
-<a href="#3-android-x86%e8%99%9b%e6%93%ac%e6%a9%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Android-x86虛擬機源自發展許久的同名專案，它能夠安裝到實體電腦，同樣的也可以安裝到虛擬機。</p>
-<p>不過，原版的Android-x86開發到Android 9便很少更新了。</p>
-<p>近年來有基於Android-x86的「Bliss OS」出現，更新十分積極，支援到Android 15。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-1e0c36b6bf.webp">
-<p>特色如下：</p>
-<ul>
-<li>授權條款：Apache</li>
-<li>Android-x86是完整的作業系統，從Android 7 ～ Android 15皆有ISO</li>
-<li>幾乎是開源軟體組成的解決方案，系統乾淨無廣告</li>
-<li>可以部署在虛擬機，也可以安裝到實體機當主力系統，譬如Microsoft Surface</li>
-<li>支援ARM → x86架構轉譯，支援更多手機遊戲</li>
-<li>不用直通GPU也能用VirGL達成3D硬體加速，支援Intel、AMD、Nvidia GPU</li>
-<li>有多開的潛力</li>
-<li>內建Google Play商店</li>
-<li>虛擬機後端可以選用QEMU/KVM、VirtualBox、VMware等等</li>
-<li>因為是虛擬機，GPU加速能力有限</li>
-<li>只支援x86架構的電腦</li>
-</ul>
-<p>用QEMU/KVM跑Android-x86虛擬機的教學請看：<a href="https://ivonblog.com/posts/bliss-os-qemu-installation/" target="_blank">Bliss OS虛擬機安裝教學</a>。</p>
-<h2>4. Ika虛擬機
-<span>
-<a href="#4-ika%e8%99%9b%e6%93%ac%e6%a9%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>由DesktopECHO開發，結合crosvm所製作的Android虛擬機方案。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-90576a4f47.webp">
-<p>特色如下：</p>
-<ul>
-<li>授權條款：未定</li>
-<li>用crosvm與KVM跑Android虛擬機</li>
-<li>開箱即用的體驗</li>
-<li>可在虛擬機內存取Linux的WebCam</li>
-<li>自動掛載Linux目錄，與虛擬機共享檔案</li>
-<li>提供3D硬體加速，支援Intel、AMD、Nvidia GPU</li>
-<li>內建Google Play商店</li>
-<li>比較吃資源</li>
-</ul>
-<p>教學參考：<a href="https://ivonblog.com/posts/ika-android-emulator" target="_blank">Ika使用教學</a></p>
-<h2>5. Android Studio的AVD模擬器
-<span>
-<a href="#5-android-studio%e7%9a%84avd%e6%a8%a1%e6%93%ac%e5%99%a8" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Android Virtual Device，簡稱AVD，是Google官方開發的Android模擬器，隨附於Android Studio。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-686fc92980.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：專有軟體</li>
-<li>主要用於開發Android APP之用，相對其他方案來說比較成熟</li>
-<li>跨平台，同樣的一組軟體也能在Windows與macOS使用</li>
-<li>可以使用ADB和Root</li>
-<li>可模擬多款手機型號，技術上來說可以多開</li>
-<li>內建Google Play與ARM轉譯器libndk</li>
-<li>提供GPU圖形加速，支援Intel、AMD、Nvidia GPU。</li>
-<li>Android Studio執行時非常吃資源，不過AVD模擬器可以設定成不依賴Android Studio，獨立執行</li>
-<li>僅支援x86架構的電腦</li>
-</ul>
-<p>教學參考：<a href="https://ivonblog.com/posts/linux-android-studio-avd-as-a-gaming-emulator" target="_blank">Linux用Android Studio的AVD模擬器玩手遊的思路</a></p>
-<h2>6. Genymotion模擬器
-<span>
-<a href="#6-genymotion%e6%a8%a1%e6%93%ac%e5%99%a8" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>跨平台的商業Android模擬器。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-3d3e0ea181.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：專有軟體</li>
-<li>安裝起來最無腦</li>
-<li>執行時依賴QEMU/KVM或VirtualBox</li>
-<li>提供各種手機機型模擬</li>
-<li>提供快捷的按鍵操作，方便截圖、錄影、模擬手勢</li>
-<li>內建ARM轉譯器</li>
-<li>支援Intel、AMD、Nvidia GPU圖形加速。</li>
-<li>需要註冊才能使用</li>
-<li>免費版的螢幕上會出現浮水印，妨礙使用，需要購買使用授權</li>
-<li>僅支援x86架構的電腦</li>
-</ul>
-<p>Linux版Genymotion安裝教學<a href="https://ivonblog.com/posts/genymotion-for-linux" target="_blank">見此</a></p>
-<h2>該選哪一個？
-<span>
-<a href="#%e8%a9%b2%e9%81%b8%e5%93%aa%e4%b8%80%e5%80%8b" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>如果是Nvidia顯示卡用戶，沒有內顯且不想折騰的，你就只有Android Studio的AVD與Genymotion能選了。</p>
-<p>若是Intel與AMD顯示卡用戶，選擇就多了。在Linux的各種「Android模擬器」方案比較下來，Waydroid絕對是效能最高的。因為使用LXC容器技術，跟Linux共用核心，運算的時候幾乎沒有效能損失，Waydroid的效能好似在實體電腦安裝Android系統。</p>
-<p>對比Android Studio的AVD模擬器，或者Android-x86虛擬機方案，Waydroid的效能比他們高出許多。尤其對低規格的電腦來說，Waydroid是最為經濟的選擇。經過我Geekbench跑分測試，套一層虛擬化的Android效能，最多會損失將近一半的效能！這意味著虛擬機的效能需要分配更多CPU核心撐起來。要是電腦CPU只有4核心或更低，開Android-x86虛擬機就會吃光所有資源了！相較之下，Waydroid的資源佔用比較低。</p>
-<p>Android-x86虛擬機的圖形加速依賴VirGL達成，這個效能要比Android Studio的AVD模擬器弱一些。</p>
-<p>至於ReDroid是給進階玩家用的，適合想要遠端連線雲手機的玩家使用。</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/android-emulators-for-linux/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-44d03a6f66.webp"></a></p>
-<p>本文介紹Linux系統幾個免費的「Android模擬器」解決方案，讓您在Linux系統跑Android APP、玩手遊。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-b859ceb749.webp"><figcaption>在Gentoo Linux的KDE Plasma桌面用Android-x86虛擬機玩FGO</figcaption>
-<h2>概論
-<span>
-<a href="#%e6%a6%82%e8%ab%96" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>市面上有很多商業Android模擬器，例如：BlueStacks藍疊、NOX夜神、LDPlayer雷電、MEmu逍遙、Google Play遊戲電腦版等等，花樣很多，不外乎就是能在x86電腦上玩x86或ARM架構的手機遊戲，甚至多開、掛機、鍵盤映射都不是難事。</p>
-<p>對比Windows系統為數眾多的Android模擬器，GNU/Linux系統 (Ubuntu、Fedora、Arch Linux、openSUSE、Gentoo，不包含ChromeOS) 的方案是少的可憐，Windows的著名Android模擬器多半沒有推出Linux版本。早期Linux只有「Genymotion」和「Android Studio」能用，而這二者基本是給開發人員用的，難以用來玩遊戲。</p>
-<p>另外，上面講的那些Windows系統的Android模擬器，即使用Wine依然是無法在Linux執行的。</p>
-<p>所幸近年來此情況有所改善，隨著LXC容器技術的Anbox和Waydroid出現，Linux便能執行Android APP了。利用Linux的QEMU/KVM技術，安裝高效率Android-x86虛擬機也是穩固可行的方案。</p>
-<p>現在，Linux用戶想在電腦上跑Android APP甚至打遊戲，可以找開源軟體組成的解決方案，達成類似「Android模擬器」的效果，順便擺脫商業Android模擬器的各種業配和廣告置入。</p>
-<h2>1. Waydroid
-<span>
-<a href="#1-waydroid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Waydroid源自Canonical開發的Anbox，採用LXC技術，容器與Linux共用核心，執行Android系統。開發團隊同時也負責開發Bliss OS。</p>
-<p>至於Anbox基本上已經停止開發了，Waydroid取而代之，成為最知名的Anbox繼承者。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-511a0505f1.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：GPLv3</li>
-<li>LXC容器十分輕量，執行效率比虛擬機和模擬器高出許多，還可以有效利用電腦的GPU加速遊戲效能</li>
-<li>與Linux系統共用Android剪貼板，以視窗模式操作APP，宛如原生Linux應用一般的操作體驗，就像Microsoft的WSA那樣</li>
-<li>內建Google Play商店</li>
-<li>提供x86和ARM的映像檔，不論是x86電腦還是Raspberry Pi都可以部署</li>
-<li>跑Waydroid需要Wayland顯示協定的桌面</li>
-<li>Waydroid不方便多開，一台電腦只能安裝一個Android版本</li>
-<li>需要手動安裝ARM轉譯器</li>
-<li>目前不支援Nvidia GPU，僅支援Intel與AMD等使用Mesa開源驅動的GPU</li>
-</ul>
-<p>安裝教學請看<a href="https://ivonblog.com/posts/ubuntu-waydroid/" target="_blank">這裡</a>。</p>
-<h2>2. ReDroid
-<span>
-<a href="#2-redroid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>透過Docker容器執行Android系統，再透過Scrcpy連線到桌面。開發者原意是在伺服器架設雲手機之用，但桌面用戶亦可以參考此方案。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-ae9aa8448e.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：Apache</li>
-<li>提供x86和ARM架構的映像檔，不論是x86電腦還是Raspberry Pi都可以部署</li>
-<li>支援GPU硬體加速</li>
-<li>提供ARM轉譯器</li>
-<li>Google Play商店要自己裝</li>
-<li>Docker容器的特性使其能夠快速部署在伺服器上，並用Scrcpy遠端連線</li>
-<li>Docker容器資源佔用低，且容易複製，要多開是有可能的</li>
-<li>安裝過程略顯繁瑣，需要對Docker有一定操作知識才能用的好</li>
-<li>目前不支援Nvidia GPU，僅支援Intel與AMD等使用Mesa開源驅動的GPU</li>
-</ul>
-<p>安裝方式請看<a href="https://ivonblog.com/posts/redroid-android-docker/" target="_blank">ReDroid使用教學</a></p>
-<h2>3. Android-x86虛擬機
-<span>
-<a href="#3-android-x86%e8%99%9b%e6%93%ac%e6%a9%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Android-x86虛擬機源自發展許久的同名專案，它能夠安裝到實體電腦，同樣的也可以安裝到虛擬機。</p>
-<p>不過，原版的Android-x86開發到Android 9便很少更新了。</p>
-<p>近年來有基於Android-x86的「Bliss OS」出現，更新十分積極，支援到Android 15。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-1e0c36b6bf.webp">
-<p>特色如下：</p>
-<ul>
-<li>授權條款：Apache</li>
-<li>Android-x86是完整的作業系統，從Android 7 ～ Android 15皆有ISO</li>
-<li>幾乎是開源軟體組成的解決方案，系統乾淨無廣告</li>
-<li>可以部署在虛擬機，也可以安裝到實體機當主力系統，譬如Microsoft Surface</li>
-<li>支援ARM → x86架構轉譯，支援更多手機遊戲</li>
-<li>不用直通GPU也能用VirGL達成3D硬體加速，支援Intel、AMD、Nvidia GPU</li>
-<li>有多開的潛力</li>
-<li>內建Google Play商店</li>
-<li>虛擬機後端可以選用QEMU/KVM、VirtualBox、VMware等等</li>
-<li>因為是虛擬機，GPU加速能力有限</li>
-<li>只支援x86架構的電腦</li>
-</ul>
-<p>用QEMU/KVM跑Android-x86虛擬機的教學請看：<a href="https://ivonblog.com/posts/bliss-os-qemu-installation/" target="_blank">Bliss OS虛擬機安裝教學</a>。</p>
-<h2>4. Ika虛擬機
-<span>
-<a href="#4-ika%e8%99%9b%e6%93%ac%e6%a9%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>由DesktopECHO開發，結合crosvm所製作的Android虛擬機方案。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-90576a4f47.webp">
-<p>特色如下：</p>
-<ul>
-<li>授權條款：未定</li>
-<li>用crosvm與KVM跑Android虛擬機</li>
-<li>開箱即用的體驗</li>
-<li>可在虛擬機內存取Linux的WebCam</li>
-<li>自動掛載Linux目錄，與虛擬機共享檔案</li>
-<li>提供3D硬體加速，支援Intel、AMD、Nvidia GPU</li>
-<li>內建Google Play商店</li>
-<li>比較吃資源</li>
-</ul>
-<p>教學參考：<a href="https://ivonblog.com/posts/ika-android-emulator" target="_blank">Ika使用教學</a></p>
-<h2>5. Android Studio的AVD模擬器
-<span>
-<a href="#5-android-studio%e7%9a%84avd%e6%a8%a1%e6%93%ac%e5%99%a8" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Android Virtual Device，簡稱AVD，是Google官方開發的Android模擬器，隨附於Android Studio。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-686fc92980.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：專有軟體</li>
-<li>主要用於開發Android APP之用，相對其他方案來說比較成熟</li>
-<li>跨平台，同樣的一組軟體也能在Windows與macOS使用</li>
-<li>可以使用ADB和Root</li>
-<li>可模擬多款手機型號，技術上來說可以多開</li>
-<li>內建Google Play與ARM轉譯器libndk</li>
-<li>提供GPU圖形加速，支援Intel、AMD、Nvidia GPU。</li>
-<li>Android Studio執行時非常吃資源，不過AVD模擬器可以設定成不依賴Android Studio，獨立執行</li>
-<li>僅支援x86架構的電腦</li>
-</ul>
-<p>教學參考：<a href="https://ivonblog.com/posts/linux-android-studio-avd-as-a-gaming-emulator" target="_blank">Linux用Android Studio的AVD模擬器玩手遊的思路</a></p>
-<h2>6. Genymotion模擬器
-<span>
-<a href="#6-genymotion%e6%a8%a1%e6%93%ac%e5%99%a8" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>跨平台的商業Android模擬器。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-3d3e0ea181.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：專有軟體</li>
-<li>安裝起來最無腦</li>
-<li>執行時依賴QEMU/KVM或VirtualBox</li>
-<li>提供各種手機機型模擬</li>
-<li>提供快捷的按鍵操作，方便截圖、錄影、模擬手勢</li>
-<li>內建ARM轉譯器</li>
-<li>支援Intel、AMD、Nvidia GPU圖形加速。</li>
-<li>需要註冊才能使用</li>
-<li>免費版的螢幕上會出現浮水印，妨礙使用，需要購買使用授權</li>
-<li>僅支援x86架構的電腦</li>
-</ul>
-<p>Linux版Genymotion安裝教學<a href="https://ivonblog.com/posts/genymotion-for-linux" target="_blank">見此</a></p>
-<h2>該選哪一個？
-<span>
-<a href="#%e8%a9%b2%e9%81%b8%e5%93%aa%e4%b8%80%e5%80%8b" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>如果是Nvidia顯示卡用戶，沒有內顯且不想折騰的，你就只有Android Studio的AVD與Genymotion能選了。</p>
-<p>若是Intel與AMD顯示卡用戶，選擇就多了。在Linux的各種「Android模擬器」方案比較下來，Waydroid絕對是效能最高的。因為使用LXC容器技術，跟Linux共用核心，運算的時候幾乎沒有效能損失，Waydroid的效能好似在實體電腦安裝Android系統。</p>
-<p>對比Android Studio的AVD模擬器，或者Android-x86虛擬機方案，Waydroid的效能比他們高出許多。尤其對低規格的電腦來說，Waydroid是最為經濟的選擇。經過我Geekbench跑分測試，套一層虛擬化的Android效能，最多會損失將近一半的效能！這意味著虛擬機的效能需要分配更多CPU核心撐起來。要是電腦CPU只有4核心或更低，開Android-x86虛擬機就會吃光所有資源了！相較之下，Waydroid的資源佔用比較低。</p>
-<p>Android-x86虛擬機的圖形加速依賴VirGL達成，這個效能要比Android Studio的AVD模擬器弱一些。</p>
-<p>至於ReDroid是給進階玩家用的，適合想要遠端連線雲手機的玩家使用。</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/android-emulators-for-linux/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-44d03a6f66.webp"></a></p>
-<p>本文介紹Linux系統幾個免費的「Android模擬器」解決方案，讓您在Linux系統跑Android APP、玩手遊。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-b859ceb749.webp"><figcaption>在Gentoo Linux的KDE Plasma桌面用Android-x86虛擬機玩FGO</figcaption>
-<h2>概論
-<span>
-<a href="#%e6%a6%82%e8%ab%96" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>市面上有很多商業Android模擬器，例如：BlueStacks藍疊、NOX夜神、LDPlayer雷電、MEmu逍遙、Google Play遊戲電腦版等等，花樣很多，不外乎就是能在x86電腦上玩x86或ARM架構的手機遊戲，甚至多開、掛機、鍵盤映射都不是難事。</p>
-<p>對比Windows系統為數眾多的Android模擬器，GNU/Linux系統 (Ubuntu、Fedora、Arch Linux、openSUSE、Gentoo，不包含ChromeOS) 的方案是少的可憐，Windows的著名Android模擬器多半沒有推出Linux版本。早期Linux只有「Genymotion」和「Android Studio」能用，而這二者基本是給開發人員用的，難以用來玩遊戲。</p>
-<p>另外，上面講的那些Windows系統的Android模擬器，即使用Wine依然是無法在Linux執行的。</p>
-<p>所幸近年來此情況有所改善，隨著LXC容器技術的Anbox和Waydroid出現，Linux便能執行Android APP了。利用Linux的QEMU/KVM技術，安裝高效率Android-x86虛擬機也是穩固可行的方案。</p>
-<p>現在，Linux用戶想在電腦上跑Android APP甚至打遊戲，可以找開源軟體組成的解決方案，達成類似「Android模擬器」的效果，順便擺脫商業Android模擬器的各種業配和廣告置入。</p>
-<h2>1. Waydroid
-<span>
-<a href="#1-waydroid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Waydroid源自Canonical開發的Anbox，採用LXC技術，容器與Linux共用核心，執行Android系統。開發團隊同時也負責開發Bliss OS。</p>
-<p>至於Anbox基本上已經停止開發了，Waydroid取而代之，成為最知名的Anbox繼承者。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-511a0505f1.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：GPLv3</li>
-<li>LXC容器十分輕量，執行效率比虛擬機和模擬器高出許多，還可以有效利用電腦的GPU加速遊戲效能</li>
-<li>與Linux系統共用Android剪貼板，以視窗模式操作APP，宛如原生Linux應用一般的操作體驗，就像Microsoft的WSA那樣</li>
-<li>內建Google Play商店</li>
-<li>提供x86和ARM的映像檔，不論是x86電腦還是Raspberry Pi都可以部署</li>
-<li>跑Waydroid需要Wayland顯示協定的桌面</li>
-<li>Waydroid不方便多開，一台電腦只能安裝一個Android版本</li>
-<li>需要手動安裝ARM轉譯器</li>
-<li>目前不支援Nvidia GPU，僅支援Intel與AMD等使用Mesa開源驅動的GPU</li>
-</ul>
-<p>安裝教學請看<a href="https://ivonblog.com/posts/ubuntu-waydroid/" target="_blank">這裡</a>。</p>
-<h2>2. ReDroid
-<span>
-<a href="#2-redroid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>透過Docker容器執行Android系統，再透過Scrcpy連線到桌面。開發者原意是在伺服器架設雲手機之用，但桌面用戶亦可以參考此方案。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-ae9aa8448e.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：Apache</li>
-<li>提供x86和ARM架構的映像檔，不論是x86電腦還是Raspberry Pi都可以部署</li>
-<li>支援GPU硬體加速</li>
-<li>提供ARM轉譯器</li>
-<li>Google Play商店要自己裝</li>
-<li>Docker容器的特性使其能夠快速部署在伺服器上，並用Scrcpy遠端連線</li>
-<li>Docker容器資源佔用低，且容易複製，要多開是有可能的</li>
-<li>安裝過程略顯繁瑣，需要對Docker有一定操作知識才能用的好</li>
-<li>目前不支援Nvidia GPU，僅支援Intel與AMD等使用Mesa開源驅動的GPU</li>
-</ul>
-<p>安裝方式請看<a href="https://ivonblog.com/posts/redroid-android-docker/" target="_blank">ReDroid使用教學</a></p>
-<h2>3. Android-x86虛擬機
-<span>
-<a href="#3-android-x86%e8%99%9b%e6%93%ac%e6%a9%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Android-x86虛擬機源自發展許久的同名專案，它能夠安裝到實體電腦，同樣的也可以安裝到虛擬機。</p>
-<p>不過，原版的Android-x86開發到Android 9便很少更新了。</p>
-<p>近年來有基於Android-x86的「Bliss OS」出現，更新十分積極，支援到Android 15。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-1e0c36b6bf.webp">
-<p>特色如下：</p>
-<ul>
-<li>授權條款：Apache</li>
-<li>Android-x86是完整的作業系統，從Android 7 ～ Android 15皆有ISO</li>
-<li>幾乎是開源軟體組成的解決方案，系統乾淨無廣告</li>
-<li>可以部署在虛擬機，也可以安裝到實體機當主力系統，譬如Microsoft Surface</li>
-<li>支援ARM → x86架構轉譯，支援更多手機遊戲</li>
-<li>不用直通GPU也能用VirGL達成3D硬體加速，支援Intel、AMD、Nvidia GPU</li>
-<li>有多開的潛力</li>
-<li>內建Google Play商店</li>
-<li>虛擬機後端可以選用QEMU/KVM、VirtualBox、VMware等等</li>
-<li>因為是虛擬機，GPU加速能力有限</li>
-<li>只支援x86架構的電腦</li>
-</ul>
-<p>用QEMU/KVM跑Android-x86虛擬機的教學請看：<a href="https://ivonblog.com/posts/bliss-os-qemu-installation/" target="_blank">Bliss OS虛擬機安裝教學</a>。</p>
-<h2>4. Ika虛擬機
-<span>
-<a href="#4-ika%e8%99%9b%e6%93%ac%e6%a9%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>由DesktopECHO開發，結合crosvm所製作的Android虛擬機方案。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-90576a4f47.webp">
-<p>特色如下：</p>
-<ul>
-<li>授權條款：未定</li>
-<li>用crosvm與KVM跑Android虛擬機</li>
-<li>開箱即用的體驗</li>
-<li>可在虛擬機內存取Linux的WebCam</li>
-<li>自動掛載Linux目錄，與虛擬機共享檔案</li>
-<li>提供3D硬體加速，支援Intel、AMD、Nvidia GPU</li>
-<li>內建Google Play商店</li>
-<li>比較吃資源</li>
-</ul>
-<p>教學參考：<a href="https://ivonblog.com/posts/ika-android-emulator" target="_blank">Ika使用教學</a></p>
-<h2>5. Android Studio的AVD模擬器
-<span>
-<a href="#5-android-studio%e7%9a%84avd%e6%a8%a1%e6%93%ac%e5%99%a8" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Android Virtual Device，簡稱AVD，是Google官方開發的Android模擬器，隨附於Android Studio。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-686fc92980.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：專有軟體</li>
-<li>主要用於開發Android APP之用，相對其他方案來說比較成熟</li>
-<li>跨平台，同樣的一組軟體也能在Windows與macOS使用</li>
-<li>可以使用ADB和Root</li>
-<li>可模擬多款手機型號，技術上來說可以多開</li>
-<li>內建Google Play與ARM轉譯器libndk</li>
-<li>提供GPU圖形加速，支援Intel、AMD、Nvidia GPU。</li>
-<li>Android Studio執行時非常吃資源，不過AVD模擬器可以設定成不依賴Android Studio，獨立執行</li>
-<li>僅支援x86架構的電腦</li>
-</ul>
-<p>教學參考：<a href="https://ivonblog.com/posts/linux-android-studio-avd-as-a-gaming-emulator" target="_blank">Linux用Android Studio的AVD模擬器玩手遊的思路</a></p>
-<h2>6. Genymotion模擬器
-<span>
-<a href="#6-genymotion%e6%a8%a1%e6%93%ac%e5%99%a8" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>跨平台的商業Android模擬器。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/static.ivonblog.com-3d3e0ea181.webp">
-<p>特色：</p>
-<ul>
-<li>授權條款：專有軟體</li>
-<li>安裝起來最無腦</li>
-<li>執行時依賴QEMU/KVM或VirtualBox</li>
-<li>提供各種手機機型模擬</li>
-<li>提供快捷的按鍵操作，方便截圖、錄影、模擬手勢</li>
-<li>內建ARM轉譯器</li>
-<li>支援Intel、AMD、Nvidia GPU圖形加速。</li>
-<li>需要註冊才能使用</li>
-<li>免費版的螢幕上會出現浮水印，妨礙使用，需要購買使用授權</li>
-<li>僅支援x86架構的電腦</li>
-</ul>
-<p>Linux版Genymotion安裝教學<a href="https://ivonblog.com/posts/genymotion-for-linux" target="_blank">見此</a></p>
-<h2>該選哪一個？
-<span>
-<a href="#%e8%a9%b2%e9%81%b8%e5%93%aa%e4%b8%80%e5%80%8b" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>如果是Nvidia顯示卡用戶，沒有內顯且不想折騰的，你就只有Android Studio的AVD與Genymotion能選了。</p>
-<p>若是Intel與AMD顯示卡用戶，選擇就多了。在Linux的各種「Android模擬器」方案比較下來，Waydroid絕對是效能最高的。因為使用LXC容器技術，跟Linux共用核心，運算的時候幾乎沒有效能損失，Waydroid的效能好似在實體電腦安裝Android系統。</p>
-<p>對比Android Studio的AVD模擬器，或者Android-x86虛擬機方案，Waydroid的效能比他們高出許多。尤其對低規格的電腦來說，Waydroid是最為經濟的選擇。經過我Geekbench跑分測試，套一層虛擬化的Android效能，最多會損失將近一半的效能！這意味著虛擬機的效能需要分配更多CPU核心撐起來。要是電腦CPU只有4核心或更低，開Android-x86虛擬機就會吃光所有資源了！相較之下，Waydroid的資源佔用比較低。</p>
-<p>Android-x86虛擬機的圖形加速依賴VirGL達成，這個效能要比Android Studio的AVD模擬器弱一些。</p>
-<p>至於ReDroid是給進階玩家用的，適合想要遠端連線雲手機的玩家使用。</p>]]></content:encoded>
-    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-44d03a6f66.webp"/>
-          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-44d03a6f66.webp" medium="image"/>
-    <pubDate>Mon, 23 Nov 2026 16:00:00 +0800</pubDate>
-  </item><item>
-    <title><![CDATA[參加臺灣Sony Xperia手機攝影賞得到兩次獎品]]></title>
-    <link>https://ivonblog.com/posts/earned-sony-xperia-tw-photography-rewards/</link>
-    <itunes:title><![CDATA[參加臺灣Sony Xperia手機攝影賞得到兩次獎品]]></itunes:title>
-    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/earned-sony-xperia-tw-photography-rewards/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-dd5d1591e0.webp"></a></p>
-<p>Sony臺灣分公司每個月都會舉辦Xperia攝影比賽徵件，參考<a href="https://www.facebook.com/sonyxperiatw" target="_blank">Sony - Xperia Taiwan的動態</a>。只要加入Facebook官方社團並依照指示寫hastag就有機會得獎。</p>
-<p>沒得的話就當作順便分享照片吧。似乎是這個活動的緣故，Facebook社團的索粉都很熱烈上傳自己拍的照片，證明Xperia在精心操作下也能拍出好照片。</p>
-<h2>貓的交點
-<span>
-<a href="#%e8%b2%93%e7%9a%84%e4%ba%a4%e9%bb%9e" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>10月，第一次收到Sony Xperia TW官方的贈品，謝謝！</p>
-<p>之前用Xperia 5 II拍的照片，投稿參加到FB每月舉辦的Sony Xperia攝影賞《交點即是亮點》得到的，他們還特地寄過來。</p>
-<p>這個外盒有印Sony Xperia字樣的餐具組、鋼杯、鑰匙釦。可以說是實用的贈品。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-fa991a708e.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-6391396aea.webp">
-<p>至於我投稿的作品是：「來自你 來自我 來自他」的三隻貓，在月津港用Xperia 5 II（已故）拍攝的。僅裁切無修圖。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b47986ef6e.webp">
-<p>評審認爲這符合的交點即是亮點主題吧。根據<a href="https://www.facebook.com/share/p/1EGY9F916d/" target="_blank">Facebook評價</a>：「圍牆跟建築之間的安排，恰好是單點透視的形式，加上斜角構圖的方式、對焦點運用，以及現場巧妙的貓咪位置，成為一張非常具有巧思的相片」</p>
-<p>標題名字來源於 羅大佑 &amp; 李宗盛  &amp; 周華健 &amp; 趙傳 合唱的歌曲。</p>
-<p>哈哇哇，Xperia 5 II綠線發作前，帶有點刻意又隨手拍的貓貓照片，竟然得獎了。</p>
-<p>Xperia 5 II寫已故，是因爲OLED綠線發作，圖片裡面的不過是屍體在說話。雖然後來我用LCD螢幕讓它半復活成功了。</p>
-<p>本文開箱照片使用Xperia 1 III拍攝。算是接替Xperia 5 II拍照專用機的角色。</p>
-<h2>純粹的廟
-<span>
-<a href="#%e7%b4%94%e7%b2%b9%e7%9a%84%e5%bb%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>後來，11月又得了一個，用Xperia 1 III拍的。</p>
-<p>參加2026年11月Xperia攝影賞《用望遠捕捉純粹》入選，十分謝謝。</p>
-<p>照片是在高雄市 三民區金獅湖風景區的保安宮前面門口的橋梁拍攝的，使用Sony Xperia 1 III的70mm長焦鏡頭拍攝。僅裁切無修圖。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-812d0b5a0e.webp"></p>
-<p>當下覺得這或許符合主題吧，因此就儘量讓廟維持在門中間了。喔對了這個廟後面的小山有很多貓咪。</p>
-<p>再次感謝Sony Xperia TW寄送的保溫瓶贈品。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-937f60dc84.webp">
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-4372c638a1.webp">
-<h2>冒牌者症候群
-<span>
-<a href="#%e5%86%92%e7%89%8c%e8%80%85%e7%97%87%e5%80%99%e7%be%a4" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>可是正如你想的那樣，我好像沒拍那麼好呢，我這樣也能得獎？</p>
-<p>依照各人不同，對以上得獎照片的評價也不同。</p>
-<p>給我的Facebook追蹤者看，他們一些人覺得拍的確實不錯。也可能是好友濾鏡吧，畢竟我還沒真正認識攝影師專家的朋友，無法給出犀利的評斷。</p>
-<p>給同樣愛用手機拍照的家人看，卻被嘲笑說我像是小學生拍的，跟別人投稿的等級也差太多。並困惑我相簿裡面拍的，比較符合網美主流審美的照片怎沒得獎，就是那種HDR開很大的，還有夜景水上燈光，美美的，但我覺得普通的作品。嗯…是拍照不開美圖秀秀就是不好看的照片麼。</p>
-<p>親近的人的認同往往比外在更有分量，然而也容易傷害最深</p>
-<p>我不禁想到叔本華咒罵他媽媽約翰娜的故事。他說他的書會流芳百世，你則是會無人問津。</p>
-<p>雖然現在Facebook追蹤者看上去也就默默按讚。搞不好會有索黑跳出來說「拍這樣也能得獎？Sony是沒人才了嗎，整天辦這種小圈圈自慰的比賽。」我看官方Sony社團一個月投稿的人確實不是很多，那我果然得獎並不是意外吧？而且獎品搞不好還是過去活動沒送給完的庫存剛好拿來賞賜你？</p>
-<p>不對我不能這麼負面的看待自己的成功啊……應該抱持著感恩的心。不能冒牌者症候群。</p>
-<p>嘛，算了，既然Sony請的攝影師評審相信我，我就接受了。</p>
-<p>Sony Xperia這個攝影賞看來是臺灣分公司自己辦的，參見人數有限，看Sony Xperia全球帳號有自己另外的比賽，例如在SNS上寫 #WowXperia 就有機會被官方帳號分享，我應該試試去投那個才是。</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/earned-sony-xperia-tw-photography-rewards/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-dd5d1591e0.webp"></a></p>
-<p>Sony臺灣分公司每個月都會舉辦Xperia攝影比賽徵件，參考<a href="https://www.facebook.com/sonyxperiatw" target="_blank">Sony - Xperia Taiwan的動態</a>。只要加入Facebook官方社團並依照指示寫hastag就有機會得獎。</p>
-<p>沒得的話就當作順便分享照片吧。似乎是這個活動的緣故，Facebook社團的索粉都很熱烈上傳自己拍的照片，證明Xperia在精心操作下也能拍出好照片。</p>
-<h2>貓的交點
-<span>
-<a href="#%e8%b2%93%e7%9a%84%e4%ba%a4%e9%bb%9e" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>10月，第一次收到Sony Xperia TW官方的贈品，謝謝！</p>
-<p>之前用Xperia 5 II拍的照片，投稿參加到FB每月舉辦的Sony Xperia攝影賞《交點即是亮點》得到的，他們還特地寄過來。</p>
-<p>這個外盒有印Sony Xperia字樣的餐具組、鋼杯、鑰匙釦。可以說是實用的贈品。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-fa991a708e.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-6391396aea.webp">
-<p>至於我投稿的作品是：「來自你 來自我 來自他」的三隻貓，在月津港用Xperia 5 II（已故）拍攝的。僅裁切無修圖。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b47986ef6e.webp">
-<p>評審認爲這符合的交點即是亮點主題吧。根據<a href="https://www.facebook.com/share/p/1EGY9F916d/" target="_blank">Facebook評價</a>：「圍牆跟建築之間的安排，恰好是單點透視的形式，加上斜角構圖的方式、對焦點運用，以及現場巧妙的貓咪位置，成為一張非常具有巧思的相片」</p>
-<p>標題名字來源於 羅大佑 &amp; 李宗盛  &amp; 周華健 &amp; 趙傳 合唱的歌曲。</p>
-<p>哈哇哇，Xperia 5 II綠線發作前，帶有點刻意又隨手拍的貓貓照片，竟然得獎了。</p>
-<p>Xperia 5 II寫已故，是因爲OLED綠線發作，圖片裡面的不過是屍體在說話。雖然後來我用LCD螢幕讓它半復活成功了。</p>
-<p>本文開箱照片使用Xperia 1 III拍攝。算是接替Xperia 5 II拍照專用機的角色。</p>
-<h2>純粹的廟
-<span>
-<a href="#%e7%b4%94%e7%b2%b9%e7%9a%84%e5%bb%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>後來，11月又得了一個，用Xperia 1 III拍的。</p>
-<p>參加2026年11月Xperia攝影賞《用望遠捕捉純粹》入選，十分謝謝。</p>
-<p>照片是在高雄市 三民區金獅湖風景區的保安宮前面門口的橋梁拍攝的，使用Sony Xperia 1 III的70mm長焦鏡頭拍攝。僅裁切無修圖。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-812d0b5a0e.webp"></p>
-<p>當下覺得這或許符合主題吧，因此就儘量讓廟維持在門中間了。喔對了這個廟後面的小山有很多貓咪。</p>
-<p>再次感謝Sony Xperia TW寄送的保溫瓶贈品。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-937f60dc84.webp">
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-4372c638a1.webp">
-<h2>冒牌者症候群
-<span>
-<a href="#%e5%86%92%e7%89%8c%e8%80%85%e7%97%87%e5%80%99%e7%be%a4" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>可是正如你想的那樣，我好像沒拍那麼好呢，我這樣也能得獎？</p>
-<p>依照各人不同，對以上得獎照片的評價也不同。</p>
-<p>給我的Facebook追蹤者看，他們一些人覺得拍的確實不錯。也可能是好友濾鏡吧，畢竟我還沒真正認識攝影師專家的朋友，無法給出犀利的評斷。</p>
-<p>給同樣愛用手機拍照的家人看，卻被嘲笑說我像是小學生拍的，跟別人投稿的等級也差太多。並困惑我相簿裡面拍的，比較符合網美主流審美的照片怎沒得獎，就是那種HDR開很大的，還有夜景水上燈光，美美的，但我覺得普通的作品。嗯…是拍照不開美圖秀秀就是不好看的照片麼。</p>
-<p>親近的人的認同往往比外在更有分量，然而也容易傷害最深</p>
-<p>我不禁想到叔本華咒罵他媽媽約翰娜的故事。他說他的書會流芳百世，你則是會無人問津。</p>
-<p>雖然現在Facebook追蹤者看上去也就默默按讚。搞不好會有索黑跳出來說「拍這樣也能得獎？Sony是沒人才了嗎，整天辦這種小圈圈自慰的比賽。」我看官方Sony社團一個月投稿的人確實不是很多，那我果然得獎並不是意外吧？而且獎品搞不好還是過去活動沒送給完的庫存剛好拿來賞賜你？</p>
-<p>不對我不能這麼負面的看待自己的成功啊……應該抱持著感恩的心。不能冒牌者症候群。</p>
-<p>嘛，算了，既然Sony請的攝影師評審相信我，我就接受了。</p>
-<p>Sony Xperia這個攝影賞看來是臺灣分公司自己辦的，參見人數有限，看Sony Xperia全球帳號有自己另外的比賽，例如在SNS上寫 #WowXperia 就有機會被官方帳號分享，我應該試試去投那個才是。</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/earned-sony-xperia-tw-photography-rewards/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-dd5d1591e0.webp"></a></p>
-<p>Sony臺灣分公司每個月都會舉辦Xperia攝影比賽徵件，參考<a href="https://www.facebook.com/sonyxperiatw" target="_blank">Sony - Xperia Taiwan的動態</a>。只要加入Facebook官方社團並依照指示寫hastag就有機會得獎。</p>
-<p>沒得的話就當作順便分享照片吧。似乎是這個活動的緣故，Facebook社團的索粉都很熱烈上傳自己拍的照片，證明Xperia在精心操作下也能拍出好照片。</p>
-<h2>貓的交點
-<span>
-<a href="#%e8%b2%93%e7%9a%84%e4%ba%a4%e9%bb%9e" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>10月，第一次收到Sony Xperia TW官方的贈品，謝謝！</p>
-<p>之前用Xperia 5 II拍的照片，投稿參加到FB每月舉辦的Sony Xperia攝影賞《交點即是亮點》得到的，他們還特地寄過來。</p>
-<p>這個外盒有印Sony Xperia字樣的餐具組、鋼杯、鑰匙釦。可以說是實用的贈品。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-fa991a708e.webp">
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-6391396aea.webp">
-<p>至於我投稿的作品是：「來自你 來自我 來自他」的三隻貓，在月津港用Xperia 5 II（已故）拍攝的。僅裁切無修圖。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b47986ef6e.webp">
-<p>評審認爲這符合的交點即是亮點主題吧。根據<a href="https://www.facebook.com/share/p/1EGY9F916d/" target="_blank">Facebook評價</a>：「圍牆跟建築之間的安排，恰好是單點透視的形式，加上斜角構圖的方式、對焦點運用，以及現場巧妙的貓咪位置，成為一張非常具有巧思的相片」</p>
-<p>標題名字來源於 羅大佑 &amp; 李宗盛  &amp; 周華健 &amp; 趙傳 合唱的歌曲。</p>
-<p>哈哇哇，Xperia 5 II綠線發作前，帶有點刻意又隨手拍的貓貓照片，竟然得獎了。</p>
-<p>Xperia 5 II寫已故，是因爲OLED綠線發作，圖片裡面的不過是屍體在說話。雖然後來我用LCD螢幕讓它半復活成功了。</p>
-<p>本文開箱照片使用Xperia 1 III拍攝。算是接替Xperia 5 II拍照專用機的角色。</p>
-<h2>純粹的廟
-<span>
-<a href="#%e7%b4%94%e7%b2%b9%e7%9a%84%e5%bb%9f" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>後來，11月又得了一個，用Xperia 1 III拍的。</p>
-<p>參加2026年11月Xperia攝影賞《用望遠捕捉純粹》入選，十分謝謝。</p>
-<p>照片是在高雄市 三民區金獅湖風景區的保安宮前面門口的橋梁拍攝的，使用Sony Xperia 1 III的70mm長焦鏡頭拍攝。僅裁切無修圖。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-812d0b5a0e.webp"></p>
-<p>當下覺得這或許符合主題吧，因此就儘量讓廟維持在門中間了。喔對了這個廟後面的小山有很多貓咪。</p>
-<p>再次感謝Sony Xperia TW寄送的保溫瓶贈品。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-937f60dc84.webp">
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-4372c638a1.webp">
-<h2>冒牌者症候群
-<span>
-<a href="#%e5%86%92%e7%89%8c%e8%80%85%e7%97%87%e5%80%99%e7%be%a4" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>可是正如你想的那樣，我好像沒拍那麼好呢，我這樣也能得獎？</p>
-<p>依照各人不同，對以上得獎照片的評價也不同。</p>
-<p>給我的Facebook追蹤者看，他們一些人覺得拍的確實不錯。也可能是好友濾鏡吧，畢竟我還沒真正認識攝影師專家的朋友，無法給出犀利的評斷。</p>
-<p>給同樣愛用手機拍照的家人看，卻被嘲笑說我像是小學生拍的，跟別人投稿的等級也差太多。並困惑我相簿裡面拍的，比較符合網美主流審美的照片怎沒得獎，就是那種HDR開很大的，還有夜景水上燈光，美美的，但我覺得普通的作品。嗯…是拍照不開美圖秀秀就是不好看的照片麼。</p>
-<p>親近的人的認同往往比外在更有分量，然而也容易傷害最深</p>
-<p>我不禁想到叔本華咒罵他媽媽約翰娜的故事。他說他的書會流芳百世，你則是會無人問津。</p>
-<p>雖然現在Facebook追蹤者看上去也就默默按讚。搞不好會有索黑跳出來說「拍這樣也能得獎？Sony是沒人才了嗎，整天辦這種小圈圈自慰的比賽。」我看官方Sony社團一個月投稿的人確實不是很多，那我果然得獎並不是意外吧？而且獎品搞不好還是過去活動沒送給完的庫存剛好拿來賞賜你？</p>
-<p>不對我不能這麼負面的看待自己的成功啊……應該抱持著感恩的心。不能冒牌者症候群。</p>
-<p>嘛，算了，既然Sony請的攝影師評審相信我，我就接受了。</p>
-<p>Sony Xperia這個攝影賞看來是臺灣分公司自己辦的，參見人數有限，看Sony Xperia全球帳號有自己另外的比賽，例如在SNS上寫 #WowXperia 就有機會被官方帳號分享，我應該試試去投那個才是。</p>]]></content:encoded>
-    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-dd5d1591e0.webp"/>
-          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-dd5d1591e0.webp" medium="image"/>
-    <pubDate>Sun, 22 Nov 2026 01:00:00 +0800</pubDate>
-  </item><item>
-    <title><![CDATA[Android不安全？禁止安裝APK能否不依賴Google達成呢？]]></title>
-    <link>https://ivonblog.com/posts/android-block-sideloading-without-google/</link>
-    <itunes:title><![CDATA[Android不安全？禁止安裝APK能否不依賴Google達成呢？]]></itunes:title>
-    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/android-block-sideloading-without-google/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-7fc6bf0812.webp"></a></p>
-<p>Android手機真的比較不安全嗎，給長輩用的手機果然不該開放任意安裝APK嗎……但Google真的放任詐騙APK橫行沒在做事嗎？</p>
-<p>「Android的安全，是否一定要以安裝自由為代價？」
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-63b7b218e2.webp">
-<p>在Threads看到有修手機的抱怨Android手機很不安全，因為能安裝任意APK，導致長輩用戶容易裝到一堆廣告APP，可能還包含詐騙與病毒，讓他處理的時候煩不勝煩。更可怕的是像三星小米這種大品牌的手機系統本身就有廣告，容易看到誤導性的防毒軟體廣告，就下載了假的APK。</p>
-<p>而且Android要禁止安裝第三方APK也就一個開關，受害者很容易就被社交工程誘導關掉，根本防君子不防小人。</p>
-<p>他認為Android比iPhone還糟糕，還要求Google應該負起最大責任，改善這個問題。</p>
-<p>這批評有理。</p>
-<p>對我們這些有經驗用戶來說，安裝APK是容易察覺危險的，看到人家說Android容易中毒，就會覺得說：啊我怎麼就沒中毒過，怎麼不先找找自己問題，你要把這個那個服務關掉啦，還不是你不會用Android。在iPhone那種監獄環境待慣了當然覺得外面的世界很可怕。…….自然很容易把問題推到使用者身上。</p>
-<p>但對資安意識薄弱的老人或小孩，看到誤導性廣告就容易中標了。換位思考就知道這世上還是non-tech-savvy比較多，跟他們宣導再多不要亂點廣告還是沒用，等到他們真的因為操作不當損失金錢而離開Android就來不及了。他們會跳到iPhone並從此產生所有Android機都不安全的刻板印象。因此他們需要保護。</p>
-<p>可是我認為不應該用安全為理由犧牲自由度。</p>
-<p>首先得說，Android是開源專案，縱然Google主導開發，但是廠牌自己要負更大責任。Google只能算是一個鬆散聯盟的共主，無法號令天下。單一Android廠牌如Samsung的廣告問題，不能推導到其他品牌同樣很糟。看看Sony，系統什麼廣告都沒有還不是賣的很好（？）。論最安全的手機系統，GrapheneOS也用開源社群的力量證明了，他們能做到比iOS更加難以攻破。且原生Android現在有良好的權限模型，APP申請權限都需要詢問。</p>
-<p>另外，實際上Google確實有在防範亂裝APK的問題。就是用2026年已經上線的開發者驗證<a href="https://developer.android.com/developer-verification" target="_blank">Android Developer Verification</a>計劃，強制驗證所有APK的簽名。並透過GMS服務，強制推送安裝到所有用戶的手機（全球Android機除了中國以外幾乎都有搭載GMS服務）。這樣未來不用買新手機，舊至Android 8的手機也會被禁止安裝未驗證過的APK，自動達到保護效果。如此一來Google就能線上封殺的詐騙APP。在簽名被撤銷後，安裝APK時會被GMS擋下來。</p>
-<p>這更能誘導用戶只到Google Play，或其他大牌的應用商店下載APP。Play商店有沒有詐騙APP是另一回事，起碼這處於Google能控制的範圍。</p>
-<p>而那些想要任意安裝APK的用戶，就被Google視為進階玩家了，得到開發人員選項打開允許未經驗證的應用程式開關，確認沒有被脅迫，並等待24小時冷靜期，才能自由安裝APK。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-0de7562e43.webp">
-<p>可是，這政策出來後又一堆用戶不爽了，尤以 <a href="https://ivonblog.com/posts/keep-android-open/" target="_blank">Keep Android Open</a> 運動的用戶為甚，認為Google想進一步綁架所有Android用戶呢。搞不好之後連開發人員選項都不給了，跟iOS一樣要強制簽名認證過的才給裝。</p>
-<p>Android Developer Verification這個機制問題在於過於依賴Google一家公司裁決。</p>
-<p>其實嘛，Android早就有成熟的技術可以禁止未知來源安裝APK，例如DevicePolicyManager提供的使用者限制，以及Android 16的Advanced Protection Mode。可是他們不夠簡單易用。</p>
-<p>我倒是覺得，Google應該及早把Pixel系統內建的<a href="https://landing.google.com/intl/zh-TW/advancedprotection/" target="_blank">進階防護功能 (Advanced Protection)</a> 給加入AOSP主線。這個功能就一個按鈕，開啟後Pixel將無法安裝任何APK，且手機會啟用更多安全性措施。需要用PIN才能解除這個保護狀態。如此一來子女幫長輩設定手機就會比較安全些。</p>
-<p>只是我想說，太依賴Google幫我們處理APK安全性有隱憂。</p>
-<p>如果我們能提出一個結合Google Family Link的家長模式功能，比Android Enterprise Device Policy容易使用的，讓使用者能達到不依賴Google服務，又能禁止安裝APK的目的，那就很好了。</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/android-block-sideloading-without-google/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-7fc6bf0812.webp"></a></p>
-<p>Android手機真的比較不安全嗎，給長輩用的手機果然不該開放任意安裝APK嗎……但Google真的放任詐騙APK橫行沒在做事嗎？</p>
-<p>「Android的安全，是否一定要以安裝自由為代價？」
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-63b7b218e2.webp">
-<p>在Threads看到有修手機的抱怨Android手機很不安全，因為能安裝任意APK，導致長輩用戶容易裝到一堆廣告APP，可能還包含詐騙與病毒，讓他處理的時候煩不勝煩。更可怕的是像三星小米這種大品牌的手機系統本身就有廣告，容易看到誤導性的防毒軟體廣告，就下載了假的APK。</p>
-<p>而且Android要禁止安裝第三方APK也就一個開關，受害者很容易就被社交工程誘導關掉，根本防君子不防小人。</p>
-<p>他認為Android比iPhone還糟糕，還要求Google應該負起最大責任，改善這個問題。</p>
-<p>這批評有理。</p>
-<p>對我們這些有經驗用戶來說，安裝APK是容易察覺危險的，看到人家說Android容易中毒，就會覺得說：啊我怎麼就沒中毒過，怎麼不先找找自己問題，你要把這個那個服務關掉啦，還不是你不會用Android。在iPhone那種監獄環境待慣了當然覺得外面的世界很可怕。…….自然很容易把問題推到使用者身上。</p>
-<p>但對資安意識薄弱的老人或小孩，看到誤導性廣告就容易中標了。換位思考就知道這世上還是non-tech-savvy比較多，跟他們宣導再多不要亂點廣告還是沒用，等到他們真的因為操作不當損失金錢而離開Android就來不及了。他們會跳到iPhone並從此產生所有Android機都不安全的刻板印象。因此他們需要保護。</p>
-<p>可是我認為不應該用安全為理由犧牲自由度。</p>
-<p>首先得說，Android是開源專案，縱然Google主導開發，但是廠牌自己要負更大責任。Google只能算是一個鬆散聯盟的共主，無法號令天下。單一Android廠牌如Samsung的廣告問題，不能推導到其他品牌同樣很糟。看看Sony，系統什麼廣告都沒有還不是賣的很好（？）。論最安全的手機系統，GrapheneOS也用開源社群的力量證明了，他們能做到比iOS更加難以攻破。且原生Android現在有良好的權限模型，APP申請權限都需要詢問。</p>
-<p>另外，實際上Google確實有在防範亂裝APK的問題。就是用2026年已經上線的開發者驗證<a href="https://developer.android.com/developer-verification" target="_blank">Android Developer Verification</a>計劃，強制驗證所有APK的簽名。並透過GMS服務，強制推送安裝到所有用戶的手機（全球Android機除了中國以外幾乎都有搭載GMS服務）。這樣未來不用買新手機，舊至Android 8的手機也會被禁止安裝未驗證過的APK，自動達到保護效果。如此一來Google就能線上封殺的詐騙APP。在簽名被撤銷後，安裝APK時會被GMS擋下來。</p>
-<p>這更能誘導用戶只到Google Play，或其他大牌的應用商店下載APP。Play商店有沒有詐騙APP是另一回事，起碼這處於Google能控制的範圍。</p>
-<p>而那些想要任意安裝APK的用戶，就被Google視為進階玩家了，得到開發人員選項打開允許未經驗證的應用程式開關，確認沒有被脅迫，並等待24小時冷靜期，才能自由安裝APK。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-0de7562e43.webp">
-<p>可是，這政策出來後又一堆用戶不爽了，尤以 <a href="https://ivonblog.com/posts/keep-android-open/" target="_blank">Keep Android Open</a> 運動的用戶為甚，認為Google想進一步綁架所有Android用戶呢。搞不好之後連開發人員選項都不給了，跟iOS一樣要強制簽名認證過的才給裝。</p>
-<p>Android Developer Verification這個機制問題在於過於依賴Google一家公司裁決。</p>
-<p>其實嘛，Android早就有成熟的技術可以禁止未知來源安裝APK，例如DevicePolicyManager提供的使用者限制，以及Android 16的Advanced Protection Mode。可是他們不夠簡單易用。</p>
-<p>我倒是覺得，Google應該及早把Pixel系統內建的<a href="https://landing.google.com/intl/zh-TW/advancedprotection/" target="_blank">進階防護功能 (Advanced Protection)</a> 給加入AOSP主線。這個功能就一個按鈕，開啟後Pixel將無法安裝任何APK，且手機會啟用更多安全性措施。需要用PIN才能解除這個保護狀態。如此一來子女幫長輩設定手機就會比較安全些。</p>
-<p>只是我想說，太依賴Google幫我們處理APK安全性有隱憂。</p>
-<p>如果我們能提出一個結合Google Family Link的家長模式功能，比Android Enterprise Device Policy容易使用的，讓使用者能達到不依賴Google服務，又能禁止安裝APK的目的，那就很好了。</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/android-block-sideloading-without-google/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-7fc6bf0812.webp"></a></p>
-<p>Android手機真的比較不安全嗎，給長輩用的手機果然不該開放任意安裝APK嗎……但Google真的放任詐騙APK橫行沒在做事嗎？</p>
-<p>「Android的安全，是否一定要以安裝自由為代價？」
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-63b7b218e2.webp">
-<p>在Threads看到有修手機的抱怨Android手機很不安全，因為能安裝任意APK，導致長輩用戶容易裝到一堆廣告APP，可能還包含詐騙與病毒，讓他處理的時候煩不勝煩。更可怕的是像三星小米這種大品牌的手機系統本身就有廣告，容易看到誤導性的防毒軟體廣告，就下載了假的APK。</p>
-<p>而且Android要禁止安裝第三方APK也就一個開關，受害者很容易就被社交工程誘導關掉，根本防君子不防小人。</p>
-<p>他認為Android比iPhone還糟糕，還要求Google應該負起最大責任，改善這個問題。</p>
-<p>這批評有理。</p>
-<p>對我們這些有經驗用戶來說，安裝APK是容易察覺危險的，看到人家說Android容易中毒，就會覺得說：啊我怎麼就沒中毒過，怎麼不先找找自己問題，你要把這個那個服務關掉啦，還不是你不會用Android。在iPhone那種監獄環境待慣了當然覺得外面的世界很可怕。…….自然很容易把問題推到使用者身上。</p>
-<p>但對資安意識薄弱的老人或小孩，看到誤導性廣告就容易中標了。換位思考就知道這世上還是non-tech-savvy比較多，跟他們宣導再多不要亂點廣告還是沒用，等到他們真的因為操作不當損失金錢而離開Android就來不及了。他們會跳到iPhone並從此產生所有Android機都不安全的刻板印象。因此他們需要保護。</p>
-<p>可是我認為不應該用安全為理由犧牲自由度。</p>
-<p>首先得說，Android是開源專案，縱然Google主導開發，但是廠牌自己要負更大責任。Google只能算是一個鬆散聯盟的共主，無法號令天下。單一Android廠牌如Samsung的廣告問題，不能推導到其他品牌同樣很糟。看看Sony，系統什麼廣告都沒有還不是賣的很好（？）。論最安全的手機系統，GrapheneOS也用開源社群的力量證明了，他們能做到比iOS更加難以攻破。且原生Android現在有良好的權限模型，APP申請權限都需要詢問。</p>
-<p>另外，實際上Google確實有在防範亂裝APK的問題。就是用2026年已經上線的開發者驗證<a href="https://developer.android.com/developer-verification" target="_blank">Android Developer Verification</a>計劃，強制驗證所有APK的簽名。並透過GMS服務，強制推送安裝到所有用戶的手機（全球Android機除了中國以外幾乎都有搭載GMS服務）。這樣未來不用買新手機，舊至Android 8的手機也會被禁止安裝未驗證過的APK，自動達到保護效果。如此一來Google就能線上封殺的詐騙APP。在簽名被撤銷後，安裝APK時會被GMS擋下來。</p>
-<p>這更能誘導用戶只到Google Play，或其他大牌的應用商店下載APP。Play商店有沒有詐騙APP是另一回事，起碼這處於Google能控制的範圍。</p>
-<p>而那些想要任意安裝APK的用戶，就被Google視為進階玩家了，得到開發人員選項打開允許未經驗證的應用程式開關，確認沒有被脅迫，並等待24小時冷靜期，才能自由安裝APK。
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-0de7562e43.webp">
-<p>可是，這政策出來後又一堆用戶不爽了，尤以 <a href="https://ivonblog.com/posts/keep-android-open/" target="_blank">Keep Android Open</a> 運動的用戶為甚，認為Google想進一步綁架所有Android用戶呢。搞不好之後連開發人員選項都不給了，跟iOS一樣要強制簽名認證過的才給裝。</p>
-<p>Android Developer Verification這個機制問題在於過於依賴Google一家公司裁決。</p>
-<p>其實嘛，Android早就有成熟的技術可以禁止未知來源安裝APK，例如DevicePolicyManager提供的使用者限制，以及Android 16的Advanced Protection Mode。可是他們不夠簡單易用。</p>
-<p>我倒是覺得，Google應該及早把Pixel系統內建的<a href="https://landing.google.com/intl/zh-TW/advancedprotection/" target="_blank">進階防護功能 (Advanced Protection)</a> 給加入AOSP主線。這個功能就一個按鈕，開啟後Pixel將無法安裝任何APK，且手機會啟用更多安全性措施。需要用PIN才能解除這個保護狀態。如此一來子女幫長輩設定手機就會比較安全些。</p>
-<p>只是我想說，太依賴Google幫我們處理APK安全性有隱憂。</p>
-<p>如果我們能提出一個結合Google Family Link的家長模式功能，比Android Enterprise Device Policy容易使用的，讓使用者能達到不依賴Google服務，又能禁止安裝APK的目的，那就很好了。</p>]]></content:encoded>
-    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-7fc6bf0812.webp"/>
-          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-7fc6bf0812.webp" medium="image"/>
-    <pubDate>Fri, 20 Nov 2026 01:00:00 +0800</pubDate>
-  </item><item>
-    <title><![CDATA[Ventoid：用手機製作Windows開機USB，Ventoy for Android版]]></title>
-    <link>https://ivonblog.com/posts/ventoid-android-app/</link>
-    <itunes:title><![CDATA[Ventoid：用手機製作Windows開機USB，Ventoy for Android版]]></itunes:title>
-    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/ventoid-android-app/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5848635460.webp"></a></p>
-<p>如何使用手機製作Windows開機USB？如果電腦壞掉，身邊沒有第二臺電腦，臨時需要製作開機碟的用戶來說怎麼辦呢。</p>
-<p>在Android手機，可以透過Ventoid製作Linux或Windows的隨身碟USB，接著再插到電腦，進入UEFI界面開機。</p>
-<p>影片操作參考：</p>
-<div>
-<iframe src="https://www.youtube.com/embed/oJcwMcAZZ4I" allowfullscreen="" frameborder="0">
-</iframe>
-</div>
-<p>「Ventoid」是一款開源免費，無廣告的USB製作工具，適用於Android系統，它的功能就是將多重引導工具Ventoy裝到隨身碟裡面。之後再將你要開機的Linux或Windows ISO放進去隨身碟的Ventoy分區就行了。</p>
-<p>相關文章：<a href="https://ivonblog.com/posts/ventoy-installation/" target="_blank">什麼是Ventoy</a></p>
-<p>說實在Ventoy真的是很實用的開機引導程式，不用犧牲整個隨身碟空間，只要將多個ISO放進去即可引導開機。另外，隨身碟格式化為Ventoy之後還能當普通隨身碟放檔案使用。你應該常備一支。</p>
-<p>一般來說Ventoy的隨身碟要用電腦製作，不過要是沒電腦呢？這就是Ventoid派上用場的時候了。</p>
-<p>跟更久以前的工具EtchDroid相比，Ventoid寫入的Ventoy支援引導多個系統，並且寫入不用Root權限。</p>
-<h2>1. 下載Ventoid
-<span>
-<a href="#1-%e4%b8%8b%e8%bc%89ventoid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Ventoid是自由軟體，請到<a href="https://github.com/GPLaider/Ventoid" target="_blank">Github</a>下載。</p>
-<p>Android手機要連接USB的話通常需要準備Type-C轉接頭，請確認隨身碟插到手機後能讀到。</p>
-<h2>2. 使用方法
-<span>
-<a href="#2-%e4%bd%bf%e7%94%a8%e6%96%b9%e6%b3%95" aria-label="定位點">#</a>
-</span>
-</h2>
-<ol>
-<li>
-<p>下載要使用的作業系統ISO，例如Windows 11的ISO可以到Microsoft官網下載，這至少需要16GB的儲存空間。</p>
-</li>
-<li>
-<p>將隨身碟插入手機</p>
-</li>
-<li>
-<p>開啟Ventoid，確認有抓到隨身碟代號
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b205678b8b.webp"></p>
-</li>
-<li>
-<p>點選Prepare USB，清除隨身碟資料，安裝Ventoy</p>
-</li>
-<li>
-<p>拔掉重插</p>
-</li>
-<li>
-<p>在Android的檔案管理器會看到兩個分區，將ISO檔案移動到<code>Ventoy</code>就行了。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-ed541913f8.webp"></p>
-</li>
-<li>
-<p>要退出隨身碟前請透過Android通知欄的按鈕退出，確保系統有完成寫入資料才安全移除。</p>
-</li>
-</ol>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/ventoid-android-app/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5848635460.webp"></a></p>
-<p>如何使用手機製作Windows開機USB？如果電腦壞掉，身邊沒有第二臺電腦，臨時需要製作開機碟的用戶來說怎麼辦呢。</p>
-<p>在Android手機，可以透過Ventoid製作Linux或Windows的隨身碟USB，接著再插到電腦，進入UEFI界面開機。</p>
-<p>影片操作參考：</p>
-<div>
-<iframe src="https://www.youtube.com/embed/oJcwMcAZZ4I" allowfullscreen="" frameborder="0">
-</iframe>
-</div>
-<p>「Ventoid」是一款開源免費，無廣告的USB製作工具，適用於Android系統，它的功能就是將多重引導工具Ventoy裝到隨身碟裡面。之後再將你要開機的Linux或Windows ISO放進去隨身碟的Ventoy分區就行了。</p>
-<p>相關文章：<a href="https://ivonblog.com/posts/ventoy-installation/" target="_blank">什麼是Ventoy</a></p>
-<p>說實在Ventoy真的是很實用的開機引導程式，不用犧牲整個隨身碟空間，只要將多個ISO放進去即可引導開機。另外，隨身碟格式化為Ventoy之後還能當普通隨身碟放檔案使用。你應該常備一支。</p>
-<p>一般來說Ventoy的隨身碟要用電腦製作，不過要是沒電腦呢？這就是Ventoid派上用場的時候了。</p>
-<p>跟更久以前的工具EtchDroid相比，Ventoid寫入的Ventoy支援引導多個系統，並且寫入不用Root權限。</p>
-<h2>1. 下載Ventoid
-<span>
-<a href="#1-%e4%b8%8b%e8%bc%89ventoid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Ventoid是自由軟體，請到<a href="https://github.com/GPLaider/Ventoid" target="_blank">Github</a>下載。</p>
-<p>Android手機要連接USB的話通常需要準備Type-C轉接頭，請確認隨身碟插到手機後能讀到。</p>
-<h2>2. 使用方法
-<span>
-<a href="#2-%e4%bd%bf%e7%94%a8%e6%96%b9%e6%b3%95" aria-label="定位點">#</a>
-</span>
-</h2>
-<ol>
-<li>
-<p>下載要使用的作業系統ISO，例如Windows 11的ISO可以到Microsoft官網下載，這至少需要16GB的儲存空間。</p>
-</li>
-<li>
-<p>將隨身碟插入手機</p>
-</li>
-<li>
-<p>開啟Ventoid，確認有抓到隨身碟代號
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b205678b8b.webp"></p>
-</li>
-<li>
-<p>點選Prepare USB，清除隨身碟資料，安裝Ventoy</p>
-</li>
-<li>
-<p>拔掉重插</p>
-</li>
-<li>
-<p>在Android的檔案管理器會看到兩個分區，將ISO檔案移動到<code>Ventoy</code>就行了。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-ed541913f8.webp"></p>
-</li>
-<li>
-<p>要退出隨身碟前請透過Android通知欄的按鈕退出，確保系統有完成寫入資料才安全移除。</p>
-</li>
-</ol>]]>
-    </description>
-    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/ventoid-android-app/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5848635460.webp"></a></p>
-<p>如何使用手機製作Windows開機USB？如果電腦壞掉，身邊沒有第二臺電腦，臨時需要製作開機碟的用戶來說怎麼辦呢。</p>
-<p>在Android手機，可以透過Ventoid製作Linux或Windows的隨身碟USB，接著再插到電腦，進入UEFI界面開機。</p>
-<p>影片操作參考：</p>
-<div>
-<iframe src="https://www.youtube.com/embed/oJcwMcAZZ4I" allowfullscreen="" frameborder="0">
-</iframe>
-</div>
-<p>「Ventoid」是一款開源免費，無廣告的USB製作工具，適用於Android系統，它的功能就是將多重引導工具Ventoy裝到隨身碟裡面。之後再將你要開機的Linux或Windows ISO放進去隨身碟的Ventoy分區就行了。</p>
-<p>相關文章：<a href="https://ivonblog.com/posts/ventoy-installation/" target="_blank">什麼是Ventoy</a></p>
-<p>說實在Ventoy真的是很實用的開機引導程式，不用犧牲整個隨身碟空間，只要將多個ISO放進去即可引導開機。另外，隨身碟格式化為Ventoy之後還能當普通隨身碟放檔案使用。你應該常備一支。</p>
-<p>一般來說Ventoy的隨身碟要用電腦製作，不過要是沒電腦呢？這就是Ventoid派上用場的時候了。</p>
-<p>跟更久以前的工具EtchDroid相比，Ventoid寫入的Ventoy支援引導多個系統，並且寫入不用Root權限。</p>
-<h2>1. 下載Ventoid
-<span>
-<a href="#1-%e4%b8%8b%e8%bc%89ventoid" aria-label="定位點">#</a>
-</span>
-</h2>
-<p>Ventoid是自由軟體，請到<a href="https://github.com/GPLaider/Ventoid" target="_blank">Github</a>下載。</p>
-<p>Android手機要連接USB的話通常需要準備Type-C轉接頭，請確認隨身碟插到手機後能讀到。</p>
-<h2>2. 使用方法
-<span>
-<a href="#2-%e4%bd%bf%e7%94%a8%e6%96%b9%e6%b3%95" aria-label="定位點">#</a>
-</span>
-</h2>
-<ol>
-<li>
-<p>下載要使用的作業系統ISO，例如Windows 11的ISO可以到Microsoft官網下載，這至少需要16GB的儲存空間。</p>
-</li>
-<li>
-<p>將隨身碟插入手機</p>
-</li>
-<li>
-<p>開啟Ventoid，確認有抓到隨身碟代號
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-b205678b8b.webp"></p>
-</li>
-<li>
-<p>點選Prepare USB，清除隨身碟資料，安裝Ventoy</p>
-</li>
-<li>
-<p>拔掉重插</p>
-</li>
-<li>
-<p>在Android的檔案管理器會看到兩個分區，將ISO檔案移動到<code>Ventoy</code>就行了。
-<img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-ed541913f8.webp"></p>
-</li>
-<li>
-<p>要退出隨身碟前請透過Android通知欄的按鈕退出，確保系統有完成寫入資料才安全移除。</p>
-</li>
-</ol>]]></content:encoded>
-    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5848635460.webp"/>
-          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-5848635460.webp" medium="image"/>
-    <pubDate>Thu, 19 Nov 2026 09:00:00 +0800</pubDate>
   </item></channel>
 </rss>
