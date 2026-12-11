@@ -30,6 +30,35 @@
     </itunes:owner>
     <itunes:image href="https://blog.darkthread.net/img/icon512x512.png"/>
 <item>
+    <title><![CDATA[IIS ASP.NET 表單驗證漏洞 CVE-2026-105519]]></title>
+    <link>https://blog.darkthread.net/blog/cve-2026-105519/</link>
+    <itunes:title><![CDATA[IIS ASP.NET 表單驗證漏洞 CVE-2026-105519]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>系統管理人員才連夜爆肝修補完 <a href="/blog/cve-2026-142748/">NamesIIS 漏洞</a>，漏洞仙子 (漏洞漏洞，阿啾梗) 顯然沒打算這麼輕易放過大家，微軟在 12/10 又<a href="https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519?WT.mc_id=DOP-MVP-37580">公告</a>另一個 IIS 漏洞 <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519?WT.mc_id=DOP-MVP-37580">CVE-2026-105519</a>。</p> <p>這次漏洞的危險評分為 CVSS:3.1 8.1 (基本分數) / 7.5 (時間分數 Temporal Score，指目前現實世界中的利用難度和修補情況，已有官方修補程式或 Workaround 後會下降)，在特定前提下才會被觸發，包含應用程式使用 ASP.NET 表單驗證，採用基於組態的存取限制。但若被利用時，未經驗證的攻擊者可在無使用者互動情況下，向受影響的 IIS 應用程式傳送精心設計的網路要求，繞過應用程式存取限制、取得敏感資訊、存取原本受保護的功能、造成阻斷服務攻擊，在最壞情況下允許遠端程式碼執行。修補程式已經出來了，仍建議儘快更新。</p> <p>不像 NamesIIS，這次的漏洞技術資訊揭露較少，從 Azure 提供的 <a href="https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-105519-upgrade-guidance-and-azure-waf-mitigations/4581166?WT.mc_id=DOP-MVP-37580#community-4581166-toc-hId-251087386">WAF 防護規則</a>來看，手法很類似 NamesIIS，會在 URL 做出類似 <code>path/(a(data/..?</code> 字元組合進行攻擊。尚未修補前，可在 WAF 上加入規則先擋一陣子，再儘快更新。</p> <p>若懷疑已遭入侵，較大風險是 ASP.NET 機器金鑰或其他敏感資訊是否可能已外洩，即使已修補漏洞，攻擊者仍能使用先前偷到的金鑰持續盜取資訊或冒充身分，建議儘速<a href="https://www.microsoft.com/en-us/security/blog/2025/02/06/code-injection-attacks-using-publicly-disclosed-asp-net-machine-keys/?WT.mc_id=DOP-MVP-37580">輪換任何已洩漏的機器金鑰</a>。</p> <p data-slug="cve-2026-105519" data-title-en="CVE-2026-105519: Another IIS Vulnerability Right After NamesIIS" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2018/10/12/10/22/white-goat-3741838_960_720.jpg#960#720">Microsoft disclosed CVE-2026-105519 on 12/10, another IIS vulnerability (CVSS 8.1) affecting ASP.NET Forms Authentication apps with configuration-based access restrictions. Attackers may bypass access controls, leak data, cause DoS, or even achieve RCE. Patch now, add WAF rules meanwhile, and rotate machine keys if compromised.</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>系統管理人員才連夜爆肝修補完 <a href="/blog/cve-2026-142748/">NamesIIS 漏洞</a>，漏洞仙子 (漏洞漏洞，阿啾梗) 顯然沒打算這麼輕易放過大家，微軟在 12/10 又<a href="https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519?WT.mc_id=DOP-MVP-37580">公告</a>另一個 IIS 漏洞 <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519?WT.mc_id=DOP-MVP-37580">CVE-2026-105519</a>。</p> <p>這次漏洞的危險評分為 CVSS:3.1 8.1 (基本分數) / 7.5 (時間分數 Temporal Score，指目前現實世界中的利用難度和修補情況，已有官方修補程式或 Workaround 後會下降)，在特定前提下才會被觸發，包含應用程式使用 ASP.NET 表單驗證，採用基於組態的存取限制。但若被利用時，未經驗證的攻擊者可在無使用者互動情況下，向受影響的 IIS 應用程式傳送精心設計的網路要求，繞過應用程式存取限制、取得敏感資訊、存取原本受保護的功能、造成阻斷服務攻擊，在最壞情況下允許遠端程式碼執行。修補程式已經出來了，仍建議儘快更新。</p> <p>不像 NamesIIS，這次的漏洞技術資訊揭露較少，從 Azure 提供的 <a href="https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-105519-upgrade-guidance-and-azure-waf-mitigations/4581166?WT.mc_id=DOP-MVP-37580#community-4581166-toc-hId-251087386">WAF 防護規則</a>來看，手法很類似 NamesIIS，會在 URL 做出類似 <code>path/(a(data/..?</code> 字元組合進行攻擊。尚未修補前，可在 WAF 上加入規則先擋一陣子，再儘快更新。</p> <p>若懷疑已遭入侵，較大風險是 ASP.NET 機器金鑰或其他敏感資訊是否可能已外洩，即使已修補漏洞，攻擊者仍能使用先前偷到的金鑰持續盜取資訊或冒充身分，建議儘速<a href="https://www.microsoft.com/en-us/security/blog/2025/02/06/code-injection-attacks-using-publicly-disclosed-asp-net-machine-keys/?WT.mc_id=DOP-MVP-37580">輪換任何已洩漏的機器金鑰</a>。</p> <p data-slug="cve-2026-105519" data-title-en="CVE-2026-105519: Another IIS Vulnerability Right After NamesIIS" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2018/10/12/10/22/white-goat-3741838_960_720.jpg#960#720">Microsoft disclosed CVE-2026-105519 on 12/10, another IIS vulnerability (CVSS 8.1) affecting ASP.NET Forms Authentication apps with configuration-based access restrictions. Attackers may bypass access controls, leak data, cause DoS, or even achieve RCE. Patch now, add WAF rules meanwhile, and rotate machine keys if compromised.</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>系統管理人員才連夜爆肝修補完 <a href="/blog/cve-2026-142748/">NamesIIS 漏洞</a>，漏洞仙子 (漏洞漏洞，阿啾梗) 顯然沒打算這麼輕易放過大家，微軟在 12/10 又<a href="https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519?WT.mc_id=DOP-MVP-37580">公告</a>另一個 IIS 漏洞 <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519?WT.mc_id=DOP-MVP-37580">CVE-2026-105519</a>。</p> <p>這次漏洞的危險評分為 CVSS:3.1 8.1 (基本分數) / 7.5 (時間分數 Temporal Score，指目前現實世界中的利用難度和修補情況，已有官方修補程式或 Workaround 後會下降)，在特定前提下才會被觸發，包含應用程式使用 ASP.NET 表單驗證，採用基於組態的存取限制。但若被利用時，未經驗證的攻擊者可在無使用者互動情況下，向受影響的 IIS 應用程式傳送精心設計的網路要求，繞過應用程式存取限制、取得敏感資訊、存取原本受保護的功能、造成阻斷服務攻擊，在最壞情況下允許遠端程式碼執行。修補程式已經出來了，仍建議儘快更新。</p> <p>不像 NamesIIS，這次的漏洞技術資訊揭露較少，從 Azure 提供的 <a href="https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-105519-upgrade-guidance-and-azure-waf-mitigations/4581166?WT.mc_id=DOP-MVP-37580#community-4581166-toc-hId-251087386">WAF 防護規則</a>來看，手法很類似 NamesIIS，會在 URL 做出類似 <code>path/(a(data/..?</code> 字元組合進行攻擊。尚未修補前，可在 WAF 上加入規則先擋一陣子，再儘快更新。</p> <p>若懷疑已遭入侵，較大風險是 ASP.NET 機器金鑰或其他敏感資訊是否可能已外洩，即使已修補漏洞，攻擊者仍能使用先前偷到的金鑰持續盜取資訊或冒充身分，建議儘速<a href="https://www.microsoft.com/en-us/security/blog/2025/02/06/code-injection-attacks-using-publicly-disclosed-asp-net-machine-keys/?WT.mc_id=DOP-MVP-37580">輪換任何已洩漏的機器金鑰</a>。</p> <p data-slug="cve-2026-105519" data-title-en="CVE-2026-105519: Another IIS Vulnerability Right After NamesIIS" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2018/10/12/10/22/white-goat-3741838_960_720.jpg#960#720">Microsoft disclosed CVE-2026-105519 on 12/10, another IIS vulnerability (CVSS 8.1) affecting ASP.NET Forms Authentication apps with configuration-based access restrictions. Attackers may bypass access controls, leak data, cause DoS, or even achieve RCE. Patch now, add WAF rules meanwhile, and rotate machine keys if compromised.</p>]]></content:encoded>
+    
+    <pubDate>Fri, 11 Dec 2026 01:00:22 GMT</pubDate>
+  </item><item>
+    <title><![CDATA[行動代號：777 第一章 - Arduino/ESP32 接管音響按鍵]]></title>
+    <link>https://blog.darkthread.net/blog/hacking-micro-switch/</link>
+    <itunes:title><![CDATA[行動代號：777 第一章 - Arduino/ESP32 接管音響按鍵]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>【前情提要】原本打算資源回收家裡快 30 年的愛華音響，CD 播放器故障、錄音機馬達皮帶粉碎、音量旋鈕也有點問題，已達報廢標準。但開機時的拉霸遊戲功能倒是正常，我玩了幾下還 PO 了<a href="https://www.facebook.com/share/v/1544nz9o7Wv/">影片</a>，意外勾起許多人的回憶。想想床頭音響們當年也曾風光一時，幾乎家家戶戶一台，不該如此黯淡離開，決定讓它陪我玩完最後一場再說拜拜。</p> <p>LED 螢幕開機後會自動進入吃角子老虎模式，一開始給 20 點，放著不動會依序自動轉出三個數字，按停止鍵可立即搖出數字來。試了數十次，連三個數字相同都沒轉出來過，氣得我立誓一定要轉出 777，未達目標絕不罷休。於是，我展開了「行動代號：777」作戰計劃!</p> <p>我擬訂的作戰計劃包含三個階段：第一步，先讓 ESP32 接管按鍵，用電子觸發取代手動按鈕，如此才能無限測試與執行，不致磨損微動開關跟手指；第二步則是用電腦視覺識別轉出結果，甚至是轉動中的數字；最後階段則是嘗試寫程式看數字轉動狀況決定按鈕時機，每次都轉出想要的數字。</p> <p>有沒有辦法控制數字是未知數，但備援方案是無限自動重轉，雙管齊下，理論上一定能轉出 777，以上就是本次的計劃，開始。</p> <p>這篇先說說我怎麼用 ESP32 取代手按停止鍵。</p> <p>拆開音響機身我找到停止鍵微動開關在電路板的位置(照片中的圈圈處)，A、B 兩點在未按鍵時有約 5.4V 的電位差，按下時短路電壓差歸零，其中 A 為高電位，B 與接地線相通。將 A 端點跟接地端點焊上電線拉出來，兩線短路時等同按下按鍵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639325117024637567.jpg" alt="thumbnail"></p> <p>這類開關通常會是<a href="https://zh.wikipedia.org/zh-tw/%E4%B8%8A%E6%8B%89%E7%94%B5%E9%98%BB">上拉電阻配物理導電開關</a>，斷路時呈現高電位，開關導電時電流流向接地使電壓為零。要把機械開關換成由另一組電路控制，最直覺解法是用電晶體控制電流是否可以通過。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639325117027055565.webp"></p> <p>Claude Opus 給我的建議是用 2N2222 配 1K 歐姆電阻，如下圖的接法：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639325117029357845.webp"></p> <p>原理很單純，我手邊剛好有 2N2222，也沒多想，沒用麵包板驗證過就直接用萬用板焊接線路，不料卻失敗了。A、B 端點單接 2N2222 電晶體 C、E 腳電位差為 5.4V，焊到板子上再接 C、E 腳變成只有 4.2V，基極 (B 腳)加 3.3V 也沒反應。跟 AI 討論許久，解焊重焊數次，折騰大半天也沒結果。最後討論推測可能焊接的電路造成微小漏電流，上拉電阻值很大形成壓降。被搞到有點煩，人已失志喪氣，不想有追根究底之心... 熊熊想起我明明有 MOSFET 開關模組，比自己弄省事又可靠，我幹嘛瞎整？</p> <p>Opus 提供的第一版 LR7843 的接法要從音響電路板多拉 5.4V 高電位出來，有點麻煩。幾經討論定案版本如下，由 ESP32 提供 5V，GPIO 25 腳位用 10K 下拉電阻接地，確保 ESP32 斷電、重置或燒錄期間 PWM 維持 0V，A、B 端點間為斷路；只有在 ESP32 程式執行，GPIO 25 輸出 HIGH 時，MOSFET 開關才讓 A、B 端點導通：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639325117031318915.webp"></p> <p>MOSFET 開關焊上杜邦針腳跟 10K 電阻的樣子如下：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639325117033725599.jpg" alt="thumbnail"></p> <p>ESP32 5V、GPIO25 跟 GND 接上 MOSFET 開關，預設 LOAD 輸出 3.3V。寫了一小段程式，用 ESP32 開發板的 IO0 按鈕控制 GPIO 25 輸出 3.3V 讓 MOSFET 開關導通，電位差由 3.3V 降到零：</p> <p><img src="https://darkthread.github.io/demo-gifs/mosfet-switch.gif"></p> <p>接上音響，實測用 ESP32 IO0 鈕加這個 MOSFET 開關模組成功取代停止鍵停住拉霸數字，計劃第一步「程式接管按鈕」完成。</p> <p data-slug="hacking-micro-switch" data-fbimg="https://cdn.pixabay.com/photo/2015/07/27/09/58/traverse-862283_960_720.jpg#960#720"> </p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>【前情提要】原本打算資源回收家裡快 30 年的愛華音響，CD 播放器故障、錄音機馬達皮帶粉碎、音量旋鈕也有點問題，已達報廢標準。但開機時的拉霸遊戲功能倒是正常，我玩了幾下還 PO 了<a href="https://www.facebook.com/share/v/1544nz9o7Wv/">影片</a>，意外勾起許多人的回憶。想想床頭音響們當年也曾風光一時，幾乎家家戶戶一台，不該如此黯淡離開，決定讓它陪我玩完最後一場再說拜拜。</p> <p>LED 螢幕開機後會自動進入吃角子老虎模式，一開始給 20 點，放著不動會依序自動轉出三個數字，按停止鍵可立即搖出數字來。試了數十次，連三個數字相同都沒轉出來過，氣得我立誓一定要轉出 777，未達目標絕不罷休。於是，我展開了「行動代號：777」作戰計劃!</p> <p>我擬訂的作戰計劃包含三個階段：第一步，先讓 ESP32 接管按鍵，用電子觸發取代手動按鈕，如此才能無限測試與執行，不致磨損微動開關跟手指；第二步則是用電腦視覺識別轉出結果，甚至是轉動中的數字；最後階段則是嘗試寫程式看數字轉動狀況決定按鈕時機，每次都轉出想要的數字。</p> <p>有沒有辦法控制數字是未知數，但備援方案是無限自動重轉，雙管齊下，理論上一定能轉出 777，以上就是本次的計劃，開始。</p> <p>這篇先說說我怎麼用 ESP32 取代手按停止鍵。</p> <p>拆開音響機身我找到停止鍵微動開關在電路板的位置(照片中的圈圈處)，A、B 兩點在未按鍵時有約 5.4V 的電位差，按下時短路電壓差歸零，其中 A 為高電位，B 與接地線相通。將 A 端點跟接地端點焊上電線拉出來，兩線短路時等同按下按鍵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639325117024637567.jpg" alt="thumbnail"></p> <p>這類開關通常會是<a href="https://zh.wikipedia.org/zh-tw/%E4%B8%8A%E6%8B%89%E7%94%B5%E9%98%BB">上拉電阻配物理導電開關</a>，斷路時呈現高電位，開關導電時電流流向接地使電壓為零。要把機械開關換成由另一組電路控制，最直覺解法是用電晶體控制電流是否可以通過。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639325117027055565.webp"></p> <p>Claude Opus 給我的建議是用 2N2222 配 1K 歐姆電阻，如下圖的接法：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639325117029357845.webp"></p> <p>原理很單純，我手邊剛好有 2N2222，也沒多想，沒用麵包板驗證過就直接用萬用板焊接線路，不料卻失敗了。A、B 端點單接 2N2222 電晶體 C、E 腳電位差為 5.4V，焊到板子上再接 C、E 腳變成只有 4.2V，基極 (B 腳)加 3.3V 也沒反應。跟 AI 討論許久，解焊重焊數次，折騰大半天也沒結果。最後討論推測可能焊接的電路造成微小漏電流，上拉電阻值很大形成壓降。被搞到有點煩，人已失志喪氣，不想有追根究底之心... 熊熊想起我明明有 MOSFET 開關模組，比自己弄省事又可靠，我幹嘛瞎整？</p> <p>Opus 提供的第一版 LR7843 的接法要從音響電路板多拉 5.4V 高電位出來，有點麻煩。幾經討論定案版本如下，由 ESP32 提供 5V，GPIO 25 腳位用 10K 下拉電阻接地，確保 ESP32 斷電、重置或燒錄期間 PWM 維持 0V，A、B 端點間為斷路；只有在 ESP32 程式執行，GPIO 25 輸出 HIGH 時，MOSFET 開關才讓 A、B 端點導通：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639325117031318915.webp"></p> <p>MOSFET 開關焊上杜邦針腳跟 10K 電阻的樣子如下：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639325117033725599.jpg" alt="thumbnail"></p> <p>ESP32 5V、GPIO25 跟 GND 接上 MOSFET 開關，預設 LOAD 輸出 3.3V。寫了一小段程式，用 ESP32 開發板的 IO0 按鈕控制 GPIO 25 輸出 3.3V 讓 MOSFET 開關導通，電位差由 3.3V 降到零：</p> <p><img src="https://darkthread.github.io/demo-gifs/mosfet-switch.gif"></p> <p>接上音響，實測用 ESP32 IO0 鈕加這個 MOSFET 開關模組成功取代停止鍵停住拉霸數字，計劃第一步「程式接管按鈕」完成。</p> <p data-slug="hacking-micro-switch" data-fbimg="https://cdn.pixabay.com/photo/2015/07/27/09/58/traverse-862283_960_720.jpg#960#720"> </p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>【前情提要】原本打算資源回收家裡快 30 年的愛華音響，CD 播放器故障、錄音機馬達皮帶粉碎、音量旋鈕也有點問題，已達報廢標準。但開機時的拉霸遊戲功能倒是正常，我玩了幾下還 PO 了<a href="https://www.facebook.com/share/v/1544nz9o7Wv/">影片</a>，意外勾起許多人的回憶。想想床頭音響們當年也曾風光一時，幾乎家家戶戶一台，不該如此黯淡離開，決定讓它陪我玩完最後一場再說拜拜。</p> <p>LED 螢幕開機後會自動進入吃角子老虎模式，一開始給 20 點，放著不動會依序自動轉出三個數字，按停止鍵可立即搖出數字來。試了數十次，連三個數字相同都沒轉出來過，氣得我立誓一定要轉出 777，未達目標絕不罷休。於是，我展開了「行動代號：777」作戰計劃!</p> <p>我擬訂的作戰計劃包含三個階段：第一步，先讓 ESP32 接管按鍵，用電子觸發取代手動按鈕，如此才能無限測試與執行，不致磨損微動開關跟手指；第二步則是用電腦視覺識別轉出結果，甚至是轉動中的數字；最後階段則是嘗試寫程式看數字轉動狀況決定按鈕時機，每次都轉出想要的數字。</p> <p>有沒有辦法控制數字是未知數，但備援方案是無限自動重轉，雙管齊下，理論上一定能轉出 777，以上就是本次的計劃，開始。</p> <p>這篇先說說我怎麼用 ESP32 取代手按停止鍵。</p> <p>拆開音響機身我找到停止鍵微動開關在電路板的位置(照片中的圈圈處)，A、B 兩點在未按鍵時有約 5.4V 的電位差，按下時短路電壓差歸零，其中 A 為高電位，B 與接地線相通。將 A 端點跟接地端點焊上電線拉出來，兩線短路時等同按下按鍵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639325117024637567.jpg" alt="thumbnail"></p> <p>這類開關通常會是<a href="https://zh.wikipedia.org/zh-tw/%E4%B8%8A%E6%8B%89%E7%94%B5%E9%98%BB">上拉電阻配物理導電開關</a>，斷路時呈現高電位，開關導電時電流流向接地使電壓為零。要把機械開關換成由另一組電路控制，最直覺解法是用電晶體控制電流是否可以通過。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639325117027055565.webp"></p> <p>Claude Opus 給我的建議是用 2N2222 配 1K 歐姆電阻，如下圖的接法：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639325117029357845.webp"></p> <p>原理很單純，我手邊剛好有 2N2222，也沒多想，沒用麵包板驗證過就直接用萬用板焊接線路，不料卻失敗了。A、B 端點單接 2N2222 電晶體 C、E 腳電位差為 5.4V，焊到板子上再接 C、E 腳變成只有 4.2V，基極 (B 腳)加 3.3V 也沒反應。跟 AI 討論許久，解焊重焊數次，折騰大半天也沒結果。最後討論推測可能焊接的電路造成微小漏電流，上拉電阻值很大形成壓降。被搞到有點煩，人已失志喪氣，不想有追根究底之心... 熊熊想起我明明有 MOSFET 開關模組，比自己弄省事又可靠，我幹嘛瞎整？</p> <p>Opus 提供的第一版 LR7843 的接法要從音響電路板多拉 5.4V 高電位出來，有點麻煩。幾經討論定案版本如下，由 ESP32 提供 5V，GPIO 25 腳位用 10K 下拉電阻接地，確保 ESP32 斷電、重置或燒錄期間 PWM 維持 0V，A、B 端點間為斷路；只有在 ESP32 程式執行，GPIO 25 輸出 HIGH 時，MOSFET 開關才讓 A、B 端點導通：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639325117031318915.webp"></p> <p>MOSFET 開關焊上杜邦針腳跟 10K 電阻的樣子如下：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639325117033725599.jpg" alt="thumbnail"></p> <p>ESP32 5V、GPIO25 跟 GND 接上 MOSFET 開關，預設 LOAD 輸出 3.3V。寫了一小段程式，用 ESP32 開發板的 IO0 按鈕控制 GPIO 25 輸出 3.3V 讓 MOSFET 開關導通，電位差由 3.3V 降到零：</p> <p><img src="https://darkthread.github.io/demo-gifs/mosfet-switch.gif"></p> <p>接上音響，實測用 ESP32 IO0 鈕加這個 MOSFET 開關模組成功取代停止鍵停住拉霸數字，計劃第一步「程式接管按鈕」完成。</p> <p data-slug="hacking-micro-switch" data-fbimg="https://cdn.pixabay.com/photo/2015/07/27/09/58/traverse-862283_960_720.jpg#960#720"> </p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig4_639325117024637567.jpg"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig4_639325117024637567.jpg" medium="image"/>
+    <pubDate>Thu, 10 Dec 2026 15:00:01 GMT</pubDate>
+  </item><item>
     <title><![CDATA[ASP.NET 高危漏洞 CVE-2026-142748 NemesIIS]]></title>
     <link>https://blog.darkthread.net/blog/cve-2026-142748/</link>
     <itunes:title><![CDATA[ASP.NET 高危漏洞 CVE-2026-142748 NemesIIS]]></itunes:title>
@@ -664,212 +693,5 @@ rm -rf "${DESTDIR}/lib/modules/${version}/kernel/drivers/net/ethernet/intel/igc"
     <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639312132037397955.jpg"/>
           <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639312132037397955.jpg" medium="image"/>
     <pubDate>Wed, 25 Nov 2026 14:15:37 GMT</pubDate>
-  </item><item>
-    <title><![CDATA[2026 重回創世紀 IV (攜械入宋?)]]></title>
-    <link>https://blog.darkthread.net/blog/revisit-ultima-4/</link>
-    <itunes:title><![CDATA[2026 重回創世紀 IV (攜械入宋?)]]></itunes:title>
-    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p>之前提過我迷上寫程式，有一大原因源自學生時代為了破解 RPG 遊戲，用 BASIC 寫程式從資料檔抓地圖、偷看對話找線索，跟修改進度存檔加 HP/MP 加錢加道具。到後來本末倒置，花在寫程式的時間是玩遊戲的十倍，但驚喜發現樂趣也變十倍，自此深陷其中無法自拔，寫程式成了我的興趣、技能，和賴以維生的本事，直到三十多年後 AI 問世，風雲變色... (算了，先不提傷心事) 延伸閱讀：<a href="/blog/tetris-dos-game/">超級任務 - 修復三十年前自製 ASCII 版俄羅斯方塊</a></p> <p>而當年我最瘋的遊戲非創世紀 (Ultima) 莫屬，我是從創世紀四入坑的，那時沒有網路，也沒認識很會玩電腦的同學朋友，對 RPG 一無所知，純粹就是學校在光華商場旁邊，三不五時可以去逛電腦店買遊戲回家玩精訊跟智冠那種一片磁碟片 80 元、兩片 150 元、三片 230 元的遊戲回家玩。(幾十年後才知那些根本是盜版，<a href="https://www.sfoxstudio.com/10403/">盜版遊戲拷貝小弟的故事</a>)</p> <p>某年元旦剛好有幾天連假，想說還沒玩過 RPG，憑著封面挑了創世紀四 (天人合一) 回家，理由是感覺內容豐富比較耐玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" alt="thumbnail"><br> (在骨灰集散地找到<a href="https://endlessfight.org/discuz/forum.php?mod=viewthread&amp;tid=2194&amp;extra">完整說明書掃描</a>，好懷念)</p> <p>記得很清楚，從沒玩過類似遊戲，一頭栽進去發現根本被傳送到另一個世界，數不盡的 NPC，每個人有名字有故事，在廣闊的 Britannia 大陸四處奔波蒐集材料解謎解任務，還慢慢理解這遊戲不是打怪升級就能破關，你還得施捨乞丐捐血救人誠實不欺不貪不取，當個聖人才能拿到通關入場券。總之，那幾天除了吃飯跟累到不得不睡，我沒離開過電腦，幾天後假期結束回到現實恍如隔世... 後來因為錯過重要資訊找錯方向，開始鬼打牆一直無法推展進度，我開始朝另個方向發展，寫程式解析遊戲檔案看地圖找線索，偷改遊戲存檔加錢加糧升級變強，意外學會另一種領域的技能，而現在許多射茶包查問題的技巧，也是在當年就養成的。</p> <p>只是當時沒有網路資訊少，也沒有社群可以分享切磋，術德兼修之路太磨人又久攻不下，後來遇到其他好玩新遊戲，創四就被我棄坑了，始終沒破關。</p> <p>前陣子因為創世紀原作者 Garriott 計劃於 35 年著作權期滿後無償收回權利，為此 EA 決定把握機會賺最後一筆，在 Steam 跟 GOG 重新上架了全套 Ultima，價格還下殺到白菜價，我就一口氣把年少時光曾玩過的<a href="https://www.facebook.com/share/p/1GxR8eYwdM/">創四 ~ 創七全部買回來</a>珍藏。</p> <p>惦記著創四還沒有破關，或許還是該認真把劇情走完，人生才不留遺憾。不過，要我乖乖無限四處跋涉打怪升級收集藥材已經是不可能的，人生苦短，經不起這麼消耗。我重回當年的老路，寫程式解地圖、抓對話，必要時改錢改道具，自由選擇享受自己喜歡的部分而不要變成一場苦行。快四十年過去，我現在已非當年初識 BASICA 的小菜雞，而是程式技巧成熟的開發老鳥，這兩年還多了 AI 武器在手，感覺像是領著現代化部隊重回古戰場。類似有部老電影<a href="https://zh.wikipedia.org/zh-tw/%E6%9C%80%E5%90%8E%E7%9A%84%E5%80%92%E8%AE%A1%E6%97%B6">碧血長天</a>，尼米茲號航空母艦穿越至珍珠港事件前一天的情節，年輕讀者們應該沒什麼人看過(真想看看 YouTube 有<a href="https://www.youtube.com/watch?v=cQWj26605gc">完整版</a>)，但若說到近期當紅的 AI 短劇「攜械入宋」大家應該就能想像了。</p> <p>用 DOSBox 跑 DOS EXE 動手複雜度較高，我發現有個 <a href="https://github.com/xu4-engine/u4">XU4 開源專案</a>，用現代 C++ 重製了 Ultima IV 的遊戲引擎，配合原始 DOS 資料檔，可以在 Windows/Linux 直接執行遊戲，而遊戲引擎是開源專案，代表我們可以任意修改擴充，運用 AI Coding，動動嘴巴就可以寫出任何想要的破解功能。在 XU4 加入網路呼叫與接收功能，另外用 Python + <a href="https://docs.python.org/zh-tw/3/library/tkinter.html">tkinter</a>(Python 內建 GUI 工具集)寫一個破解工具，在不同頁籤實作 NPC 對話窺探、地圖顯示、HP/MP/金錢/武器/防具/物品修改器、存檔管理工具，與 XU4 之間透過 UDP 傳輸溝通，消除遊戲枯燥乏味的環節，玩起來更有趣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214966598298.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639309214968623781.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639309214970584851.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639309214972567078.webp"></p> <p>程式是丟給 AI 寫的，細節不值一提，人知道架構與運作原理，真要介入不至於毫無頭緒就夠了，這大概就是我現在面對非重要性日常程式工具的態度。</p> <p data-slug="revisit-ultima-4" data-fbimg="https://i.postimg.cc/bNSfRVDH/thumbnail.jpg#1280#720"> </p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p>之前提過我迷上寫程式，有一大原因源自學生時代為了破解 RPG 遊戲，用 BASIC 寫程式從資料檔抓地圖、偷看對話找線索，跟修改進度存檔加 HP/MP 加錢加道具。到後來本末倒置，花在寫程式的時間是玩遊戲的十倍，但驚喜發現樂趣也變十倍，自此深陷其中無法自拔，寫程式成了我的興趣、技能，和賴以維生的本事，直到三十多年後 AI 問世，風雲變色... (算了，先不提傷心事) 延伸閱讀：<a href="/blog/tetris-dos-game/">超級任務 - 修復三十年前自製 ASCII 版俄羅斯方塊</a></p> <p>而當年我最瘋的遊戲非創世紀 (Ultima) 莫屬，我是從創世紀四入坑的，那時沒有網路，也沒認識很會玩電腦的同學朋友，對 RPG 一無所知，純粹就是學校在光華商場旁邊，三不五時可以去逛電腦店買遊戲回家玩精訊跟智冠那種一片磁碟片 80 元、兩片 150 元、三片 230 元的遊戲回家玩。(幾十年後才知那些根本是盜版，<a href="https://www.sfoxstudio.com/10403/">盜版遊戲拷貝小弟的故事</a>)</p> <p>某年元旦剛好有幾天連假，想說還沒玩過 RPG，憑著封面挑了創世紀四 (天人合一) 回家，理由是感覺內容豐富比較耐玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" alt="thumbnail"><br> (在骨灰集散地找到<a href="https://endlessfight.org/discuz/forum.php?mod=viewthread&amp;tid=2194&amp;extra">完整說明書掃描</a>，好懷念)</p> <p>記得很清楚，從沒玩過類似遊戲，一頭栽進去發現根本被傳送到另一個世界，數不盡的 NPC，每個人有名字有故事，在廣闊的 Britannia 大陸四處奔波蒐集材料解謎解任務，還慢慢理解這遊戲不是打怪升級就能破關，你還得施捨乞丐捐血救人誠實不欺不貪不取，當個聖人才能拿到通關入場券。總之，那幾天除了吃飯跟累到不得不睡，我沒離開過電腦，幾天後假期結束回到現實恍如隔世... 後來因為錯過重要資訊找錯方向，開始鬼打牆一直無法推展進度，我開始朝另個方向發展，寫程式解析遊戲檔案看地圖找線索，偷改遊戲存檔加錢加糧升級變強，意外學會另一種領域的技能，而現在許多射茶包查問題的技巧，也是在當年就養成的。</p> <p>只是當時沒有網路資訊少，也沒有社群可以分享切磋，術德兼修之路太磨人又久攻不下，後來遇到其他好玩新遊戲，創四就被我棄坑了，始終沒破關。</p> <p>前陣子因為創世紀原作者 Garriott 計劃於 35 年著作權期滿後無償收回權利，為此 EA 決定把握機會賺最後一筆，在 Steam 跟 GOG 重新上架了全套 Ultima，價格還下殺到白菜價，我就一口氣把年少時光曾玩過的<a href="https://www.facebook.com/share/p/1GxR8eYwdM/">創四 ~ 創七全部買回來</a>珍藏。</p> <p>惦記著創四還沒有破關，或許還是該認真把劇情走完，人生才不留遺憾。不過，要我乖乖無限四處跋涉打怪升級收集藥材已經是不可能的，人生苦短，經不起這麼消耗。我重回當年的老路，寫程式解地圖、抓對話，必要時改錢改道具，自由選擇享受自己喜歡的部分而不要變成一場苦行。快四十年過去，我現在已非當年初識 BASICA 的小菜雞，而是程式技巧成熟的開發老鳥，這兩年還多了 AI 武器在手，感覺像是領著現代化部隊重回古戰場。類似有部老電影<a href="https://zh.wikipedia.org/zh-tw/%E6%9C%80%E5%90%8E%E7%9A%84%E5%80%92%E8%AE%A1%E6%97%B6">碧血長天</a>，尼米茲號航空母艦穿越至珍珠港事件前一天的情節，年輕讀者們應該沒什麼人看過(真想看看 YouTube 有<a href="https://www.youtube.com/watch?v=cQWj26605gc">完整版</a>)，但若說到近期當紅的 AI 短劇「攜械入宋」大家應該就能想像了。</p> <p>用 DOSBox 跑 DOS EXE 動手複雜度較高，我發現有個 <a href="https://github.com/xu4-engine/u4">XU4 開源專案</a>，用現代 C++ 重製了 Ultima IV 的遊戲引擎，配合原始 DOS 資料檔，可以在 Windows/Linux 直接執行遊戲，而遊戲引擎是開源專案，代表我們可以任意修改擴充，運用 AI Coding，動動嘴巴就可以寫出任何想要的破解功能。在 XU4 加入網路呼叫與接收功能，另外用 Python + <a href="https://docs.python.org/zh-tw/3/library/tkinter.html">tkinter</a>(Python 內建 GUI 工具集)寫一個破解工具，在不同頁籤實作 NPC 對話窺探、地圖顯示、HP/MP/金錢/武器/防具/物品修改器、存檔管理工具，與 XU4 之間透過 UDP 傳輸溝通，消除遊戲枯燥乏味的環節，玩起來更有趣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214966598298.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639309214968623781.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639309214970584851.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639309214972567078.webp"></p> <p>程式是丟給 AI 寫的，細節不值一提，人知道架構與運作原理，真要介入不至於毫無頭緒就夠了，這大概就是我現在面對非重要性日常程式工具的態度。</p> <p data-slug="revisit-ultima-4" data-fbimg="https://i.postimg.cc/bNSfRVDH/thumbnail.jpg#1280#720"> </p>]]>
-    </description>
-    <content:encoded><![CDATA[<p>之前提過我迷上寫程式，有一大原因源自學生時代為了破解 RPG 遊戲，用 BASIC 寫程式從資料檔抓地圖、偷看對話找線索，跟修改進度存檔加 HP/MP 加錢加道具。到後來本末倒置，花在寫程式的時間是玩遊戲的十倍，但驚喜發現樂趣也變十倍，自此深陷其中無法自拔，寫程式成了我的興趣、技能，和賴以維生的本事，直到三十多年後 AI 問世，風雲變色... (算了，先不提傷心事) 延伸閱讀：<a href="/blog/tetris-dos-game/">超級任務 - 修復三十年前自製 ASCII 版俄羅斯方塊</a></p> <p>而當年我最瘋的遊戲非創世紀 (Ultima) 莫屬，我是從創世紀四入坑的，那時沒有網路，也沒認識很會玩電腦的同學朋友，對 RPG 一無所知，純粹就是學校在光華商場旁邊，三不五時可以去逛電腦店買遊戲回家玩精訊跟智冠那種一片磁碟片 80 元、兩片 150 元、三片 230 元的遊戲回家玩。(幾十年後才知那些根本是盜版，<a href="https://www.sfoxstudio.com/10403/">盜版遊戲拷貝小弟的故事</a>)</p> <p>某年元旦剛好有幾天連假，想說還沒玩過 RPG，憑著封面挑了創世紀四 (天人合一) 回家，理由是感覺內容豐富比較耐玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" alt="thumbnail"><br> (在骨灰集散地找到<a href="https://endlessfight.org/discuz/forum.php?mod=viewthread&amp;tid=2194&amp;extra">完整說明書掃描</a>，好懷念)</p> <p>記得很清楚，從沒玩過類似遊戲，一頭栽進去發現根本被傳送到另一個世界，數不盡的 NPC，每個人有名字有故事，在廣闊的 Britannia 大陸四處奔波蒐集材料解謎解任務，還慢慢理解這遊戲不是打怪升級就能破關，你還得施捨乞丐捐血救人誠實不欺不貪不取，當個聖人才能拿到通關入場券。總之，那幾天除了吃飯跟累到不得不睡，我沒離開過電腦，幾天後假期結束回到現實恍如隔世... 後來因為錯過重要資訊找錯方向，開始鬼打牆一直無法推展進度，我開始朝另個方向發展，寫程式解析遊戲檔案看地圖找線索，偷改遊戲存檔加錢加糧升級變強，意外學會另一種領域的技能，而現在許多射茶包查問題的技巧，也是在當年就養成的。</p> <p>只是當時沒有網路資訊少，也沒有社群可以分享切磋，術德兼修之路太磨人又久攻不下，後來遇到其他好玩新遊戲，創四就被我棄坑了，始終沒破關。</p> <p>前陣子因為創世紀原作者 Garriott 計劃於 35 年著作權期滿後無償收回權利，為此 EA 決定把握機會賺最後一筆，在 Steam 跟 GOG 重新上架了全套 Ultima，價格還下殺到白菜價，我就一口氣把年少時光曾玩過的<a href="https://www.facebook.com/share/p/1GxR8eYwdM/">創四 ~ 創七全部買回來</a>珍藏。</p> <p>惦記著創四還沒有破關，或許還是該認真把劇情走完，人生才不留遺憾。不過，要我乖乖無限四處跋涉打怪升級收集藥材已經是不可能的，人生苦短，經不起這麼消耗。我重回當年的老路，寫程式解地圖、抓對話，必要時改錢改道具，自由選擇享受自己喜歡的部分而不要變成一場苦行。快四十年過去，我現在已非當年初識 BASICA 的小菜雞，而是程式技巧成熟的開發老鳥，這兩年還多了 AI 武器在手，感覺像是領著現代化部隊重回古戰場。類似有部老電影<a href="https://zh.wikipedia.org/zh-tw/%E6%9C%80%E5%90%8E%E7%9A%84%E5%80%92%E8%AE%A1%E6%97%B6">碧血長天</a>，尼米茲號航空母艦穿越至珍珠港事件前一天的情節，年輕讀者們應該沒什麼人看過(真想看看 YouTube 有<a href="https://www.youtube.com/watch?v=cQWj26605gc">完整版</a>)，但若說到近期當紅的 AI 短劇「攜械入宋」大家應該就能想像了。</p> <p>用 DOSBox 跑 DOS EXE 動手複雜度較高，我發現有個 <a href="https://github.com/xu4-engine/u4">XU4 開源專案</a>，用現代 C++ 重製了 Ultima IV 的遊戲引擎，配合原始 DOS 資料檔，可以在 Windows/Linux 直接執行遊戲，而遊戲引擎是開源專案，代表我們可以任意修改擴充，運用 AI Coding，動動嘴巴就可以寫出任何想要的破解功能。在 XU4 加入網路呼叫與接收功能，另外用 Python + <a href="https://docs.python.org/zh-tw/3/library/tkinter.html">tkinter</a>(Python 內建 GUI 工具集)寫一個破解工具，在不同頁籤實作 NPC 對話窺探、地圖顯示、HP/MP/金錢/武器/防具/物品修改器、存檔管理工具，與 XU4 之間透過 UDP 傳輸溝通，消除遊戲枯燥乏味的環節，玩起來更有趣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214966598298.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639309214968623781.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639309214970584851.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639309214972567078.webp"></p> <p>程式是丟給 AI 寫的，細節不值一提，人知道架構與運作原理，真要介入不至於毫無頭緒就夠了，這大概就是我現在面對非重要性日常程式工具的態度。</p> <p data-slug="revisit-ultima-4" data-fbimg="https://i.postimg.cc/bNSfRVDH/thumbnail.jpg#1280#720"> </p>]]></content:encoded>
-    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg"/>
-          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639309214964731744.jpg" medium="image"/>
-    <pubDate>Sun, 22 Nov 2026 05:15:05 GMT</pubDate>
-  </item><item>
-    <title><![CDATA[使用羅技賽車方向盤操作程式]]></title>
-    <link>https://blog.darkthread.net/blog/logitech-wingman-formula/</link>
-    <itunes:title><![CDATA[使用羅技賽車方向盤操作程式]]></itunes:title>
-    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p>之前在臉書社群拾荒撿了網友不要的古董級的初代羅技賽車方向盤(WingMan Formula 黃色款，1998 年出生，含油門煞車踏板)，想說接 ESP32 用它玩無線遙控車應該很好玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" alt="thumbnail"><br> <a href="https://www.reddit.com/r/simracing/comments/pwmwqt/were_these_the_official_pedals_of_the_logitech/">照片來源</a></p> <p>但到手後也沒測試過就丟在角落吃灰擱了好幾年，最近斷捨離重新盤點，看它挺佔空間便想檢查一下，若是壞掉的就丟掉。搖動方向盤聽到內部有零件咔咔聲，偶爾會從縫隙掉出黃色塑膠小碎塊，推測是某個零件脆化碎化，拆開沒看到，可能整個零件已粉碎消失，至少不會再咔咔響跟掉噴裝，呵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639308696338694393.jpg" alt="thumbnail"></p> <p>方向盤有附 25 PIN 序列埠接頭轉 USB，插上電腦，令人驚喜的是 Windows 11 居然可直接認出它 (但換個角度，連 30 年前的裝置都要繼續支援，Windows 的時代包袱真大 😛)，用主控台 joy.cpl 管理測試，進退檔撥片無法使用(不確定是壞了還是需要特殊方法讀取)，方向盤油門煞車跟四顆鈕都正常。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639308696340512395.webp"></p> <p>那可以用它玩賽車嗎？問了 AI，發現居然有個 GPL 開源賽車遊戲 - <a href="https://www.speed-dreams.org/">Speed Dreams</a>，用我的 i5 12 代內顯也能跑，就醬，沒多花半毛錢，我體驗了用專用方向盤玩賽車遊戲的感覺，哈~ (但瞧這駕駛技術，很明顯我不配擁有它 XD)</p> <p><a href="https://www.youtube.com/watch?v=RENh36BDpp0">Speed Dreams 試玩</a></p> <p>那麼，我可以寫支 C# 程式用它當輸入嗎？Windows Runtime（WinRT）API 內建型別 <a href="https://learn.microsoft.com/zh-tw/uwp/api/windows.gaming.input.rawgamecontroller?WT.mc_id=DOP-MVP-37580">Windows.Gaming.Input.RawGameController</a> 方便存取遊戲控制器輸入，透過 GetCurrentReading() 可讀取按鈕、開關及軸等三種陣列，就這麼簡單。</p> <pre><code>// 使用 Windows.Gaming.Input.RawGameController 可直接讀取系統內建 HID 驅動之裝置
-using Windows.Gaming.Input;
-// 鎖定 Logitech WingMan Formula (Yellow) 的 Vendor ID 與 Product ID
-const ushort LogitechVid = 0x046D;
-const ushort WingmanFormulaYellowPid = 0xC202;
-RawGameController? wheel = null;
-using var found = new ManualResetEventSlim();
-void TryPick(RawGameController c)
-{
-// 限定 Logitech WingMan Formula (Yellow)
-if (c.HardwareVendorId == LogitechVid &amp;&amp; c.HardwareProductId == WingmanFormulaYellowPid)
-{
-wheel = c;
-found.Set();
-}
-}
-// 先掛事件，允許 foreach 後加入的裝置有機會被捕捉，若還是沒找到就等三秒
-RawGameController.RawGameControllerAdded += (_, c) =&gt; TryPick(c);
-foreach (var c in RawGameController.RawGameControllers) TryPick(c);
-if (!found.Wait(TimeSpan.FromSeconds(3)) || wheel is null)
-{
-Console.WriteLine("找不到 WingMan Formula (Yellow)。目前偵測到的控制器：");
-foreach (var c in RawGameController.RawGameControllers)
-Console.WriteLine($"  {c.DisplayName}  VID={c.HardwareVendorId:X4} PID={c.HardwareProductId:X4}");
-return;
-}
-var buttons = new bool[wheel.ButtonCount];
-var switches = new GameControllerSwitchPosition[wheel.SwitchCount];
-var axes = new double[wheel.AxisCount];
-Console.Clear();
-Console.CursorVisible = false;
-Console.WriteLine($"{wheel.DisplayName}");
-Console.WriteLine($"Axes={wheel.AxisCount}  Buttons={wheel.ButtonCount}  Switches={wheel.SwitchCount}   (Ctrl+C 結束)");
-Console.WriteLine();
-var running = true;
-Console.CancelKeyPress += (_, e) =&gt; { e.Cancel = true; running = false; };
-while (running)
-{
-// 讀取目前的按鈕、開關與軸狀態，有可能為快照值未更新，可由 timestamp 判斷是否新資料
-ulong timestamp = wheel.GetCurrentReading(buttons, switches, axes);
-Console.SetCursorPosition(0, 3);
-// 軸的原始值範圍是 0.0 ~ 1.0；方向盤通常是 Axis 0，另轉成 -1 ~ +1 方便看中心
-for (int i = 0; i &lt; axes.Length; i++)
-{
-double v = axes[i];
-string bar = new string('#', (int)Math.Round(v * 40)).PadRight(40, '.');
-Console.WriteLine($"Axis {i}: {v,6:0.000}  ({v * 2 - 1,6:+0.000;-0.000})  [{bar}]");
-}
-// 按鈕編號以 1 起算，與 joy.cpl 的顯示一致
-Console.Write("Buttons: ");
-for (int i = 0; i &lt; buttons.Length; i++)
-Console.Write(buttons[i] ? $"[{i + 1}] " : $" {i + 1}  ");
-Console.WriteLine();
-for (int i = 0; i &lt; switches.Length; i++)
-Console.WriteLine($"Switch {i}: {switches[i],-12}");
-Console.WriteLine($"Timestamp: {timestamp}        ");
-Thread.Sleep(16); // 約 60 Hz 輪詢
-}
-Console.CursorVisible = true;
-</code></pre> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639308696342270364.webp"></p> <p>再來，就是一句話叫 AI 寫個用方向盤控制的賽車遊戲了~ (順便試了先前做的 <a href="/blog/hello-photino-net/">Photino + Vue</a> Skill)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639308696344122258.webp"></p> <p>花了大約 15 分鐘，驗收!</p> <p><a href="https://www.youtube.com/watch?v=MAe4F7FU2b4">Vibe Coding 賽車遊戲</a></p> <p data-slug="logitech-wingman-formula" data-title-en="From Dusty Junk to Racing Rig: Reading a 1998 Logitech Wheel with C#" data-catg=".NET" data-fbimg="https://i.postimg.cc/CMHQWYND/image.png#1263#774">Revived a 1998 Logitech WingMan Formula Yellow wheel rescued from a Facebook giveaway. Windows 11 recognized it instantly. I tested it with joy.cpl, raced in the open-source Speed Dreams, read its inputs in C# via RawGameController, and had AI build a wheel-controlled racing game in 15 minutes.</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p>之前在臉書社群拾荒撿了網友不要的古董級的初代羅技賽車方向盤(WingMan Formula 黃色款，1998 年出生，含油門煞車踏板)，想說接 ESP32 用它玩無線遙控車應該很好玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" alt="thumbnail"><br> <a href="https://www.reddit.com/r/simracing/comments/pwmwqt/were_these_the_official_pedals_of_the_logitech/">照片來源</a></p> <p>但到手後也沒測試過就丟在角落吃灰擱了好幾年，最近斷捨離重新盤點，看它挺佔空間便想檢查一下，若是壞掉的就丟掉。搖動方向盤聽到內部有零件咔咔聲，偶爾會從縫隙掉出黃色塑膠小碎塊，推測是某個零件脆化碎化，拆開沒看到，可能整個零件已粉碎消失，至少不會再咔咔響跟掉噴裝，呵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639308696338694393.jpg" alt="thumbnail"></p> <p>方向盤有附 25 PIN 序列埠接頭轉 USB，插上電腦，令人驚喜的是 Windows 11 居然可直接認出它 (但換個角度，連 30 年前的裝置都要繼續支援，Windows 的時代包袱真大 😛)，用主控台 joy.cpl 管理測試，進退檔撥片無法使用(不確定是壞了還是需要特殊方法讀取)，方向盤油門煞車跟四顆鈕都正常。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639308696340512395.webp"></p> <p>那可以用它玩賽車嗎？問了 AI，發現居然有個 GPL 開源賽車遊戲 - <a href="https://www.speed-dreams.org/">Speed Dreams</a>，用我的 i5 12 代內顯也能跑，就醬，沒多花半毛錢，我體驗了用專用方向盤玩賽車遊戲的感覺，哈~ (但瞧這駕駛技術，很明顯我不配擁有它 XD)</p> <p><a href="https://www.youtube.com/watch?v=RENh36BDpp0">Speed Dreams 試玩</a></p> <p>那麼，我可以寫支 C# 程式用它當輸入嗎？Windows Runtime（WinRT）API 內建型別 <a href="https://learn.microsoft.com/zh-tw/uwp/api/windows.gaming.input.rawgamecontroller?WT.mc_id=DOP-MVP-37580">Windows.Gaming.Input.RawGameController</a> 方便存取遊戲控制器輸入，透過 GetCurrentReading() 可讀取按鈕、開關及軸等三種陣列，就這麼簡單。</p> <pre><code>// 使用 Windows.Gaming.Input.RawGameController 可直接讀取系統內建 HID 驅動之裝置
-using Windows.Gaming.Input;
-// 鎖定 Logitech WingMan Formula (Yellow) 的 Vendor ID 與 Product ID
-const ushort LogitechVid = 0x046D;
-const ushort WingmanFormulaYellowPid = 0xC202;
-RawGameController? wheel = null;
-using var found = new ManualResetEventSlim();
-void TryPick(RawGameController c)
-{
-// 限定 Logitech WingMan Formula (Yellow)
-if (c.HardwareVendorId == LogitechVid &amp;&amp; c.HardwareProductId == WingmanFormulaYellowPid)
-{
-wheel = c;
-found.Set();
-}
-}
-// 先掛事件，允許 foreach 後加入的裝置有機會被捕捉，若還是沒找到就等三秒
-RawGameController.RawGameControllerAdded += (_, c) =&gt; TryPick(c);
-foreach (var c in RawGameController.RawGameControllers) TryPick(c);
-if (!found.Wait(TimeSpan.FromSeconds(3)) || wheel is null)
-{
-Console.WriteLine("找不到 WingMan Formula (Yellow)。目前偵測到的控制器：");
-foreach (var c in RawGameController.RawGameControllers)
-Console.WriteLine($"  {c.DisplayName}  VID={c.HardwareVendorId:X4} PID={c.HardwareProductId:X4}");
-return;
-}
-var buttons = new bool[wheel.ButtonCount];
-var switches = new GameControllerSwitchPosition[wheel.SwitchCount];
-var axes = new double[wheel.AxisCount];
-Console.Clear();
-Console.CursorVisible = false;
-Console.WriteLine($"{wheel.DisplayName}");
-Console.WriteLine($"Axes={wheel.AxisCount}  Buttons={wheel.ButtonCount}  Switches={wheel.SwitchCount}   (Ctrl+C 結束)");
-Console.WriteLine();
-var running = true;
-Console.CancelKeyPress += (_, e) =&gt; { e.Cancel = true; running = false; };
-while (running)
-{
-// 讀取目前的按鈕、開關與軸狀態，有可能為快照值未更新，可由 timestamp 判斷是否新資料
-ulong timestamp = wheel.GetCurrentReading(buttons, switches, axes);
-Console.SetCursorPosition(0, 3);
-// 軸的原始值範圍是 0.0 ~ 1.0；方向盤通常是 Axis 0，另轉成 -1 ~ +1 方便看中心
-for (int i = 0; i &lt; axes.Length; i++)
-{
-double v = axes[i];
-string bar = new string('#', (int)Math.Round(v * 40)).PadRight(40, '.');
-Console.WriteLine($"Axis {i}: {v,6:0.000}  ({v * 2 - 1,6:+0.000;-0.000})  [{bar}]");
-}
-// 按鈕編號以 1 起算，與 joy.cpl 的顯示一致
-Console.Write("Buttons: ");
-for (int i = 0; i &lt; buttons.Length; i++)
-Console.Write(buttons[i] ? $"[{i + 1}] " : $" {i + 1}  ");
-Console.WriteLine();
-for (int i = 0; i &lt; switches.Length; i++)
-Console.WriteLine($"Switch {i}: {switches[i],-12}");
-Console.WriteLine($"Timestamp: {timestamp}        ");
-Thread.Sleep(16); // 約 60 Hz 輪詢
-}
-Console.CursorVisible = true;
-</code></pre> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639308696342270364.webp"></p> <p>再來，就是一句話叫 AI 寫個用方向盤控制的賽車遊戲了~ (順便試了先前做的 <a href="/blog/hello-photino-net/">Photino + Vue</a> Skill)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639308696344122258.webp"></p> <p>花了大約 15 分鐘，驗收!</p> <p><a href="https://www.youtube.com/watch?v=MAe4F7FU2b4">Vibe Coding 賽車遊戲</a></p> <p data-slug="logitech-wingman-formula" data-title-en="From Dusty Junk to Racing Rig: Reading a 1998 Logitech Wheel with C#" data-catg=".NET" data-fbimg="https://i.postimg.cc/CMHQWYND/image.png#1263#774">Revived a 1998 Logitech WingMan Formula Yellow wheel rescued from a Facebook giveaway. Windows 11 recognized it instantly. I tested it with joy.cpl, raced in the open-source Speed Dreams, read its inputs in C# via RawGameController, and had AI build a wheel-controlled racing game in 15 minutes.</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p>之前在臉書社群拾荒撿了網友不要的古董級的初代羅技賽車方向盤(WingMan Formula 黃色款，1998 年出生，含油門煞車踏板)，想說接 ESP32 用它玩無線遙控車應該很好玩。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" alt="thumbnail"><br> <a href="https://www.reddit.com/r/simracing/comments/pwmwqt/were_these_the_official_pedals_of_the_logitech/">照片來源</a></p> <p>但到手後也沒測試過就丟在角落吃灰擱了好幾年，最近斷捨離重新盤點，看它挺佔空間便想檢查一下，若是壞掉的就丟掉。搖動方向盤聽到內部有零件咔咔聲，偶爾會從縫隙掉出黃色塑膠小碎塊，推測是某個零件脆化碎化，拆開沒看到，可能整個零件已粉碎消失，至少不會再咔咔響跟掉噴裝，呵。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639308696338694393.jpg" alt="thumbnail"></p> <p>方向盤有附 25 PIN 序列埠接頭轉 USB，插上電腦，令人驚喜的是 Windows 11 居然可直接認出它 (但換個角度，連 30 年前的裝置都要繼續支援，Windows 的時代包袱真大 😛)，用主控台 joy.cpl 管理測試，進退檔撥片無法使用(不確定是壞了還是需要特殊方法讀取)，方向盤油門煞車跟四顆鈕都正常。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639308696340512395.webp"></p> <p>那可以用它玩賽車嗎？問了 AI，發現居然有個 GPL 開源賽車遊戲 - <a href="https://www.speed-dreams.org/">Speed Dreams</a>，用我的 i5 12 代內顯也能跑，就醬，沒多花半毛錢，我體驗了用專用方向盤玩賽車遊戲的感覺，哈~ (但瞧這駕駛技術，很明顯我不配擁有它 XD)</p> <p><a href="https://www.youtube.com/watch?v=RENh36BDpp0">Speed Dreams 試玩</a></p> <p>那麼，我可以寫支 C# 程式用它當輸入嗎？Windows Runtime（WinRT）API 內建型別 <a href="https://learn.microsoft.com/zh-tw/uwp/api/windows.gaming.input.rawgamecontroller?WT.mc_id=DOP-MVP-37580">Windows.Gaming.Input.RawGameController</a> 方便存取遊戲控制器輸入，透過 GetCurrentReading() 可讀取按鈕、開關及軸等三種陣列，就這麼簡單。</p> <pre><code>// 使用 Windows.Gaming.Input.RawGameController 可直接讀取系統內建 HID 驅動之裝置
-using Windows.Gaming.Input;
-// 鎖定 Logitech WingMan Formula (Yellow) 的 Vendor ID 與 Product ID
-const ushort LogitechVid = 0x046D;
-const ushort WingmanFormulaYellowPid = 0xC202;
-RawGameController? wheel = null;
-using var found = new ManualResetEventSlim();
-void TryPick(RawGameController c)
-{
-// 限定 Logitech WingMan Formula (Yellow)
-if (c.HardwareVendorId == LogitechVid &amp;&amp; c.HardwareProductId == WingmanFormulaYellowPid)
-{
-wheel = c;
-found.Set();
-}
-}
-// 先掛事件，允許 foreach 後加入的裝置有機會被捕捉，若還是沒找到就等三秒
-RawGameController.RawGameControllerAdded += (_, c) =&gt; TryPick(c);
-foreach (var c in RawGameController.RawGameControllers) TryPick(c);
-if (!found.Wait(TimeSpan.FromSeconds(3)) || wheel is null)
-{
-Console.WriteLine("找不到 WingMan Formula (Yellow)。目前偵測到的控制器：");
-foreach (var c in RawGameController.RawGameControllers)
-Console.WriteLine($"  {c.DisplayName}  VID={c.HardwareVendorId:X4} PID={c.HardwareProductId:X4}");
-return;
-}
-var buttons = new bool[wheel.ButtonCount];
-var switches = new GameControllerSwitchPosition[wheel.SwitchCount];
-var axes = new double[wheel.AxisCount];
-Console.Clear();
-Console.CursorVisible = false;
-Console.WriteLine($"{wheel.DisplayName}");
-Console.WriteLine($"Axes={wheel.AxisCount}  Buttons={wheel.ButtonCount}  Switches={wheel.SwitchCount}   (Ctrl+C 結束)");
-Console.WriteLine();
-var running = true;
-Console.CancelKeyPress += (_, e) =&gt; { e.Cancel = true; running = false; };
-while (running)
-{
-// 讀取目前的按鈕、開關與軸狀態，有可能為快照值未更新，可由 timestamp 判斷是否新資料
-ulong timestamp = wheel.GetCurrentReading(buttons, switches, axes);
-Console.SetCursorPosition(0, 3);
-// 軸的原始值範圍是 0.0 ~ 1.0；方向盤通常是 Axis 0，另轉成 -1 ~ +1 方便看中心
-for (int i = 0; i &lt; axes.Length; i++)
-{
-double v = axes[i];
-string bar = new string('#', (int)Math.Round(v * 40)).PadRight(40, '.');
-Console.WriteLine($"Axis {i}: {v,6:0.000}  ({v * 2 - 1,6:+0.000;-0.000})  [{bar}]");
-}
-// 按鈕編號以 1 起算，與 joy.cpl 的顯示一致
-Console.Write("Buttons: ");
-for (int i = 0; i &lt; buttons.Length; i++)
-Console.Write(buttons[i] ? $"[{i + 1}] " : $" {i + 1}  ");
-Console.WriteLine();
-for (int i = 0; i &lt; switches.Length; i++)
-Console.WriteLine($"Switch {i}: {switches[i],-12}");
-Console.WriteLine($"Timestamp: {timestamp}        ");
-Thread.Sleep(16); // 約 60 Hz 輪詢
-}
-Console.CursorVisible = true;
-</code></pre> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639308696342270364.webp"></p> <p>再來，就是一句話叫 AI 寫個用方向盤控制的賽車遊戲了~ (順便試了先前做的 <a href="/blog/hello-photino-net/">Photino + Vue</a> Skill)</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639308696344122258.webp"></p> <p>花了大約 15 分鐘，驗收!</p> <p><a href="https://www.youtube.com/watch?v=MAe4F7FU2b4">Vibe Coding 賽車遊戲</a></p> <p data-slug="logitech-wingman-formula" data-title-en="From Dusty Junk to Racing Rig: Reading a 1998 Logitech Wheel with C#" data-catg=".NET" data-fbimg="https://i.postimg.cc/CMHQWYND/image.png#1263#774">Revived a 1998 Logitech WingMan Formula Yellow wheel rescued from a Facebook giveaway. Windows 11 recognized it instantly. I tested it with joy.cpl, raced in the open-source Speed Dreams, read its inputs in C# via RawGameController, and had AI build a wheel-controlled racing game in 15 minutes.</p>]]></content:encoded>
-    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg"/>
-          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639308696335324619.jpg" medium="image"/>
-    <pubDate>Sat, 21 Nov 2026 14:48:47 GMT</pubDate>
   </item></channel>
 </rss>
