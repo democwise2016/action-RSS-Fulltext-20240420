@@ -30,6 +30,21 @@
     </itunes:owner>
     <itunes:image href="https://blog.darkthread.net/img/icon512x512.png"/>
 <item>
+    <title><![CDATA[GitHub Copilot Token 使用量深入分析小工具]]></title>
+    <link>https://blog.darkthread.net/blog/ghc-token-report/</link>
+    <itunes:title><![CDATA[GitHub Copilot Token 使用量深入分析小工具]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<p>前天介紹過微軟有個 <a href="/blog/ghc-cli-dashboard/">Copilot CLI Usage Dashboard</a> 工具可以分析 GitHub Copilot 交談資料，統計各專案、各模型的 Token 使用量及成本分析，有助於了解不同任務類別、工作方式的 Token 消耗速度，找出更省錢更有效率的使用方式。</p> <p>但這個工具依賴 Python，未必所有環境都有安裝，而操作時要分兩次下指令再自己開 HTML 檔看結果，稱不上方便好用。最要命的是，它雖然有列出消耗 Token 最多的前 20 次交談，卻無法直接檢視交談內容，深入分析過程做了哪些動作這麼燒 Token。真想了解，必須用 VS Code 找到對應專案的 Chat 歷史清單再點開查看。</p> <p>我理想中的分析方式，應該是從排行榜看到某次任務消耗大量 Token，點開便能查看詳細內容，這樣才稱得上方便。</p> <p>那就自己寫一個吧，不，是自己叫 AI 寫一個。於是我用 .NET 寫了一個桌面版 GitHub Copilot Token 分析報表，用的是先前介紹過的 <a href="/blog/hello-photino-net/">Photino.NET</a>，編譯成 Self-Contained 單一檔案只有 39.7MB 大小，客戶端不需要安裝 .NET Runtime 或 .NET SDK，複製單一檔案即可使用，蠻方便的。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"></p> <p>Photino.NET 封裝了 WebView2 (Windows 10 / Windows 11 都有內建)，使用體驗跟 Tauri 相近，重點是只需 .NET SDK、可下載 NuGet 就能建置，不必為了裝 Rust 工具鏈額外申請，對一些上網受限制但已有 .NET 開發工具的企業環境格外友善。而編譯只需幾秒鐘，不會狂吃 CPU 也不會吃掉 GB 級的 SSD 空間，跟 Tauri 相比是一大優點。</p> <p>報表部分原則上照搬 Python 版邏輯及呈現，但是改成程式一啟動就自動掃描、分析、看報表：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639330294629360508.webp"></p> <p>順手加上中英文雙語系，以及淺色深色主題切換：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639330294633243701.webp"></p> <p>最值得一提的是任務清單的項目名稱加上了連結，點選檢視詳細交談內容：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639330294635361083.webp"></p> <p>每組交談任務可分為多回合，我加了一個浮動式清單顯示各回合的 Token 用量，方便找出 Token 大戶優先檢查：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639330294637671224.webp"></p> <p>各回合的內容呈現則是仿照 VS Code Chat 視窗的解析呈現邏輯，每回合結尾有該回合使用的模型以及 Token 用量統計，而內容包含工具呼叫、思考內心戲、執行指令等所有細節，可用以拼湊推敲哪些作業會耗用較多 Token。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig6_639330294640063323.webp"></p> <p>這是個出錯不會出人命的簡單應用，結果正確與否肉眼可辨，所以就放心大膽不看 Code 全丟給 AI 寫，我負責努力天馬行空亂出點子叫 AI 生出來。原來，這就是當慣老闆的美妙感覺... XD</p> <p>專案已推上 <a href="https://github.com/darkthread/ghc-token-report">GitHub</a>，需要的同學請自取，發現問題或有想到建議可發 Issue。</p> <p data-slug="ghc-token-report" data-title-en="Drill Into Every Token: A .NET Desktop GitHub Copilot Token Report Built with Photino.NET" data-catg=".NET" data-fbimg="https://i.postimg.cc/mgq0xFqS/thumbnail.webp#1280#720">Microsoft's Python-based Copilot CLI Usage Dashboard can't show conversation details. I had AI build a .NET desktop alternative with Photino.NET. It's a 39.7MB single-file app that scans automatically on launch, offers a bilingual UI and dark mode, and lets you open each session round by round to see what consumed tokens.</p>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<p>前天介紹過微軟有個 <a href="/blog/ghc-cli-dashboard/">Copilot CLI Usage Dashboard</a> 工具可以分析 GitHub Copilot 交談資料，統計各專案、各模型的 Token 使用量及成本分析，有助於了解不同任務類別、工作方式的 Token 消耗速度，找出更省錢更有效率的使用方式。</p> <p>但這個工具依賴 Python，未必所有環境都有安裝，而操作時要分兩次下指令再自己開 HTML 檔看結果，稱不上方便好用。最要命的是，它雖然有列出消耗 Token 最多的前 20 次交談，卻無法直接檢視交談內容，深入分析過程做了哪些動作這麼燒 Token。真想了解，必須用 VS Code 找到對應專案的 Chat 歷史清單再點開查看。</p> <p>我理想中的分析方式，應該是從排行榜看到某次任務消耗大量 Token，點開便能查看詳細內容，這樣才稱得上方便。</p> <p>那就自己寫一個吧，不，是自己叫 AI 寫一個。於是我用 .NET 寫了一個桌面版 GitHub Copilot Token 分析報表，用的是先前介紹過的 <a href="/blog/hello-photino-net/">Photino.NET</a>，編譯成 Self-Contained 單一檔案只有 39.7MB 大小，客戶端不需要安裝 .NET Runtime 或 .NET SDK，複製單一檔案即可使用，蠻方便的。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"></p> <p>Photino.NET 封裝了 WebView2 (Windows 10 / Windows 11 都有內建)，使用體驗跟 Tauri 相近，重點是只需 .NET SDK、可下載 NuGet 就能建置，不必為了裝 Rust 工具鏈額外申請，對一些上網受限制但已有 .NET 開發工具的企業環境格外友善。而編譯只需幾秒鐘，不會狂吃 CPU 也不會吃掉 GB 級的 SSD 空間，跟 Tauri 相比是一大優點。</p> <p>報表部分原則上照搬 Python 版邏輯及呈現，但是改成程式一啟動就自動掃描、分析、看報表：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639330294629360508.webp"></p> <p>順手加上中英文雙語系，以及淺色深色主題切換：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639330294633243701.webp"></p> <p>最值得一提的是任務清單的項目名稱加上了連結，點選檢視詳細交談內容：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639330294635361083.webp"></p> <p>每組交談任務可分為多回合，我加了一個浮動式清單顯示各回合的 Token 用量，方便找出 Token 大戶優先檢查：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639330294637671224.webp"></p> <p>各回合的內容呈現則是仿照 VS Code Chat 視窗的解析呈現邏輯，每回合結尾有該回合使用的模型以及 Token 用量統計，而內容包含工具呼叫、思考內心戲、執行指令等所有細節，可用以拼湊推敲哪些作業會耗用較多 Token。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig6_639330294640063323.webp"></p> <p>這是個出錯不會出人命的簡單應用，結果正確與否肉眼可辨，所以就放心大膽不看 Code 全丟給 AI 寫，我負責努力天馬行空亂出點子叫 AI 生出來。原來，這就是當慣老闆的美妙感覺... XD</p> <p>專案已推上 <a href="https://github.com/darkthread/ghc-token-report">GitHub</a>，需要的同學請自取，發現問題或有想到建議可發 Issue。</p> <p data-slug="ghc-token-report" data-title-en="Drill Into Every Token: A .NET Desktop GitHub Copilot Token Report Built with Photino.NET" data-catg=".NET" data-fbimg="https://i.postimg.cc/mgq0xFqS/thumbnail.webp#1280#720">Microsoft's Python-based Copilot CLI Usage Dashboard can't show conversation details. I had AI build a .NET desktop alternative with Photino.NET. It's a 39.7MB single-file app that scans automatically on launch, offers a bilingual UI and dark mode, and lets you open each session round by round to see what consumed tokens.</p>]]>
+    </description>
+    <content:encoded><![CDATA[<p>前天介紹過微軟有個 <a href="/blog/ghc-cli-dashboard/">Copilot CLI Usage Dashboard</a> 工具可以分析 GitHub Copilot 交談資料，統計各專案、各模型的 Token 使用量及成本分析，有助於了解不同任務類別、工作方式的 Token 消耗速度，找出更省錢更有效率的使用方式。</p> <p>但這個工具依賴 Python，未必所有環境都有安裝，而操作時要分兩次下指令再自己開 HTML 檔看結果，稱不上方便好用。最要命的是，它雖然有列出消耗 Token 最多的前 20 次交談，卻無法直接檢視交談內容，深入分析過程做了哪些動作這麼燒 Token。真想了解，必須用 VS Code 找到對應專案的 Chat 歷史清單再點開查看。</p> <p>我理想中的分析方式，應該是從排行榜看到某次任務消耗大量 Token，點開便能查看詳細內容，這樣才稱得上方便。</p> <p>那就自己寫一個吧，不，是自己叫 AI 寫一個。於是我用 .NET 寫了一個桌面版 GitHub Copilot Token 分析報表，用的是先前介紹過的 <a href="/blog/hello-photino-net/">Photino.NET</a>，編譯成 Self-Contained 單一檔案只有 39.7MB 大小，客戶端不需要安裝 .NET Runtime 或 .NET SDK，複製單一檔案即可使用，蠻方便的。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"></p> <p>Photino.NET 封裝了 WebView2 (Windows 10 / Windows 11 都有內建)，使用體驗跟 Tauri 相近，重點是只需 .NET SDK、可下載 NuGet 就能建置，不必為了裝 Rust 工具鏈額外申請，對一些上網受限制但已有 .NET 開發工具的企業環境格外友善。而編譯只需幾秒鐘，不會狂吃 CPU 也不會吃掉 GB 級的 SSD 空間，跟 Tauri 相比是一大優點。</p> <p>報表部分原則上照搬 Python 版邏輯及呈現，但是改成程式一啟動就自動掃描、分析、看報表：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639330294629360508.webp"></p> <p>順手加上中英文雙語系，以及淺色深色主題切換：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639330294633243701.webp"></p> <p>最值得一提的是任務清單的項目名稱加上了連結，點選檢視詳細交談內容：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639330294635361083.webp"></p> <p>每組交談任務可分為多回合，我加了一個浮動式清單顯示各回合的 Token 用量，方便找出 Token 大戶優先檢查：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639330294637671224.webp"></p> <p>各回合的內容呈現則是仿照 VS Code Chat 視窗的解析呈現邏輯，每回合結尾有該回合使用的模型以及 Token 用量統計，而內容包含工具呼叫、思考內心戲、執行指令等所有細節，可用以拼湊推敲哪些作業會耗用較多 Token。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig6_639330294640063323.webp"></p> <p>這是個出錯不會出人命的簡單應用，結果正確與否肉眼可辨，所以就放心大膽不看 Code 全丟給 AI 寫，我負責努力天馬行空亂出點子叫 AI 生出來。原來，這就是當慣老闆的美妙感覺... XD</p> <p>專案已推上 <a href="https://github.com/darkthread/ghc-token-report">GitHub</a>，需要的同學請自取，發現問題或有想到建議可發 Issue。</p> <p data-slug="ghc-token-report" data-title-en="Drill Into Every Token: A .NET Desktop GitHub Copilot Token Report Built with Photino.NET" data-catg=".NET" data-fbimg="https://i.postimg.cc/mgq0xFqS/thumbnail.webp#1280#720">Microsoft's Python-based Copilot CLI Usage Dashboard can't show conversation details. I had AI build a .NET desktop alternative with Photino.NET. It's a 39.7MB single-file app that scans automatically on launch, offers a bilingual UI and dark mode, and lets you open each session round by round to see what consumed tokens.</p>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp" medium="image"/>
+    <pubDate>Wed, 16 Dec 2026 14:45:33 GMT</pubDate>
+  </item><item>
     <title><![CDATA[GitHub Copilot 的 Token 都花到哪裡去？]]></title>
     <link>https://blog.darkthread.net/blog/ghc-cli-dashboard/</link>
     <itunes:title><![CDATA[GitHub Copilot 的 Token 都花到哪裡去？]]></itunes:title>
@@ -378,101 +393,5 @@ return new CallToolResult { Content = [new TextContentBlock { Text = "對 block 
     <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639321287595153331.jpg"/>
           <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639321287595153331.jpg" medium="image"/>
     <pubDate>Sun, 06 Dec 2026 04:38:16 GMT</pubDate>
-  </item><item>
-    <title><![CDATA[服務上網免固定 IP 免開 443 防火牆 - 好用的 Cloudflare Tunnel]]></title>
-    <link>https://blog.darkthread.net/blog/cloudflare-tunnel/</link>
-    <itunes:title><![CDATA[服務上網免固定 IP 免開 443 防火牆 - 好用的 Cloudflare Tunnel]]></itunes:title>
-    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
-mcp-fetch:
-build: .
-image: mcp-fetch
-container_name: mcp-fetch
-restart: unless-stopped
-# 不對主機開 port，只能經由同網路的 cloudflared 連入（ClientIpHeader 才不會被偽造）
-# 本機測試時可暫時打開：
-# ports:
-#   - "127.0.0.1:8080:8080"
-environment:
-# 金鑰寫在同目錄的 .env（MCP_API_KEY=...），不要寫進 appsettings.json
-Security__ApiKey: ${MCP_API_KEY:?請在 .env 設定 MCP_API_KEY}
-# 走 Cloudflare Tunnel 時，真實來源 IP 在這個 header
-Security__ClientIpHeader: CF-Connecting-IP
-volumes:
-- ./appsettings.json:/app/appsettings.json:ro
-cloudflared:
-image: cloudflare/cloudflared:latest
-container_name: mcp-fetch-tunnel
-restart: unless-stopped
-command: tunnel --no-autoupdate run
-environment:
-# Tunnel token 寫在 .env（CF_TUNNEL_TOKEN=...）
-TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
-depends_on:
-- mcp-fetch
-</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudflare-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
-mcp-fetch:
-build: .
-image: mcp-fetch
-container_name: mcp-fetch
-restart: unless-stopped
-# 不對主機開 port，只能經由同網路的 cloudflared 連入（ClientIpHeader 才不會被偽造）
-# 本機測試時可暫時打開：
-# ports:
-#   - "127.0.0.1:8080:8080"
-environment:
-# 金鑰寫在同目錄的 .env（MCP_API_KEY=...），不要寫進 appsettings.json
-Security__ApiKey: ${MCP_API_KEY:?請在 .env 設定 MCP_API_KEY}
-# 走 Cloudflare Tunnel 時，真實來源 IP 在這個 header
-Security__ClientIpHeader: CF-Connecting-IP
-volumes:
-- ./appsettings.json:/app/appsettings.json:ro
-cloudflared:
-image: cloudflare/cloudflared:latest
-container_name: mcp-fetch-tunnel
-restart: unless-stopped
-command: tunnel --no-autoupdate run
-environment:
-# Tunnel token 寫在 .env（CF_TUNNEL_TOKEN=...）
-TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
-depends_on:
-- mcp-fetch
-</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudflare-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p>昨天研究 <a href="/blog/cloudflare-quick-tunnel/">Web 臨時對外開 HTTPS 端點</a> 時發現 <a href="https://developers.cloudflare.com/tunnel/">Cloudflare Tunnel</a> 這個好物，有個很方便的應用情境 - 網站不需要公開 IP (意思是伺服器放家裡走接一般寬頻也行，連固定 IP 都不用)、不必開 80/443 Port 防火牆，就能對外提供 HTTPS 服務。</p> <p>這篇說的情境跟昨天說的 Quick Tunnel 臨時性開發測試應用不同，指的是已有註冊網域名稱，想用固定 URL 長期提供服務的場合，例如：LINE API 或 Slack API 的 Webhook。要用 Cloudflare 的前提是已註冊 Cloudflare 帳號 (免費帳號即可) 並將 DNS 交給 Cloudflare 托管。</p> <p>從控制台 Networking &gt; Tunnels 選 Create Tunnel，輸入名稱，接著依作業系統或 Docker，安裝 cloudflared 並取得 Token。cloudflared 建立連線後，最下方會顯示 Tunnel connected successfully。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"></p> <p>我用自製 MCP Service 當例子，準備放在<a href="/blog/n100-mini-server/">迷你家用伺服器 N100</a>(Debian 13) 執行，伺服器在內網沒設防火牆開放外部存取也沒申請 TLS 憑證，用 Docker Compose 同時跑 ASP.NET Core MCP Service 及 cloudflared 容器是最省事的做法，docker-compose.yml 的寫法如下：</p> <pre><code>services:
-mcp-fetch:
-build: .
-image: mcp-fetch
-container_name: mcp-fetch
-restart: unless-stopped
-# 不對主機開 port，只能經由同網路的 cloudflared 連入（ClientIpHeader 才不會被偽造）
-# 本機測試時可暫時打開：
-# ports:
-#   - "127.0.0.1:8080:8080"
-environment:
-# 金鑰寫在同目錄的 .env（MCP_API_KEY=...），不要寫進 appsettings.json
-Security__ApiKey: ${MCP_API_KEY:?請在 .env 設定 MCP_API_KEY}
-# 走 Cloudflare Tunnel 時，真實來源 IP 在這個 header
-Security__ClientIpHeader: CF-Connecting-IP
-volumes:
-- ./appsettings.json:/app/appsettings.json:ro
-cloudflared:
-image: cloudflare/cloudflared:latest
-container_name: mcp-fetch-tunnel
-restart: unless-stopped
-command: tunnel --no-autoupdate run
-environment:
-# Tunnel token 寫在 .env（CF_TUNNEL_TOKEN=...）
-TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?請在 .env 設定 CF_TUNNEL_TOKEN}
-depends_on:
-- mcp-fetch
-</code></pre> <p>docker-compose.yml 同時包含 cloudflared 與 MCP 容器，cloudflared 使用 TUNNEL_TOKEN 參數主動連上 Cloudflare 邊緣節點(走 7844 Port，這條出去的路必須是通的)建立傳輸通道，Docker Compose 預設為 Bridge 網路模式，cloudflared 可使用容器名稱 mcp-fetch 取代 IP，用 <code>http://mcp-fetch:8080</code> 連上 MCP 網站。因此 mcp-fetch 不需要像一般做法指定 ports，整個 Docker Compose 甚至整台機器不需要對外開放任何 IP 及 Port：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639316464069741251.webp"></p> <p>Cloudflare 怎麼知道要將 <code>https://mcp.my-domain.net</code> 的流量導到這裡？在 Tunnel / Routes 介面要新增一個 Published application 設定，Service URL 填 <code>http://mcp-fetch:8080/</code>，Cloudflare 會把要給 <code>mcp.my-domain.net</code> 的請求導向該 Tunnel 的邊緣節點，以 Reverse Proxy 方式轉成對 <code>mcp-fetch:8080</code> 的請求，走 Tunnel 經過 cloudflared 轉到 mcp-fetch 容器，魔法完成!</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639316464071760177.webp"></p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639316464073684419.webp"></p> <p>簡單總結，如果你有註冊網域名稱要跑公開網站，Cloudflare 提供免費 DNS 託管及 <a href="/blog/get-realip-for-cloudflare-rp/">HTTPS 反向代理伺服器</a>，可將真實 IP 藏起來，網站 443 Port 只對 Cloudflare 公開，TLS 憑證交給 Cloudflare 處理，靜態檔案還可套用 CDN 快取，節省你的對外頻寬；若你連 443 Port 都不想對外開放，甚至伺服器是放在連固定 IP 都沒有的家用寬頻網路，安裝 cloudflared 服務或 Docker 主動連上 Cloudflare Tunnel 即可實現願望。</p> <p data-slug="cloudflare-tunnel" data-title-en="Cloudflare Tunnel: Serve HTTPS from Home with No Public IP or Open Ports" data-catg="Web Development" data-fbimg="https://cdn.pixabay.com/photo/2015/10/22/11/48/france-1001063_1280.jpg#1280#720">Cloudflare Tunnel and Docker Compose let you publish a home-hosted ASP.NET Core MCP service over HTTPS on a fixed domain, with no public IP and no open ports. cloudflared connects outbound to Cloudflare, which reverse-proxies requests through the tunnel to your container.</p>]]></content:encoded>
-    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp"/>
-          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639316464067749722.webp" medium="image"/>
-    <pubDate>Mon, 30 Nov 2026 14:22:59 GMT</pubDate>
   </item></channel>
 </rss>
