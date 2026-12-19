@@ -3,7 +3,7 @@
     <title><![CDATA[Ivon的部落格[RSS+]]]></title>
     <link>https://ivonblog.com/index.xml</link>
     <image>
-      <url>https://fastly.picsum.photos/id/525/800/800.jpg?hmac=9s3J9eBYonz5VfETxmM5Yyl_OAePyZ-xqr-fYzex0Cg</url>
+      <url>https://fastly.picsum.photos/id/999/800/800.jpg?hmac=rZrOJFKcyKk9VlHsLhCrsSUV-YR5kjmjpbJBXazcrw8</url>
       <title>Ivon的部落格[RSS+]</title>
       <link>https://ivonblog.com/index.xml</link>
     </image>
@@ -28,7 +28,7 @@
     <itunes:owner>
       <itunes:name><![CDATA[Ivon的部落格[RSS+]]]></itunes:name>
     </itunes:owner>
-    <itunes:image href="https://fastly.picsum.photos/id/525/800/800.jpg?hmac=9s3J9eBYonz5VfETxmM5Yyl_OAePyZ-xqr-fYzex0Cg"/>
+    <itunes:image href="https://fastly.picsum.photos/id/999/800/800.jpg?hmac=rZrOJFKcyKk9VlHsLhCrsSUV-YR5kjmjpbJBXazcrw8"/>
 <item>
     <title><![CDATA[約翰·佩里·巴洛《網際網路獨立宣言》 正體中文版]]></title>
     <link>https://ivonblog.com/posts/a-declaration-of-the-independence-of-cyberspace/</link>
@@ -2012,95 +2012,5 @@ February 8, 1996</p>]]></content:encoded>
     <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-bf6a51535b.webp"/>
           <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-bf6a51535b.webp" medium="image"/>
     <pubDate>Wed, 09 Dec 2026 23:00:00 +0800</pubDate>
-  </item><item>
-    <title><![CDATA[用東方油庫里解說apt與apt-get的差別]]></title>
-    <link>https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/</link>
-    <itunes:title><![CDATA[用東方油庫里解說apt與apt-get的差別]]></itunes:title>
-    <itunes:author><![CDATA[infoivonblog.nkfjt@aleeas.com (Ivon Huang)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"></a></p>
-<p>一個連博麗神社門口掃地巫女都想知道的問題：為什麼Ubuntu有分「apt」和「apt-get」的指令？
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-779573b040.webp">
-<p>靈夢：「apt」和「apt-get」這兩個不是一樣的東西嗎？</p>
-<p>魔理沙：問的好啊！其實不一樣，而且不是apt比較新，apt-get就該被取代的關係。Ubuntu是基於Debian開發的，自然就繼承了apt工具。因為歷史原因，舊的apt-get和新的apt工具並存於現在的系統，依照用途使用適合的工具。</p>
-<p>靈夢：原來如此！完全不懂。</p>
-<p>魔理沙：其實啊，Debian約在PC-98東方舊五作的時代就出現了喔。</p>
-<p>靈夢：這麼古老啊！不好的回憶出現了。</p>
-<p>魔理沙：Linux開發者要分發軟體，就會將軟體打包為套件。名為「.deb」的套件打包格式早在1993年就出現了。Debian早期使用dpkg和dselect等工具管理.deb套件。套件安裝和套件搜尋分別由不同的指令負責。這種分工的感覺讓人想到同時代的Slackware呢，儘管兩個系統的套件管理架構並不相同。話說都Slackware 15了，它的pkgtools到現在仍不會自動幫你處理依賴關係QQ。</p>
-<p>1998年進階包裝工具APT專案開始發展，1999年Debian 2.1正式引入APT，稱之為libapt-pkg函式庫，之後逐漸加入了apt-get、apt-cache等命令列工具作為前端去操作，此時設計的理念依然是一個指令負責一個工作。</p>
-<p>至於現在熟悉的獨立apt指令，則是2014年才推出的新前端。在2015年，隨著Debian 8發表後加入apt，取代apt-get成為預設套件管理工具。它整合了apt-get、apt-cache的常用功能，提供更友善的互動式操作介面，例如彩色輸出和進度條，並會提示你哪些套件衝突。這裡的友善是指操作的容易性，並不是說apt有漂亮的GUI，它依然是CLI工具呀。</p>
-<p>靈夢：所以apt-get是比較好用的apt？</p>
-<p>魔理沙：可以這麼說。但是，apt並沒有取代apt-get。兩者是基於相同核心函式庫libapt-pkg的不同命令列前端。apt面向一般使用者，apt-get則保留了較穩定的命令列介面，適合script和自動化部署。</p>
-<p>具體來說，apt-get和apt的指令同樣輸出為sdtout，但前者是純文字，與Linux指令的pipe操作相容性佳，適合跑script或者在Dockerfile裡面執行，自動化操作，十分穩定。</p>
-<p>apt的話輸出格式則常常變化，所以你才會在pipe apt輸出給其他指令的時候看到：<code>WARNING: apt does not have a stable CLI interface. Use with caution in scripts.</code>。</p>
-<p>為了相容性以及script用途考量，到現在Debian 13還保留apt-get時代的工具。</p>
-<p>靈夢：真是古老！</p>
-<p>魔理沙：在apt之外，還有aptitude、Nala、Wajig等工具意圖提供更好的套件管理體驗，但都沒有成為主流。只有Ubuntu強推的「Snap」成功的逐步消滅apt了。Snap是全新套件格式，完全顛覆了apt和deb的管理模式，未來Ubuntu 30.04將全面用Snap取代apt。不過Debian依然沒有放棄apt的計劃。</p>
-<p>靈夢：Ubuntu是什麼異變嗎！那麼為什麼Debian不乾脆移除apt-get，全面改用apt呢？</p>
-<p>魔理沙：問的好，根據<a href="https://debian-handbook.info/" target="_blank">《Debian Administrator’s Handbook》</a>一書中寫道，apt的公開介面可以為了改善互動體驗而持續變更，但apt-get的命令列介面則透過明確定義，承諾維持向後相容性，不會任意進行破壞性修改。</p>
-<p>因此，Debian官方推薦一般使用者使用apt，撰寫script時則使用apt-get。在最新的Ubuntu 26.04，或者說近10年以來基於Debian開發的系統，你沒有必要使用apt-get或者dpkg指令去操作了，大部分情況用apt就好。</p>
-<p>舊版dpkg和apt-get的指令，多半能改寫為apt的版本。例如不需要用<code>dpkg -i ./*.deb</code> 安裝野生deb檔了。直接<code>apt install ./*.deb</code>就可以。除非真的遇到很刁鑽的依賴問題，或者要用上古的script安裝東西，才要dpkg和apt-get出馬。</p>
-<p>靈夢：也就是說～apt是給人類用的，apt-get是給機器人用的啦！</p>
-<hr>
-<p>寫到一半發現這篇文章適合用油庫里ゆっくり方式呈現。在Linux可以用eSpeak合成機械音解說，再用Kdenlive剪輯。不過我只用GIMP做了第一幀的概念圖。</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p><a href="https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"></a></p>
-<p>一個連博麗神社門口掃地巫女都想知道的問題：為什麼Ubuntu有分「apt」和「apt-get」的指令？
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-779573b040.webp">
-<p>靈夢：「apt」和「apt-get」這兩個不是一樣的東西嗎？</p>
-<p>魔理沙：問的好啊！其實不一樣，而且不是apt比較新，apt-get就該被取代的關係。Ubuntu是基於Debian開發的，自然就繼承了apt工具。因為歷史原因，舊的apt-get和新的apt工具並存於現在的系統，依照用途使用適合的工具。</p>
-<p>靈夢：原來如此！完全不懂。</p>
-<p>魔理沙：其實啊，Debian約在PC-98東方舊五作的時代就出現了喔。</p>
-<p>靈夢：這麼古老啊！不好的回憶出現了。</p>
-<p>魔理沙：Linux開發者要分發軟體，就會將軟體打包為套件。名為「.deb」的套件打包格式早在1993年就出現了。Debian早期使用dpkg和dselect等工具管理.deb套件。套件安裝和套件搜尋分別由不同的指令負責。這種分工的感覺讓人想到同時代的Slackware呢，儘管兩個系統的套件管理架構並不相同。話說都Slackware 15了，它的pkgtools到現在仍不會自動幫你處理依賴關係QQ。</p>
-<p>1998年進階包裝工具APT專案開始發展，1999年Debian 2.1正式引入APT，稱之為libapt-pkg函式庫，之後逐漸加入了apt-get、apt-cache等命令列工具作為前端去操作，此時設計的理念依然是一個指令負責一個工作。</p>
-<p>至於現在熟悉的獨立apt指令，則是2014年才推出的新前端。在2015年，隨著Debian 8發表後加入apt，取代apt-get成為預設套件管理工具。它整合了apt-get、apt-cache的常用功能，提供更友善的互動式操作介面，例如彩色輸出和進度條，並會提示你哪些套件衝突。這裡的友善是指操作的容易性，並不是說apt有漂亮的GUI，它依然是CLI工具呀。</p>
-<p>靈夢：所以apt-get是比較好用的apt？</p>
-<p>魔理沙：可以這麼說。但是，apt並沒有取代apt-get。兩者是基於相同核心函式庫libapt-pkg的不同命令列前端。apt面向一般使用者，apt-get則保留了較穩定的命令列介面，適合script和自動化部署。</p>
-<p>具體來說，apt-get和apt的指令同樣輸出為sdtout，但前者是純文字，與Linux指令的pipe操作相容性佳，適合跑script或者在Dockerfile裡面執行，自動化操作，十分穩定。</p>
-<p>apt的話輸出格式則常常變化，所以你才會在pipe apt輸出給其他指令的時候看到：<code>WARNING: apt does not have a stable CLI interface. Use with caution in scripts.</code>。</p>
-<p>為了相容性以及script用途考量，到現在Debian 13還保留apt-get時代的工具。</p>
-<p>靈夢：真是古老！</p>
-<p>魔理沙：在apt之外，還有aptitude、Nala、Wajig等工具意圖提供更好的套件管理體驗，但都沒有成為主流。只有Ubuntu強推的「Snap」成功的逐步消滅apt了。Snap是全新套件格式，完全顛覆了apt和deb的管理模式，未來Ubuntu 30.04將全面用Snap取代apt。不過Debian依然沒有放棄apt的計劃。</p>
-<p>靈夢：Ubuntu是什麼異變嗎！那麼為什麼Debian不乾脆移除apt-get，全面改用apt呢？</p>
-<p>魔理沙：問的好，根據<a href="https://debian-handbook.info/" target="_blank">《Debian Administrator’s Handbook》</a>一書中寫道，apt的公開介面可以為了改善互動體驗而持續變更，但apt-get的命令列介面則透過明確定義，承諾維持向後相容性，不會任意進行破壞性修改。</p>
-<p>因此，Debian官方推薦一般使用者使用apt，撰寫script時則使用apt-get。在最新的Ubuntu 26.04，或者說近10年以來基於Debian開發的系統，你沒有必要使用apt-get或者dpkg指令去操作了，大部分情況用apt就好。</p>
-<p>舊版dpkg和apt-get的指令，多半能改寫為apt的版本。例如不需要用<code>dpkg -i ./*.deb</code> 安裝野生deb檔了。直接<code>apt install ./*.deb</code>就可以。除非真的遇到很刁鑽的依賴問題，或者要用上古的script安裝東西，才要dpkg和apt-get出馬。</p>
-<p>靈夢：也就是說～apt是給人類用的，apt-get是給機器人用的啦！</p>
-<hr>
-<p>寫到一半發現這篇文章適合用油庫里ゆっくり方式呈現。在Linux可以用eSpeak合成機械音解說，再用Kdenlive剪輯。不過我只用GIMP做了第一幀的概念圖。</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p><a href="https://ivonblog.com/posts/apt-vs-apt-get-yukkuri/featured.webp" target="_blank"><img src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"></a></p>
-<p>一個連博麗神社門口掃地巫女都想知道的問題：為什麼Ubuntu有分「apt」和「apt-get」的指令？
-</p>
-<img fetchpriority="low" src="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-779573b040.webp">
-<p>靈夢：「apt」和「apt-get」這兩個不是一樣的東西嗎？</p>
-<p>魔理沙：問的好啊！其實不一樣，而且不是apt比較新，apt-get就該被取代的關係。Ubuntu是基於Debian開發的，自然就繼承了apt工具。因為歷史原因，舊的apt-get和新的apt工具並存於現在的系統，依照用途使用適合的工具。</p>
-<p>靈夢：原來如此！完全不懂。</p>
-<p>魔理沙：其實啊，Debian約在PC-98東方舊五作的時代就出現了喔。</p>
-<p>靈夢：這麼古老啊！不好的回憶出現了。</p>
-<p>魔理沙：Linux開發者要分發軟體，就會將軟體打包為套件。名為「.deb」的套件打包格式早在1993年就出現了。Debian早期使用dpkg和dselect等工具管理.deb套件。套件安裝和套件搜尋分別由不同的指令負責。這種分工的感覺讓人想到同時代的Slackware呢，儘管兩個系統的套件管理架構並不相同。話說都Slackware 15了，它的pkgtools到現在仍不會自動幫你處理依賴關係QQ。</p>
-<p>1998年進階包裝工具APT專案開始發展，1999年Debian 2.1正式引入APT，稱之為libapt-pkg函式庫，之後逐漸加入了apt-get、apt-cache等命令列工具作為前端去操作，此時設計的理念依然是一個指令負責一個工作。</p>
-<p>至於現在熟悉的獨立apt指令，則是2014年才推出的新前端。在2015年，隨著Debian 8發表後加入apt，取代apt-get成為預設套件管理工具。它整合了apt-get、apt-cache的常用功能，提供更友善的互動式操作介面，例如彩色輸出和進度條，並會提示你哪些套件衝突。這裡的友善是指操作的容易性，並不是說apt有漂亮的GUI，它依然是CLI工具呀。</p>
-<p>靈夢：所以apt-get是比較好用的apt？</p>
-<p>魔理沙：可以這麼說。但是，apt並沒有取代apt-get。兩者是基於相同核心函式庫libapt-pkg的不同命令列前端。apt面向一般使用者，apt-get則保留了較穩定的命令列介面，適合script和自動化部署。</p>
-<p>具體來說，apt-get和apt的指令同樣輸出為sdtout，但前者是純文字，與Linux指令的pipe操作相容性佳，適合跑script或者在Dockerfile裡面執行，自動化操作，十分穩定。</p>
-<p>apt的話輸出格式則常常變化，所以你才會在pipe apt輸出給其他指令的時候看到：<code>WARNING: apt does not have a stable CLI interface. Use with caution in scripts.</code>。</p>
-<p>為了相容性以及script用途考量，到現在Debian 13還保留apt-get時代的工具。</p>
-<p>靈夢：真是古老！</p>
-<p>魔理沙：在apt之外，還有aptitude、Nala、Wajig等工具意圖提供更好的套件管理體驗，但都沒有成為主流。只有Ubuntu強推的「Snap」成功的逐步消滅apt了。Snap是全新套件格式，完全顛覆了apt和deb的管理模式，未來Ubuntu 30.04將全面用Snap取代apt。不過Debian依然沒有放棄apt的計劃。</p>
-<p>靈夢：Ubuntu是什麼異變嗎！那麼為什麼Debian不乾脆移除apt-get，全面改用apt呢？</p>
-<p>魔理沙：問的好，根據<a href="https://debian-handbook.info/" target="_blank">《Debian Administrator’s Handbook》</a>一書中寫道，apt的公開介面可以為了改善互動體驗而持續變更，但apt-get的命令列介面則透過明確定義，承諾維持向後相容性，不會任意進行破壞性修改。</p>
-<p>因此，Debian官方推薦一般使用者使用apt，撰寫script時則使用apt-get。在最新的Ubuntu 26.04，或者說近10年以來基於Debian開發的系統，你沒有必要使用apt-get或者dpkg指令去操作了，大部分情況用apt就好。</p>
-<p>舊版dpkg和apt-get的指令，多半能改寫為apt的版本。例如不需要用<code>dpkg -i ./*.deb</code> 安裝野生deb檔了。直接<code>apt install ./*.deb</code>就可以。除非真的遇到很刁鑽的依賴問題，或者要用上古的script安裝東西，才要dpkg和apt-get出馬。</p>
-<p>靈夢：也就是說～apt是給人類用的，apt-get是給機器人用的啦！</p>
-<hr>
-<p>寫到一半發現這篇文章適合用油庫里ゆっくり方式呈現。在Linux可以用eSpeak合成機械音解說，再用Kdenlive剪輯。不過我只用GIMP做了第一幀的概念圖。</p>]]></content:encoded>
-    <itunes:image href="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp"/>
-          <media:content url="https://democwise2016.github.io/action-RSS-Fulltext-20240420/file-cache/ivonblog.com-9000b6e122.webp" medium="image"/>
-    <pubDate>Tue, 08 Dec 2026 20:00:46 +0800</pubDate>
   </item></channel>
 </rss>
