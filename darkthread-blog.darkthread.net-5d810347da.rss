@@ -30,6 +30,477 @@
     </itunes:owner>
     <itunes:image href="https://blog.darkthread.net/img/icon512x512.png"/>
 <item>
+    <title><![CDATA[要求 Azure GPT/Claude API 上網查資料再回答]]></title>
+    <link>https://blog.darkthread.net/blog/aoai-w-websearch/</link>
+    <itunes:title><![CDATA[要求 Azure GPT/Claude API 上網查資料再回答]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<div data-version="2"><p>使用 Claude 或 ChatGPT 網站或 App 聊天，上網查資料功能都是內建的，吩咐一聲 AI 便會自己上網爬文彙整給結論，完全不勞我們費心。但如果是自己寫程式呼叫 API，想讓模型具備上網搜尋能力，便有些眉角需要留意。花了點時間研究，以下是心得。</p> <p>首先，LLM 模型只會思考推理，上網搜尋或讀取網頁都要靠工具（Tool Calling）。我踩到一個雷是有些範例程式、AI 寫的程式還在用 OpenAI /v1/chat/completions API，工具調用能力較弱無法上網（應改用 /v1/responses）；Anthropic API 是另一套體系，LiteLLM 為 Claude 封裝 /v1/chat/completions 相容介面時加入了一個 <code>web_search_options</code> 參數，導致我得到「Claude 模型能上網、Azure 的 GPT 模型因存取受限辦不到」的錯誤結論，研究了一圈才弄明白。<br> 延伸閱讀：<a href="/blog/chat-completion-n-responses/">笨問題 - OpenAI 模型的「聊天完成」跟「回應」是什麼意思？</a></p> <p>提供模型上網查詢能力的工具，術語叫 <a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/web-search?WT.mc_id=DOP-MVP-37580" target="_blank">Web Search</a>，微軟之前是用 Grounding with Bing，現在則逐步升級至 Web IQ。Web Search 會依次數計費，每次推理可能會查 0 到多次，次數由模型自己決定，<a href="https://learn.microsoft.com/en-us/web-iq/resources/pricing?WT.mc_id=DOP-MVP-37580" target="_blank">Web IQ / Web Search</a> 目前的價格為每 1,000 次 API 呼叫收美金 $7，每次查詢大約台幣兩毛錢。Claude 的 <a href="https://platform.claude.com/docs/zh-TW/agents-and-tools/tool-use/web-search-tool" target="_blank">Web Search Tool</a>，也是要另外計費的，每 1,000 次搜尋 $10 美元，另加搜尋所產生內容的標準 token 費用。</p> <p>想讓 Azure GPT 模型上網搜尋，程式可以這樣寫：</p> <pre><code><span>using</span> System.Net.Http.Json;
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"api-key"</span>,
+Environment.GetEnvironmentVariable(<span>"AZURE_OPENAI_API_KEY"</span>));
+<span>var</span> resp = <span>await</span> http.PostAsJsonAsync(
+<span>"https://YOUR-RESOURCE.openai.azure.com/openai/v1/responses"</span>,
+<span>new</span>
+{
+model = <span>"gpt-5.5"</span>,
+tools = <span>new</span> <span>object</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+},
+tool_choice = <span>"auto"</span>, <span>// 改成 "required" 可強制使用工具</span>
+input = <span>"介紹關於 SHA-512 碰撞之最新研究成果"</span>
+});
+Console.WriteLine(<span>await</span> resp.Content.ReadAsStringAsync());
+</code></pre> <p>type 一般指定 <code>web_search</code> 使用 Web IQ，支援 GPT-4 以後的模型(範例以 gpt-5.5 為例)，另有 <code>web_search_preview</code> 工具，官方已不建議用。</p> <p>依模型與推理強度可分成三種用法：</p> <ul><li>不搭配推理：查詢直接交給工具，速度最快。</li> <li>搭配推理模型：例如 gpt-5.5 將 <code>reasoning.effort</code> 設為 medium 或 high，由模型自行規劃、反覆搜尋，速度較慢。</li> <li>Deep research：使用 gpt-5.5 配 <code>reasoning.effort</code> high、xhigh，可多步驟讀取大量網頁，跑上數分鐘。</li></ul> <p>回傳 output 陣列會有 <code>web_search_call</code> (動作分為 search、open_page、find_in_page)、<code>message</code>，推理模型則再多一個 <code>reasoning</code>，內文在 <code>message</code> 的 <code>content[0].text</code>，引用放在 annotations，型別為 <code>url_citation</code>（含網址、標題及對應內文字元起訖位置）。</p> <p>計費可參考 <code>tool_usage.web_search.num_requests</code>，但文件有說不能拿 search 動作數或 <code>web_search_call</code> 項目數直接精算價格，就是看個大概。</p> <p>可調整參數如下：</p> <ul><li><code>user_location</code>：<code>country</code> (ISO 代碼)、<code>city</code>、<code>region</code>、<code>timezone</code> (IANA 格式)。</li> <li><code>filters.allowed_domains</code>、<code>filters.blocked_domains</code>：可列舉開放或禁止名單，上限 100 筆，網址前綴可省略。</li> <li><code>include</code>：<code>web_search_call.action.sources</code> 取回來源網址，<code>web_search_call.results</code> 取回搜尋片段(僅限推理模型)。</li> <li>圖片搜尋：<code>search_content_types</code>、<code>image_settings.max_results</code>、<code>image_settings.caption</code>。</li></ul> <p>Azure GPT 推理模型會自動使用 <code>open_page</code>、<code>find_in_page</code> 讀網頁，但不保證為即時內容，有可能來自快取，且結果不會出現在 <code>web_search_call.results</code>。</p> <p>需留意，使用 Web Search 資料可能被送出 Azure 合規邊界，依 <a href="https://www.microsoft.com/en-us/webiq/webiq-legal?WT.mc_id=DOP-MVP-37580" target="_blank">Web IQ 使用條款</a>及 <a href="https://www.microsoft.com/en-us/privacy/privacystatement?WT.mc_id=DOP-MVP-37580" target="_blank">Microsoft 隱私聲明</a>處理。若企業不希望開發人員啟用，具 Owner 或 Contributor 權限的管理者可封鎖整個訂閱的 <code>web_search</code>。</p> <p>Claude 的話，若只給 web_search，主要由搜尋結果的頁面摘錄推理；搭配 web_fetch 讀取全文的組合，官方稱為 cite-then-fetch；若希望模型讀取網頁全文或 PDF，則要在 tools 一併加上 <a href="https://platform.claude.com/docs/zh-TW/agents-and-tools/tool-use/web-fetch-tool" target="_blank"><code>web_fetch</code></a> ，但預設也會啟用快取。</p> <pre><code><span>"tools"</span><span>:</span> <span>[</span>
+<span>{</span> <span>"type"</span><span>:</span> <span>"web_search_20260318"</span><span>,</span> <span>"name"</span><span>:</span> <span>"web_search"</span><span>,</span> <span>"max_uses"</span><span>:</span> <span>3</span> <span>}</span><span>,</span>
+<span>{</span> <span>"type"</span><span>:</span> <span>"web_fetch_20260209"</span><span>,</span> <span>"name"</span><span>:</span> <span>"web_fetch"</span><span>,</span>
+<span>"max_uses"</span><span>:</span> <span>5</span><span>,</span> <span>"max_content_tokens"</span><span>:</span> <span>30000</span> <span>}</span>
+<span>]</span>
+</code></pre> <p>最後，分別用 GPT-6.1 Sol 及 Sonnet 5.6 實作包含 Web Search 的 API 查詢結束這回合。（過往這類第三方 API 應用程式的起手式，多是引用官方程式庫不要自己寫，但到了 AI 時代標準大變。若邏輯不複雜、安全容錯與效能要求不高，叫 AI 從頭實作可降低對第三方程式庫的依賴，獲得最大的自主修改調整彈性，如何取捨可自行拿捏。）</p> <pre><code><span>using</span> System.Net.Http.Json;
+<span>using</span> System.Text.Json;
+<span>using</span> System.Text.Json.Nodes;
+<span>internal</span> <span>static</span> <span>class</span> <span>GptTester</span>
+{
+<span><span>internal</span> <span>static</span> <span>async</span> Task <span>RunAsync</span>(<span><span>string</span> input</span>)</span>
+{
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"api-key"</span>,
+Environment.GetEnvironmentVariable(<span>"AZURE_OPENAI_API_KEY"</span>));
+<span>// TODO：正式應用應加上完整例外處理機制，此處省略</span>
+<span>var</span> resp = <span>await</span> http.PostAsJsonAsync(
+<span>"https://&lt;YOUR-RESOURCE&gt;.openai.azure.com/openai/v1/responses"</span>,
+<span>new</span>
+{
+model = <span>"gpt-6.1-sol"</span>,
+tools = <span>new</span> <span>object</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+},
+tool_choice = <span>"auto"</span>, <span>// 改成 "required" 可強制使用工具</span>
+input
+});
+resp.EnsureSuccessStatusCode();
+<span>var</span> result = <span>await</span> resp.Content.ReadFromJsonAsync&lt;JsonObject&gt;();
+<span>var</span> output = result?[<span>"output"</span>]?.AsArray() ?? <span>throw</span> <span>new</span> JsonException(<span>"缺少 output 陣列。"</span>);
+<span>var</span> messages = output.OfType&lt;JsonObject&gt;()
+.Where(item =&gt; (<span>string</span>?)item[<span>"type"</span>] == <span>"message"</span>)
+.SelectMany(item =&gt; item[<span>"content"</span>]?.AsArray() ?? [])
+.Select(part =&gt; (<span>string</span>?)(part?[<span>"text"</span>] ?? part?[<span>"refusal"</span>]))
+.OfType&lt;<span>string</span>&gt;().ToList();
+<span>var</span> calls = output.OfType&lt;JsonObject&gt;()
+.Where(item =&gt; (<span>string</span>?)item[<span>"type"</span>] == <span>"web_search_call"</span>).ToList();
+Console.WriteLine(<span>"=== AI 回應 ==="</span>);
+Console.WriteLine(messages.Count == <span>0</span> ? <span>"未收到文字回應。"</span> : <span>string</span>.Join(Environment.NewLine, messages));
+Console.WriteLine(<span>$"
+=== web_search 呼叫資訊：共 <span>{calls.Count}</span> 次 ==="</span>);
+<span>foreach</span> (<span>var</span> call <span>in</span> calls)
+{
+Console.WriteLine(<span>$"
+呼叫 ID：<span>{call[<span>"id"</span>]}</span>，狀態：<span>{call[<span>"status"</span>]}</span>"</span>);
+<span>if</span> (call[<span>"action"</span>] <span>is</span> <span>not</span> JsonObject action) <span>continue</span>;
+Console.WriteLine(<span>$"動作：<span>{action[<span>"type"</span>]}</span>"</span>);
+<span>if</span> (action[<span>"queries"</span>] <span>is</span> JsonArray { Count: &gt; <span>0</span> } queries)
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{<span>string</span>.Join(<span>"、"</span>, queries)}</span>"</span>);
+<span>else</span> <span>if</span> (action[<span>"query"</span>] <span>is</span> { } query)
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{query}</span>"</span>);
+<span>if</span> (action[<span>"url"</span>] <span>is</span> { } url) Console.WriteLine(<span>$"網址：<span>{url}</span>"</span>);
+<span>if</span> (action[<span>"pattern"</span>] <span>is</span> { } pattern) Console.WriteLine(<span>$"頁內搜尋：<span>{pattern}</span>"</span>);
+}
+}
+}
+<span>internal</span> <span>static</span> <span>class</span> <span>ClaudeTester</span>
+{
+<span><span>internal</span> <span>static</span> <span>async</span> Task <span>RunAsync</span>(<span><span>string</span> input</span>)</span>
+{
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"x-api-key"</span>, Environment.GetEnvironmentVariable(<span>"ANTHROPIC_API_KEY"</span>));
+http.DefaultRequestHeaders.Add(<span>"anthropic-version"</span>, <span>"2023-06-01"</span>);
+<span>// TODO：正式應用應加上完整例外處理機制，此處省略</span>
+<span>using</span> <span>var</span> response = <span>await</span> http.PostAsJsonAsync(<span>"https://api.anthropic.com/v1/messages"</span>, <span>new</span>
+{
+model = <span>"claude-sonnet-5-6"</span>,
+max_tokens = <span>4096</span>,
+messages = <span>new</span>[] { <span>new</span> { role = <span>"user"</span>, content = input } },
+tools = <span>new</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search_20250305"</span>,
+name = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+}
+});
+<span>var</span> result = <span>await</span> response.Content.ReadFromJsonAsync&lt;JsonObject&gt;();
+<span>if</span> (!response.IsSuccessStatusCode || result?[<span>"content"</span>] <span>is</span> <span>not</span> JsonArray content)
+{
+<span>var</span> error = result?[<span>"error"</span>]?[<span>"message"</span>]?.ToString() ?? <span>"回應缺少 content 陣列。"</span>;
+Console.Error.WriteLine(<span>$"Anthropic API 錯誤 (HTTP <span>{(<span>int</span>)response.StatusCode}</span>)：<span>{error}</span>"</span>);
+<span>return</span>;
+}
+PrintContent(content);
+<span>if</span> (result[<span>"stop_reason"</span>]?.ToString() <span>is</span> <span>"max_tokens"</span> <span>or</span> <span>"pause_turn"</span>)
+Console.Error.WriteLine(<span>$"回應尚未完成：<span>{result[<span>"stop_reason"</span>]}</span>"</span>);
+}
+<span><span>private</span> <span>static</span> <span>void</span> <span>PrintContent</span>(<span>JsonArray content</span>)</span>
+{
+<span>var</span> blocks = content.OfType&lt;JsonObject&gt;().ToList();
+<span>var</span> text = <span>string</span>.Concat(blocks.Where(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"text"</span>)
+.Select(b =&gt; b[<span>"text"</span>]?.ToString()));
+Console.WriteLine(<span>"=== AI 回應 ==="</span>);
+Console.WriteLine(<span>string</span>.IsNullOrWhiteSpace(text) ? <span>"未收到文字回應。"</span> : text);
+<span>// 取得 web_search 呼叫資訊</span>
+<span>var</span> calls = blocks.Where(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"server_tool_use"</span>
+&amp;&amp; b[<span>"name"</span>]?.ToString() == <span>"web_search"</span>).ToList();
+Console.WriteLine(<span>$"
+=== web_search 呼叫資訊：共 <span>{calls.Count}</span> 次 ==="</span>);
+<span>foreach</span> (<span>var</span> call <span>in</span> calls)
+{
+<span>var</span> id = call[<span>"id"</span>]?.ToString();
+Console.WriteLine(<span>$"
+呼叫 ID：<span>{id}</span>"</span>);
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{call[<span>"input"</span>]?[<span>"query"</span>]}</span>"</span>);
+<span>var</span> result = blocks.FirstOrDefault(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"web_search_tool_result"</span>
+&amp;&amp; b[<span>"tool_use_id"</span>]?.ToString() == id)?[<span>"content"</span>];
+<span>if</span> (result <span>is</span> JsonArray sources)
+{
+Console.WriteLine(<span>$"狀態：完成，共 <span>{sources.Count}</span> 筆搜尋結果"</span>);
+<span>foreach</span> (<span>var</span> source <span>in</span> sources.OfType&lt;JsonObject&gt;())
+Console.WriteLine(<span>$"- <span>{source[<span>"title"</span>]}</span>：<span>{source[<span>"url"</span>]}</span>"</span>);
+}
+<span>else</span> <span>if</span> (result <span>is</span> JsonObject error)
+Console.WriteLine(<span>$"搜尋失敗：<span>{error[<span>"error_code"</span>]}</span>"</span>);
+<span>else</span>
+Console.WriteLine(<span>"狀態：未收到搜尋結果。"</span>);
+}
+}
+}
+</code></pre> <p>實測查詢 2027 跨年活動，GPT-6.1 Sol 呼叫了四次 Web Search：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639342356580983488.webp"></p> <p>Claude Sonnet 5.6 只呼叫了一次，回答也較簡短：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639342356589240428.webp"></p> <p>做為對照，移除 tools 選項不指定 web_search 時，Claude Sonnet 5.6 的回答如下，只會基於訓練資料包含的知識回答：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639342356596415562.webp"></p> <p>運用這個技巧，我們就能讓 LLM 上網查資料再回答問題囉～</p> <p data-slug="aoai-w-websearch" data-title-en="Enabling Web Search in Azure OpenAI and Claude APIs" data-catg=".NET" data-fbimg="https://cdn.pixabay.com/photo/2019/08/08/16/51/network-4393368_1280.jpg#1280#720">Learn how to enable web search in Azure OpenAI and Claude APIs using C#. This article covers API differences, tool configuration, pricing, search results, and privacy considerations, with practical examples comparing how both models retrieve and use online information.</p> </div>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<div data-version="2"><p>使用 Claude 或 ChatGPT 網站或 App 聊天，上網查資料功能都是內建的，吩咐一聲 AI 便會自己上網爬文彙整給結論，完全不勞我們費心。但如果是自己寫程式呼叫 API，想讓模型具備上網搜尋能力，便有些眉角需要留意。花了點時間研究，以下是心得。</p> <p>首先，LLM 模型只會思考推理，上網搜尋或讀取網頁都要靠工具（Tool Calling）。我踩到一個雷是有些範例程式、AI 寫的程式還在用 OpenAI /v1/chat/completions API，工具調用能力較弱無法上網（應改用 /v1/responses）；Anthropic API 是另一套體系，LiteLLM 為 Claude 封裝 /v1/chat/completions 相容介面時加入了一個 <code>web_search_options</code> 參數，導致我得到「Claude 模型能上網、Azure 的 GPT 模型因存取受限辦不到」的錯誤結論，研究了一圈才弄明白。<br> 延伸閱讀：<a href="/blog/chat-completion-n-responses/">笨問題 - OpenAI 模型的「聊天完成」跟「回應」是什麼意思？</a></p> <p>提供模型上網查詢能力的工具，術語叫 <a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/web-search?WT.mc_id=DOP-MVP-37580" target="_blank">Web Search</a>，微軟之前是用 Grounding with Bing，現在則逐步升級至 Web IQ。Web Search 會依次數計費，每次推理可能會查 0 到多次，次數由模型自己決定，<a href="https://learn.microsoft.com/en-us/web-iq/resources/pricing?WT.mc_id=DOP-MVP-37580" target="_blank">Web IQ / Web Search</a> 目前的價格為每 1,000 次 API 呼叫收美金 $7，每次查詢大約台幣兩毛錢。Claude 的 <a href="https://platform.claude.com/docs/zh-TW/agents-and-tools/tool-use/web-search-tool" target="_blank">Web Search Tool</a>，也是要另外計費的，每 1,000 次搜尋 $10 美元，另加搜尋所產生內容的標準 token 費用。</p> <p>想讓 Azure GPT 模型上網搜尋，程式可以這樣寫：</p> <pre><code><span>using</span> System.Net.Http.Json;
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"api-key"</span>,
+Environment.GetEnvironmentVariable(<span>"AZURE_OPENAI_API_KEY"</span>));
+<span>var</span> resp = <span>await</span> http.PostAsJsonAsync(
+<span>"https://YOUR-RESOURCE.openai.azure.com/openai/v1/responses"</span>,
+<span>new</span>
+{
+model = <span>"gpt-5.5"</span>,
+tools = <span>new</span> <span>object</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+},
+tool_choice = <span>"auto"</span>, <span>// 改成 "required" 可強制使用工具</span>
+input = <span>"介紹關於 SHA-512 碰撞之最新研究成果"</span>
+});
+Console.WriteLine(<span>await</span> resp.Content.ReadAsStringAsync());
+</code></pre> <p>type 一般指定 <code>web_search</code> 使用 Web IQ，支援 GPT-4 以後的模型(範例以 gpt-5.5 為例)，另有 <code>web_search_preview</code> 工具，官方已不建議用。</p> <p>依模型與推理強度可分成三種用法：</p> <ul><li>不搭配推理：查詢直接交給工具，速度最快。</li> <li>搭配推理模型：例如 gpt-5.5 將 <code>reasoning.effort</code> 設為 medium 或 high，由模型自行規劃、反覆搜尋，速度較慢。</li> <li>Deep research：使用 gpt-5.5 配 <code>reasoning.effort</code> high、xhigh，可多步驟讀取大量網頁，跑上數分鐘。</li></ul> <p>回傳 output 陣列會有 <code>web_search_call</code> (動作分為 search、open_page、find_in_page)、<code>message</code>，推理模型則再多一個 <code>reasoning</code>，內文在 <code>message</code> 的 <code>content[0].text</code>，引用放在 annotations，型別為 <code>url_citation</code>（含網址、標題及對應內文字元起訖位置）。</p> <p>計費可參考 <code>tool_usage.web_search.num_requests</code>，但文件有說不能拿 search 動作數或 <code>web_search_call</code> 項目數直接精算價格，就是看個大概。</p> <p>可調整參數如下：</p> <ul><li><code>user_location</code>：<code>country</code> (ISO 代碼)、<code>city</code>、<code>region</code>、<code>timezone</code> (IANA 格式)。</li> <li><code>filters.allowed_domains</code>、<code>filters.blocked_domains</code>：可列舉開放或禁止名單，上限 100 筆，網址前綴可省略。</li> <li><code>include</code>：<code>web_search_call.action.sources</code> 取回來源網址，<code>web_search_call.results</code> 取回搜尋片段(僅限推理模型)。</li> <li>圖片搜尋：<code>search_content_types</code>、<code>image_settings.max_results</code>、<code>image_settings.caption</code>。</li></ul> <p>Azure GPT 推理模型會自動使用 <code>open_page</code>、<code>find_in_page</code> 讀網頁，但不保證為即時內容，有可能來自快取，且結果不會出現在 <code>web_search_call.results</code>。</p> <p>需留意，使用 Web Search 資料可能被送出 Azure 合規邊界，依 <a href="https://www.microsoft.com/en-us/webiq/webiq-legal?WT.mc_id=DOP-MVP-37580" target="_blank">Web IQ 使用條款</a>及 <a href="https://www.microsoft.com/en-us/privacy/privacystatement?WT.mc_id=DOP-MVP-37580" target="_blank">Microsoft 隱私聲明</a>處理。若企業不希望開發人員啟用，具 Owner 或 Contributor 權限的管理者可封鎖整個訂閱的 <code>web_search</code>。</p> <p>Claude 的話，若只給 web_search，主要由搜尋結果的頁面摘錄推理；搭配 web_fetch 讀取全文的組合，官方稱為 cite-then-fetch；若希望模型讀取網頁全文或 PDF，則要在 tools 一併加上 <a href="https://platform.claude.com/docs/zh-TW/agents-and-tools/tool-use/web-fetch-tool" target="_blank"><code>web_fetch</code></a> ，但預設也會啟用快取。</p> <pre><code><span>"tools"</span><span>:</span> <span>[</span>
+<span>{</span> <span>"type"</span><span>:</span> <span>"web_search_20260318"</span><span>,</span> <span>"name"</span><span>:</span> <span>"web_search"</span><span>,</span> <span>"max_uses"</span><span>:</span> <span>3</span> <span>}</span><span>,</span>
+<span>{</span> <span>"type"</span><span>:</span> <span>"web_fetch_20260209"</span><span>,</span> <span>"name"</span><span>:</span> <span>"web_fetch"</span><span>,</span>
+<span>"max_uses"</span><span>:</span> <span>5</span><span>,</span> <span>"max_content_tokens"</span><span>:</span> <span>30000</span> <span>}</span>
+<span>]</span>
+</code></pre> <p>最後，分別用 GPT-6.1 Sol 及 Sonnet 5.6 實作包含 Web Search 的 API 查詢結束這回合。（過往這類第三方 API 應用程式的起手式，多是引用官方程式庫不要自己寫，但到了 AI 時代標準大變。若邏輯不複雜、安全容錯與效能要求不高，叫 AI 從頭實作可降低對第三方程式庫的依賴，獲得最大的自主修改調整彈性，如何取捨可自行拿捏。）</p> <pre><code><span>using</span> System.Net.Http.Json;
+<span>using</span> System.Text.Json;
+<span>using</span> System.Text.Json.Nodes;
+<span>internal</span> <span>static</span> <span>class</span> <span>GptTester</span>
+{
+<span><span>internal</span> <span>static</span> <span>async</span> Task <span>RunAsync</span>(<span><span>string</span> input</span>)</span>
+{
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"api-key"</span>,
+Environment.GetEnvironmentVariable(<span>"AZURE_OPENAI_API_KEY"</span>));
+<span>// TODO：正式應用應加上完整例外處理機制，此處省略</span>
+<span>var</span> resp = <span>await</span> http.PostAsJsonAsync(
+<span>"https://&lt;YOUR-RESOURCE&gt;.openai.azure.com/openai/v1/responses"</span>,
+<span>new</span>
+{
+model = <span>"gpt-6.1-sol"</span>,
+tools = <span>new</span> <span>object</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+},
+tool_choice = <span>"auto"</span>, <span>// 改成 "required" 可強制使用工具</span>
+input
+});
+resp.EnsureSuccessStatusCode();
+<span>var</span> result = <span>await</span> resp.Content.ReadFromJsonAsync&lt;JsonObject&gt;();
+<span>var</span> output = result?[<span>"output"</span>]?.AsArray() ?? <span>throw</span> <span>new</span> JsonException(<span>"缺少 output 陣列。"</span>);
+<span>var</span> messages = output.OfType&lt;JsonObject&gt;()
+.Where(item =&gt; (<span>string</span>?)item[<span>"type"</span>] == <span>"message"</span>)
+.SelectMany(item =&gt; item[<span>"content"</span>]?.AsArray() ?? [])
+.Select(part =&gt; (<span>string</span>?)(part?[<span>"text"</span>] ?? part?[<span>"refusal"</span>]))
+.OfType&lt;<span>string</span>&gt;().ToList();
+<span>var</span> calls = output.OfType&lt;JsonObject&gt;()
+.Where(item =&gt; (<span>string</span>?)item[<span>"type"</span>] == <span>"web_search_call"</span>).ToList();
+Console.WriteLine(<span>"=== AI 回應 ==="</span>);
+Console.WriteLine(messages.Count == <span>0</span> ? <span>"未收到文字回應。"</span> : <span>string</span>.Join(Environment.NewLine, messages));
+Console.WriteLine(<span>$"
+=== web_search 呼叫資訊：共 <span>{calls.Count}</span> 次 ==="</span>);
+<span>foreach</span> (<span>var</span> call <span>in</span> calls)
+{
+Console.WriteLine(<span>$"
+呼叫 ID：<span>{call[<span>"id"</span>]}</span>，狀態：<span>{call[<span>"status"</span>]}</span>"</span>);
+<span>if</span> (call[<span>"action"</span>] <span>is</span> <span>not</span> JsonObject action) <span>continue</span>;
+Console.WriteLine(<span>$"動作：<span>{action[<span>"type"</span>]}</span>"</span>);
+<span>if</span> (action[<span>"queries"</span>] <span>is</span> JsonArray { Count: &gt; <span>0</span> } queries)
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{<span>string</span>.Join(<span>"、"</span>, queries)}</span>"</span>);
+<span>else</span> <span>if</span> (action[<span>"query"</span>] <span>is</span> { } query)
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{query}</span>"</span>);
+<span>if</span> (action[<span>"url"</span>] <span>is</span> { } url) Console.WriteLine(<span>$"網址：<span>{url}</span>"</span>);
+<span>if</span> (action[<span>"pattern"</span>] <span>is</span> { } pattern) Console.WriteLine(<span>$"頁內搜尋：<span>{pattern}</span>"</span>);
+}
+}
+}
+<span>internal</span> <span>static</span> <span>class</span> <span>ClaudeTester</span>
+{
+<span><span>internal</span> <span>static</span> <span>async</span> Task <span>RunAsync</span>(<span><span>string</span> input</span>)</span>
+{
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"x-api-key"</span>, Environment.GetEnvironmentVariable(<span>"ANTHROPIC_API_KEY"</span>));
+http.DefaultRequestHeaders.Add(<span>"anthropic-version"</span>, <span>"2023-06-01"</span>);
+<span>// TODO：正式應用應加上完整例外處理機制，此處省略</span>
+<span>using</span> <span>var</span> response = <span>await</span> http.PostAsJsonAsync(<span>"https://api.anthropic.com/v1/messages"</span>, <span>new</span>
+{
+model = <span>"claude-sonnet-5-6"</span>,
+max_tokens = <span>4096</span>,
+messages = <span>new</span>[] { <span>new</span> { role = <span>"user"</span>, content = input } },
+tools = <span>new</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search_20250305"</span>,
+name = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+}
+});
+<span>var</span> result = <span>await</span> response.Content.ReadFromJsonAsync&lt;JsonObject&gt;();
+<span>if</span> (!response.IsSuccessStatusCode || result?[<span>"content"</span>] <span>is</span> <span>not</span> JsonArray content)
+{
+<span>var</span> error = result?[<span>"error"</span>]?[<span>"message"</span>]?.ToString() ?? <span>"回應缺少 content 陣列。"</span>;
+Console.Error.WriteLine(<span>$"Anthropic API 錯誤 (HTTP <span>{(<span>int</span>)response.StatusCode}</span>)：<span>{error}</span>"</span>);
+<span>return</span>;
+}
+PrintContent(content);
+<span>if</span> (result[<span>"stop_reason"</span>]?.ToString() <span>is</span> <span>"max_tokens"</span> <span>or</span> <span>"pause_turn"</span>)
+Console.Error.WriteLine(<span>$"回應尚未完成：<span>{result[<span>"stop_reason"</span>]}</span>"</span>);
+}
+<span><span>private</span> <span>static</span> <span>void</span> <span>PrintContent</span>(<span>JsonArray content</span>)</span>
+{
+<span>var</span> blocks = content.OfType&lt;JsonObject&gt;().ToList();
+<span>var</span> text = <span>string</span>.Concat(blocks.Where(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"text"</span>)
+.Select(b =&gt; b[<span>"text"</span>]?.ToString()));
+Console.WriteLine(<span>"=== AI 回應 ==="</span>);
+Console.WriteLine(<span>string</span>.IsNullOrWhiteSpace(text) ? <span>"未收到文字回應。"</span> : text);
+<span>// 取得 web_search 呼叫資訊</span>
+<span>var</span> calls = blocks.Where(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"server_tool_use"</span>
+&amp;&amp; b[<span>"name"</span>]?.ToString() == <span>"web_search"</span>).ToList();
+Console.WriteLine(<span>$"
+=== web_search 呼叫資訊：共 <span>{calls.Count}</span> 次 ==="</span>);
+<span>foreach</span> (<span>var</span> call <span>in</span> calls)
+{
+<span>var</span> id = call[<span>"id"</span>]?.ToString();
+Console.WriteLine(<span>$"
+呼叫 ID：<span>{id}</span>"</span>);
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{call[<span>"input"</span>]?[<span>"query"</span>]}</span>"</span>);
+<span>var</span> result = blocks.FirstOrDefault(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"web_search_tool_result"</span>
+&amp;&amp; b[<span>"tool_use_id"</span>]?.ToString() == id)?[<span>"content"</span>];
+<span>if</span> (result <span>is</span> JsonArray sources)
+{
+Console.WriteLine(<span>$"狀態：完成，共 <span>{sources.Count}</span> 筆搜尋結果"</span>);
+<span>foreach</span> (<span>var</span> source <span>in</span> sources.OfType&lt;JsonObject&gt;())
+Console.WriteLine(<span>$"- <span>{source[<span>"title"</span>]}</span>：<span>{source[<span>"url"</span>]}</span>"</span>);
+}
+<span>else</span> <span>if</span> (result <span>is</span> JsonObject error)
+Console.WriteLine(<span>$"搜尋失敗：<span>{error[<span>"error_code"</span>]}</span>"</span>);
+<span>else</span>
+Console.WriteLine(<span>"狀態：未收到搜尋結果。"</span>);
+}
+}
+}
+</code></pre> <p>實測查詢 2027 跨年活動，GPT-6.1 Sol 呼叫了四次 Web Search：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639342356580983488.webp"></p> <p>Claude Sonnet 5.6 只呼叫了一次，回答也較簡短：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639342356589240428.webp"></p> <p>做為對照，移除 tools 選項不指定 web_search 時，Claude Sonnet 5.6 的回答如下，只會基於訓練資料包含的知識回答：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639342356596415562.webp"></p> <p>運用這個技巧，我們就能讓 LLM 上網查資料再回答問題囉～</p> <p data-slug="aoai-w-websearch" data-title-en="Enabling Web Search in Azure OpenAI and Claude APIs" data-catg=".NET" data-fbimg="https://cdn.pixabay.com/photo/2019/08/08/16/51/network-4393368_1280.jpg#1280#720">Learn how to enable web search in Azure OpenAI and Claude APIs using C#. This article covers API differences, tool configuration, pricing, search results, and privacy considerations, with practical examples comparing how both models retrieve and use online information.</p> </div>]]>
+    </description>
+    <content:encoded><![CDATA[<div data-version="2"><p>使用 Claude 或 ChatGPT 網站或 App 聊天，上網查資料功能都是內建的，吩咐一聲 AI 便會自己上網爬文彙整給結論，完全不勞我們費心。但如果是自己寫程式呼叫 API，想讓模型具備上網搜尋能力，便有些眉角需要留意。花了點時間研究，以下是心得。</p> <p>首先，LLM 模型只會思考推理，上網搜尋或讀取網頁都要靠工具（Tool Calling）。我踩到一個雷是有些範例程式、AI 寫的程式還在用 OpenAI /v1/chat/completions API，工具調用能力較弱無法上網（應改用 /v1/responses）；Anthropic API 是另一套體系，LiteLLM 為 Claude 封裝 /v1/chat/completions 相容介面時加入了一個 <code>web_search_options</code> 參數，導致我得到「Claude 模型能上網、Azure 的 GPT 模型因存取受限辦不到」的錯誤結論，研究了一圈才弄明白。<br> 延伸閱讀：<a href="/blog/chat-completion-n-responses/">笨問題 - OpenAI 模型的「聊天完成」跟「回應」是什麼意思？</a></p> <p>提供模型上網查詢能力的工具，術語叫 <a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/web-search?WT.mc_id=DOP-MVP-37580" target="_blank">Web Search</a>，微軟之前是用 Grounding with Bing，現在則逐步升級至 Web IQ。Web Search 會依次數計費，每次推理可能會查 0 到多次，次數由模型自己決定，<a href="https://learn.microsoft.com/en-us/web-iq/resources/pricing?WT.mc_id=DOP-MVP-37580" target="_blank">Web IQ / Web Search</a> 目前的價格為每 1,000 次 API 呼叫收美金 $7，每次查詢大約台幣兩毛錢。Claude 的 <a href="https://platform.claude.com/docs/zh-TW/agents-and-tools/tool-use/web-search-tool" target="_blank">Web Search Tool</a>，也是要另外計費的，每 1,000 次搜尋 $10 美元，另加搜尋所產生內容的標準 token 費用。</p> <p>想讓 Azure GPT 模型上網搜尋，程式可以這樣寫：</p> <pre><code><span>using</span> System.Net.Http.Json;
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"api-key"</span>,
+Environment.GetEnvironmentVariable(<span>"AZURE_OPENAI_API_KEY"</span>));
+<span>var</span> resp = <span>await</span> http.PostAsJsonAsync(
+<span>"https://YOUR-RESOURCE.openai.azure.com/openai/v1/responses"</span>,
+<span>new</span>
+{
+model = <span>"gpt-5.5"</span>,
+tools = <span>new</span> <span>object</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+},
+tool_choice = <span>"auto"</span>, <span>// 改成 "required" 可強制使用工具</span>
+input = <span>"介紹關於 SHA-512 碰撞之最新研究成果"</span>
+});
+Console.WriteLine(<span>await</span> resp.Content.ReadAsStringAsync());
+</code></pre> <p>type 一般指定 <code>web_search</code> 使用 Web IQ，支援 GPT-4 以後的模型(範例以 gpt-5.5 為例)，另有 <code>web_search_preview</code> 工具，官方已不建議用。</p> <p>依模型與推理強度可分成三種用法：</p> <ul><li>不搭配推理：查詢直接交給工具，速度最快。</li> <li>搭配推理模型：例如 gpt-5.5 將 <code>reasoning.effort</code> 設為 medium 或 high，由模型自行規劃、反覆搜尋，速度較慢。</li> <li>Deep research：使用 gpt-5.5 配 <code>reasoning.effort</code> high、xhigh，可多步驟讀取大量網頁，跑上數分鐘。</li></ul> <p>回傳 output 陣列會有 <code>web_search_call</code> (動作分為 search、open_page、find_in_page)、<code>message</code>，推理模型則再多一個 <code>reasoning</code>，內文在 <code>message</code> 的 <code>content[0].text</code>，引用放在 annotations，型別為 <code>url_citation</code>（含網址、標題及對應內文字元起訖位置）。</p> <p>計費可參考 <code>tool_usage.web_search.num_requests</code>，但文件有說不能拿 search 動作數或 <code>web_search_call</code> 項目數直接精算價格，就是看個大概。</p> <p>可調整參數如下：</p> <ul><li><code>user_location</code>：<code>country</code> (ISO 代碼)、<code>city</code>、<code>region</code>、<code>timezone</code> (IANA 格式)。</li> <li><code>filters.allowed_domains</code>、<code>filters.blocked_domains</code>：可列舉開放或禁止名單，上限 100 筆，網址前綴可省略。</li> <li><code>include</code>：<code>web_search_call.action.sources</code> 取回來源網址，<code>web_search_call.results</code> 取回搜尋片段(僅限推理模型)。</li> <li>圖片搜尋：<code>search_content_types</code>、<code>image_settings.max_results</code>、<code>image_settings.caption</code>。</li></ul> <p>Azure GPT 推理模型會自動使用 <code>open_page</code>、<code>find_in_page</code> 讀網頁，但不保證為即時內容，有可能來自快取，且結果不會出現在 <code>web_search_call.results</code>。</p> <p>需留意，使用 Web Search 資料可能被送出 Azure 合規邊界，依 <a href="https://www.microsoft.com/en-us/webiq/webiq-legal?WT.mc_id=DOP-MVP-37580" target="_blank">Web IQ 使用條款</a>及 <a href="https://www.microsoft.com/en-us/privacy/privacystatement?WT.mc_id=DOP-MVP-37580" target="_blank">Microsoft 隱私聲明</a>處理。若企業不希望開發人員啟用，具 Owner 或 Contributor 權限的管理者可封鎖整個訂閱的 <code>web_search</code>。</p> <p>Claude 的話，若只給 web_search，主要由搜尋結果的頁面摘錄推理；搭配 web_fetch 讀取全文的組合，官方稱為 cite-then-fetch；若希望模型讀取網頁全文或 PDF，則要在 tools 一併加上 <a href="https://platform.claude.com/docs/zh-TW/agents-and-tools/tool-use/web-fetch-tool" target="_blank"><code>web_fetch</code></a> ，但預設也會啟用快取。</p> <pre><code><span>"tools"</span><span>:</span> <span>[</span>
+<span>{</span> <span>"type"</span><span>:</span> <span>"web_search_20260318"</span><span>,</span> <span>"name"</span><span>:</span> <span>"web_search"</span><span>,</span> <span>"max_uses"</span><span>:</span> <span>3</span> <span>}</span><span>,</span>
+<span>{</span> <span>"type"</span><span>:</span> <span>"web_fetch_20260209"</span><span>,</span> <span>"name"</span><span>:</span> <span>"web_fetch"</span><span>,</span>
+<span>"max_uses"</span><span>:</span> <span>5</span><span>,</span> <span>"max_content_tokens"</span><span>:</span> <span>30000</span> <span>}</span>
+<span>]</span>
+</code></pre> <p>最後，分別用 GPT-6.1 Sol 及 Sonnet 5.6 實作包含 Web Search 的 API 查詢結束這回合。（過往這類第三方 API 應用程式的起手式，多是引用官方程式庫不要自己寫，但到了 AI 時代標準大變。若邏輯不複雜、安全容錯與效能要求不高，叫 AI 從頭實作可降低對第三方程式庫的依賴，獲得最大的自主修改調整彈性，如何取捨可自行拿捏。）</p> <pre><code><span>using</span> System.Net.Http.Json;
+<span>using</span> System.Text.Json;
+<span>using</span> System.Text.Json.Nodes;
+<span>internal</span> <span>static</span> <span>class</span> <span>GptTester</span>
+{
+<span><span>internal</span> <span>static</span> <span>async</span> Task <span>RunAsync</span>(<span><span>string</span> input</span>)</span>
+{
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"api-key"</span>,
+Environment.GetEnvironmentVariable(<span>"AZURE_OPENAI_API_KEY"</span>));
+<span>// TODO：正式應用應加上完整例外處理機制，此處省略</span>
+<span>var</span> resp = <span>await</span> http.PostAsJsonAsync(
+<span>"https://&lt;YOUR-RESOURCE&gt;.openai.azure.com/openai/v1/responses"</span>,
+<span>new</span>
+{
+model = <span>"gpt-6.1-sol"</span>,
+tools = <span>new</span> <span>object</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+},
+tool_choice = <span>"auto"</span>, <span>// 改成 "required" 可強制使用工具</span>
+input
+});
+resp.EnsureSuccessStatusCode();
+<span>var</span> result = <span>await</span> resp.Content.ReadFromJsonAsync&lt;JsonObject&gt;();
+<span>var</span> output = result?[<span>"output"</span>]?.AsArray() ?? <span>throw</span> <span>new</span> JsonException(<span>"缺少 output 陣列。"</span>);
+<span>var</span> messages = output.OfType&lt;JsonObject&gt;()
+.Where(item =&gt; (<span>string</span>?)item[<span>"type"</span>] == <span>"message"</span>)
+.SelectMany(item =&gt; item[<span>"content"</span>]?.AsArray() ?? [])
+.Select(part =&gt; (<span>string</span>?)(part?[<span>"text"</span>] ?? part?[<span>"refusal"</span>]))
+.OfType&lt;<span>string</span>&gt;().ToList();
+<span>var</span> calls = output.OfType&lt;JsonObject&gt;()
+.Where(item =&gt; (<span>string</span>?)item[<span>"type"</span>] == <span>"web_search_call"</span>).ToList();
+Console.WriteLine(<span>"=== AI 回應 ==="</span>);
+Console.WriteLine(messages.Count == <span>0</span> ? <span>"未收到文字回應。"</span> : <span>string</span>.Join(Environment.NewLine, messages));
+Console.WriteLine(<span>$"
+=== web_search 呼叫資訊：共 <span>{calls.Count}</span> 次 ==="</span>);
+<span>foreach</span> (<span>var</span> call <span>in</span> calls)
+{
+Console.WriteLine(<span>$"
+呼叫 ID：<span>{call[<span>"id"</span>]}</span>，狀態：<span>{call[<span>"status"</span>]}</span>"</span>);
+<span>if</span> (call[<span>"action"</span>] <span>is</span> <span>not</span> JsonObject action) <span>continue</span>;
+Console.WriteLine(<span>$"動作：<span>{action[<span>"type"</span>]}</span>"</span>);
+<span>if</span> (action[<span>"queries"</span>] <span>is</span> JsonArray { Count: &gt; <span>0</span> } queries)
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{<span>string</span>.Join(<span>"、"</span>, queries)}</span>"</span>);
+<span>else</span> <span>if</span> (action[<span>"query"</span>] <span>is</span> { } query)
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{query}</span>"</span>);
+<span>if</span> (action[<span>"url"</span>] <span>is</span> { } url) Console.WriteLine(<span>$"網址：<span>{url}</span>"</span>);
+<span>if</span> (action[<span>"pattern"</span>] <span>is</span> { } pattern) Console.WriteLine(<span>$"頁內搜尋：<span>{pattern}</span>"</span>);
+}
+}
+}
+<span>internal</span> <span>static</span> <span>class</span> <span>ClaudeTester</span>
+{
+<span><span>internal</span> <span>static</span> <span>async</span> Task <span>RunAsync</span>(<span><span>string</span> input</span>)</span>
+{
+<span>using</span> <span>var</span> http = <span>new</span> HttpClient();
+<span>// TODO：正式應用應改用安全方式保存金鑰</span>
+http.DefaultRequestHeaders.Add(<span>"x-api-key"</span>, Environment.GetEnvironmentVariable(<span>"ANTHROPIC_API_KEY"</span>));
+http.DefaultRequestHeaders.Add(<span>"anthropic-version"</span>, <span>"2023-06-01"</span>);
+<span>// TODO：正式應用應加上完整例外處理機制，此處省略</span>
+<span>using</span> <span>var</span> response = <span>await</span> http.PostAsJsonAsync(<span>"https://api.anthropic.com/v1/messages"</span>, <span>new</span>
+{
+model = <span>"claude-sonnet-5-6"</span>,
+max_tokens = <span>4096</span>,
+messages = <span>new</span>[] { <span>new</span> { role = <span>"user"</span>, content = input } },
+tools = <span>new</span>[]
+{
+<span>new</span>
+{
+type = <span>"web_search_20250305"</span>,
+name = <span>"web_search"</span>,
+user_location = <span>new</span> { type = <span>"approximate"</span>, country = <span>"TW"</span> }
+}
+}
+});
+<span>var</span> result = <span>await</span> response.Content.ReadFromJsonAsync&lt;JsonObject&gt;();
+<span>if</span> (!response.IsSuccessStatusCode || result?[<span>"content"</span>] <span>is</span> <span>not</span> JsonArray content)
+{
+<span>var</span> error = result?[<span>"error"</span>]?[<span>"message"</span>]?.ToString() ?? <span>"回應缺少 content 陣列。"</span>;
+Console.Error.WriteLine(<span>$"Anthropic API 錯誤 (HTTP <span>{(<span>int</span>)response.StatusCode}</span>)：<span>{error}</span>"</span>);
+<span>return</span>;
+}
+PrintContent(content);
+<span>if</span> (result[<span>"stop_reason"</span>]?.ToString() <span>is</span> <span>"max_tokens"</span> <span>or</span> <span>"pause_turn"</span>)
+Console.Error.WriteLine(<span>$"回應尚未完成：<span>{result[<span>"stop_reason"</span>]}</span>"</span>);
+}
+<span><span>private</span> <span>static</span> <span>void</span> <span>PrintContent</span>(<span>JsonArray content</span>)</span>
+{
+<span>var</span> blocks = content.OfType&lt;JsonObject&gt;().ToList();
+<span>var</span> text = <span>string</span>.Concat(blocks.Where(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"text"</span>)
+.Select(b =&gt; b[<span>"text"</span>]?.ToString()));
+Console.WriteLine(<span>"=== AI 回應 ==="</span>);
+Console.WriteLine(<span>string</span>.IsNullOrWhiteSpace(text) ? <span>"未收到文字回應。"</span> : text);
+<span>// 取得 web_search 呼叫資訊</span>
+<span>var</span> calls = blocks.Where(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"server_tool_use"</span>
+&amp;&amp; b[<span>"name"</span>]?.ToString() == <span>"web_search"</span>).ToList();
+Console.WriteLine(<span>$"
+=== web_search 呼叫資訊：共 <span>{calls.Count}</span> 次 ==="</span>);
+<span>foreach</span> (<span>var</span> call <span>in</span> calls)
+{
+<span>var</span> id = call[<span>"id"</span>]?.ToString();
+Console.WriteLine(<span>$"
+呼叫 ID：<span>{id}</span>"</span>);
+Console.WriteLine(<span>$"搜尋關鍵字：<span>{call[<span>"input"</span>]?[<span>"query"</span>]}</span>"</span>);
+<span>var</span> result = blocks.FirstOrDefault(b =&gt; b[<span>"type"</span>]?.ToString() == <span>"web_search_tool_result"</span>
+&amp;&amp; b[<span>"tool_use_id"</span>]?.ToString() == id)?[<span>"content"</span>];
+<span>if</span> (result <span>is</span> JsonArray sources)
+{
+Console.WriteLine(<span>$"狀態：完成，共 <span>{sources.Count}</span> 筆搜尋結果"</span>);
+<span>foreach</span> (<span>var</span> source <span>in</span> sources.OfType&lt;JsonObject&gt;())
+Console.WriteLine(<span>$"- <span>{source[<span>"title"</span>]}</span>：<span>{source[<span>"url"</span>]}</span>"</span>);
+}
+<span>else</span> <span>if</span> (result <span>is</span> JsonObject error)
+Console.WriteLine(<span>$"搜尋失敗：<span>{error[<span>"error_code"</span>]}</span>"</span>);
+<span>else</span>
+Console.WriteLine(<span>"狀態：未收到搜尋結果。"</span>);
+}
+}
+}
+</code></pre> <p>實測查詢 2027 跨年活動，GPT-6.1 Sol 呼叫了四次 Web Search：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639342356580983488.webp"></p> <p>Claude Sonnet 5.6 只呼叫了一次，回答也較簡短：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639342356589240428.webp"></p> <p>做為對照，移除 tools 選項不指定 web_search 時，Claude Sonnet 5.6 的回答如下，只會基於訓練資料包含的知識回答：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639342356596415562.webp"></p> <p>運用這個技巧，我們就能讓 LLM 上網查資料再回答問題囉～</p> <p data-slug="aoai-w-websearch" data-title-en="Enabling Web Search in Azure OpenAI and Claude APIs" data-catg=".NET" data-fbimg="https://cdn.pixabay.com/photo/2019/08/08/16/51/network-4393368_1280.jpg#1280#720">Learn how to enable web search in Azure OpenAI and Claude APIs using C#. This article covers API differences, tool configuration, pricing, search results, and privacy considerations, with practical examples comparing how both models retrieve and use online information.</p> </div>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639342356580983488.webp"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639342356580983488.webp" medium="image"/>
+    <pubDate>Wed, 30 Dec 2026 05:54:20 GMT</pubDate>
+  </item><item>
     <title><![CDATA[再會了，錯別字大王，再會。]]></title>
     <link>https://blog.darkthread.net/blog/goodbye-king-of-typos/</link>
     <itunes:title><![CDATA[再會了，錯別字大王，再會。]]></itunes:title>
@@ -346,20 +817,5 @@ uv run dashboard.py --in "copilot_usage_*.csv" --out usage_dashboard.html
     <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639328574329158848.webp"/>
           <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639328574329158848.webp" medium="image"/>
     <pubDate>Mon, 14 Dec 2026 07:00:02 GMT</pubDate>
-  </item><item>
-    <title><![CDATA[行動代號：777 最終章 - 誤入愛華 30 年前佈的局，小丑竟是我自己]]></title>
-    <link>https://blog.darkthread.net/blog/aiwa-slot-machine-is-scam/</link>
-    <itunes:title><![CDATA[行動代號：777 最終章 - 誤入愛華 30 年前佈的局，小丑竟是我自己]]></itunes:title>
-    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p>各位關心 777 行動的好朋友(其實零人在乎)，本人很遺憾在此宣布：777 作戰計畫已確定失敗，任務小組即刻解編。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>簡單回顧本次特別行動背景：上週原本打算要把<a href="https://www.facebook.com/share/v/1EQEhodka5/">快 30 年的愛華音響</a>資源回收，CD 跟錄音帶功能都壞了，但開機的拉霸遊戲倒是正常，試玩了幾下 PO 了<a href="https://www.facebook.com/reel/1157317543826405">影片</a>，意外勾起許多人的回憶。想想床頭音響們當年也曾風光一時，幾乎家家戶戶一台，不該如此黯淡離開，決定讓它陪我玩完最後一場再說拜拜。</p> <p>開機後自己啟動的吃角子老虎遊戲，一開始有 20 點，放著不動會自己轉數字，數字滾動期間按停止鍵可立即停止達到控制數字的效果，理論上轉出相同數字會有獎勵，但我試了幾十次，三個數字相同一次都沒轉出來過，氣得我立誓一定要轉出 777，未達目標絕不罷休，現在的我已累積數十年開發經驗，還會做電子手工藝，最重要的是有 AI 在手，還有什麼能攔住我？於是，我展開了「行動代號：777」作戰計劃!</p> <p>第一步先拆開機身，將停止鍵微動開關的端點拉線出來，<a href="/blog/hacking-micro-switch/">改由 ESP32 開發板接管</a>，如此便可用程式觸發取代手動按鈕，以固定間隔按下停止鈕，便可無限拉霸直到地球毁滅。</p> <p>第二階段，使用 WebCam 配合 OpenCV 電腦視覺程式庫，可透過<a href="/blog/opencv-vfs-recongizer/">程式解讀拉霸結果</a>，在無限拉霸時自動判斷是否已轉出 777，理論上拉個上萬次必中無疑。</p> <p>最後一階段，若數字轉動速度有一定規律，若程式能識別轉動中的數字，就能預判何時按下停止鈕會轉出什麼數字，理論上我可以轉出任何想要的數字。而研究發現，數字轉輪的 0 到 9 數字會以 1.6s 一圈時固定速率轉動，每個數字會以 160ms 的速度由上而下滑過，知道某個數字何時經過，程式便能算出何時按下停止鈕，會停在哪個數字，像這樣：(示範轉出 123, 321, 520, 881)</p> <p><a href="https://www.youtube.com/watch?v=A717-se71AM">控制拉霸結果</a></p> <p>哇哈哈哈~ 所以我已成功轉出 777？很遺憾，並沒有。</p> <p>雖然靠著 AI，我一路過關斬將，勢如破竹，成功做到想轉什麼數字就能開出什麼數字。但依實測結果，我嚴重懷疑愛華音響韌體作弊，永遠不會轉出 777，甚至任何三個數字相同的組合都不會給你。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639327571250354094.jpg"></p> <p>把程式改成等 0 ~ 1.6s 隨機延遲跑超過一萬次，猜猜怎麼了，結果很接近隨機分佈，但 000、111、222... 到 999 這十組數字全部掛蛋，而 775, 776, 778, 779 的出現機率則被刻意拉高。(點擊可單獨檢視大圖)</p> <a href="/Posts/files/2026/Fig3_639327571259171109.webp" target="_blank"> <img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639327571259171109.webp" alt="Heat map"> </a> <p>愛華音響不講武德啊，根本不讓你有機會轉出數字相同的結果。</p> <p>為證明愛華音響的卑劣行徑，我設計了一組測試，讓程式瞄準 775、776、777、778、779 五組結果，分別在出現 4、5、6、7、8 時按下停止鍵 (下圖 -6 那一幀)，正常情況數字會在 5 幀之後 (0 那一幀) 轉到下一位數字後靜止，但 777 那一列硬是玥多轉 5 幀停在數字 8。原本該是 777，硬生生被推到 778，這也能解釋為什麼上圖中 777 掛蛋，778 的次數加倍。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639327571261616013.jpg"></p> <p>至此，鐵證如山，也不必再試了。先前立誓「不轉出 777 絕不霸休」是我衝動，也怪我太嫩不識江湖險惡，萬萬沒想到愛華 30 年前佈下這個局，等著我這個小丑掉進去。認輸撤退(流下不甘心的淚水) ，等待下一步講武德的魔王... XD</p> <p data-slug="aiwa-slot-machine-is-scam" data-fbimg="https://i.postimg.cc/3x787qS9/thumbnail.jpg#947#531"> </p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p>各位關心 777 行動的好朋友(其實零人在乎)，本人很遺憾在此宣布：777 作戰計畫已確定失敗，任務小組即刻解編。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>簡單回顧本次特別行動背景：上週原本打算要把<a href="https://www.facebook.com/share/v/1EQEhodka5/">快 30 年的愛華音響</a>資源回收，CD 跟錄音帶功能都壞了，但開機的拉霸遊戲倒是正常，試玩了幾下 PO 了<a href="https://www.facebook.com/reel/1157317543826405">影片</a>，意外勾起許多人的回憶。想想床頭音響們當年也曾風光一時，幾乎家家戶戶一台，不該如此黯淡離開，決定讓它陪我玩完最後一場再說拜拜。</p> <p>開機後自己啟動的吃角子老虎遊戲，一開始有 20 點，放著不動會自己轉數字，數字滾動期間按停止鍵可立即停止達到控制數字的效果，理論上轉出相同數字會有獎勵，但我試了幾十次，三個數字相同一次都沒轉出來過，氣得我立誓一定要轉出 777，未達目標絕不罷休，現在的我已累積數十年開發經驗，還會做電子手工藝，最重要的是有 AI 在手，還有什麼能攔住我？於是，我展開了「行動代號：777」作戰計劃!</p> <p>第一步先拆開機身，將停止鍵微動開關的端點拉線出來，<a href="/blog/hacking-micro-switch/">改由 ESP32 開發板接管</a>，如此便可用程式觸發取代手動按鈕，以固定間隔按下停止鈕，便可無限拉霸直到地球毁滅。</p> <p>第二階段，使用 WebCam 配合 OpenCV 電腦視覺程式庫，可透過<a href="/blog/opencv-vfs-recongizer/">程式解讀拉霸結果</a>，在無限拉霸時自動判斷是否已轉出 777，理論上拉個上萬次必中無疑。</p> <p>最後一階段，若數字轉動速度有一定規律，若程式能識別轉動中的數字，就能預判何時按下停止鈕會轉出什麼數字，理論上我可以轉出任何想要的數字。而研究發現，數字轉輪的 0 到 9 數字會以 1.6s 一圈時固定速率轉動，每個數字會以 160ms 的速度由上而下滑過，知道某個數字何時經過，程式便能算出何時按下停止鈕，會停在哪個數字，像這樣：(示範轉出 123, 321, 520, 881)</p> <p><a href="https://www.youtube.com/watch?v=A717-se71AM">控制拉霸結果</a></p> <p>哇哈哈哈~ 所以我已成功轉出 777？很遺憾，並沒有。</p> <p>雖然靠著 AI，我一路過關斬將，勢如破竹，成功做到想轉什麼數字就能開出什麼數字。但依實測結果，我嚴重懷疑愛華音響韌體作弊，永遠不會轉出 777，甚至任何三個數字相同的組合都不會給你。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639327571250354094.jpg"></p> <p>把程式改成等 0 ~ 1.6s 隨機延遲跑超過一萬次，猜猜怎麼了，結果很接近隨機分佈，但 000、111、222... 到 999 這十組數字全部掛蛋，而 775, 776, 778, 779 的出現機率則被刻意拉高。(點擊可單獨檢視大圖)</p> <a href="/Posts/files/2026/Fig3_639327571259171109.webp" target="_blank"> <img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639327571259171109.webp" alt="Heat map"> </a> <p>愛華音響不講武德啊，根本不讓你有機會轉出數字相同的結果。</p> <p>為證明愛華音響的卑劣行徑，我設計了一組測試，讓程式瞄準 775、776、777、778、779 五組結果，分別在出現 4、5、6、7、8 時按下停止鍵 (下圖 -6 那一幀)，正常情況數字會在 5 幀之後 (0 那一幀) 轉到下一位數字後靜止，但 777 那一列硬是玥多轉 5 幀停在數字 8。原本該是 777，硬生生被推到 778，這也能解釋為什麼上圖中 777 掛蛋，778 的次數加倍。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639327571261616013.jpg"></p> <p>至此，鐵證如山，也不必再試了。先前立誓「不轉出 777 絕不霸休」是我衝動，也怪我太嫩不識江湖險惡，萬萬沒想到愛華 30 年前佈下這個局，等著我這個小丑掉進去。認輸撤退(流下不甘心的淚水) ，等待下一步講武德的魔王... XD</p> <p data-slug="aiwa-slot-machine-is-scam" data-fbimg="https://i.postimg.cc/3x787qS9/thumbnail.jpg#947#531"> </p>]]>
-    </description>
-    <content:encoded><![CDATA[<p>各位關心 777 行動的好朋友(其實零人在乎)，本人很遺憾在此宣布：777 作戰計畫已確定失敗，任務小組即刻解編。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"></p> <p>簡單回顧本次特別行動背景：上週原本打算要把<a href="https://www.facebook.com/share/v/1EQEhodka5/">快 30 年的愛華音響</a>資源回收，CD 跟錄音帶功能都壞了，但開機的拉霸遊戲倒是正常，試玩了幾下 PO 了<a href="https://www.facebook.com/reel/1157317543826405">影片</a>，意外勾起許多人的回憶。想想床頭音響們當年也曾風光一時，幾乎家家戶戶一台，不該如此黯淡離開，決定讓它陪我玩完最後一場再說拜拜。</p> <p>開機後自己啟動的吃角子老虎遊戲，一開始有 20 點，放著不動會自己轉數字，數字滾動期間按停止鍵可立即停止達到控制數字的效果，理論上轉出相同數字會有獎勵，但我試了幾十次，三個數字相同一次都沒轉出來過，氣得我立誓一定要轉出 777，未達目標絕不罷休，現在的我已累積數十年開發經驗，還會做電子手工藝，最重要的是有 AI 在手，還有什麼能攔住我？於是，我展開了「行動代號：777」作戰計劃!</p> <p>第一步先拆開機身，將停止鍵微動開關的端點拉線出來，<a href="/blog/hacking-micro-switch/">改由 ESP32 開發板接管</a>，如此便可用程式觸發取代手動按鈕，以固定間隔按下停止鈕，便可無限拉霸直到地球毁滅。</p> <p>第二階段，使用 WebCam 配合 OpenCV 電腦視覺程式庫，可透過<a href="/blog/opencv-vfs-recongizer/">程式解讀拉霸結果</a>，在無限拉霸時自動判斷是否已轉出 777，理論上拉個上萬次必中無疑。</p> <p>最後一階段，若數字轉動速度有一定規律，若程式能識別轉動中的數字，就能預判何時按下停止鈕會轉出什麼數字，理論上我可以轉出任何想要的數字。而研究發現，數字轉輪的 0 到 9 數字會以 1.6s 一圈時固定速率轉動，每個數字會以 160ms 的速度由上而下滑過，知道某個數字何時經過，程式便能算出何時按下停止鈕，會停在哪個數字，像這樣：(示範轉出 123, 321, 520, 881)</p> <p><a href="https://www.youtube.com/watch?v=A717-se71AM">控制拉霸結果</a></p> <p>哇哈哈哈~ 所以我已成功轉出 777？很遺憾，並沒有。</p> <p>雖然靠著 AI，我一路過關斬將，勢如破竹，成功做到想轉什麼數字就能開出什麼數字。但依實測結果，我嚴重懷疑愛華音響韌體作弊，永遠不會轉出 777，甚至任何三個數字相同的組合都不會給你。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639327571250354094.jpg"></p> <p>把程式改成等 0 ~ 1.6s 隨機延遲跑超過一萬次，猜猜怎麼了，結果很接近隨機分佈，但 000、111、222... 到 999 這十組數字全部掛蛋，而 775, 776, 778, 779 的出現機率則被刻意拉高。(點擊可單獨檢視大圖)</p> <a href="/Posts/files/2026/Fig3_639327571259171109.webp" target="_blank"> <img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639327571259171109.webp" alt="Heat map"> </a> <p>愛華音響不講武德啊，根本不讓你有機會轉出數字相同的結果。</p> <p>為證明愛華音響的卑劣行徑，我設計了一組測試，讓程式瞄準 775、776、777、778、779 五組結果，分別在出現 4、5、6、7、8 時按下停止鍵 (下圖 -6 那一幀)，正常情況數字會在 5 幀之後 (0 那一幀) 轉到下一位數字後靜止，但 777 那一列硬是玥多轉 5 幀停在數字 8。原本該是 777，硬生生被推到 778，這也能解釋為什麼上圖中 777 掛蛋，778 的次數加倍。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639327571261616013.jpg"></p> <p>至此，鐵證如山，也不必再試了。先前立誓「不轉出 777 絕不霸休」是我衝動，也怪我太嫩不識江湖險惡，萬萬沒想到愛華 30 年前佈下這個局，等著我這個小丑掉進去。認輸撤退(流下不甘心的淚水) ，等待下一步講武德的魔王... XD</p> <p data-slug="aiwa-slot-machine-is-scam" data-fbimg="https://i.postimg.cc/3x787qS9/thumbnail.jpg#947#531"> </p>]]></content:encoded>
-    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg"/>
-          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639303038694382564.jpg" medium="image"/>
-    <pubDate>Sun, 13 Dec 2026 03:20:30 GMT</pubDate>
   </item></channel>
 </rss>
