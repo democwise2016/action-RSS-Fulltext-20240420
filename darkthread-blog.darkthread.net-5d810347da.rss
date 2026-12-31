@@ -30,6 +30,56 @@
     </itunes:owner>
     <itunes:image href="https://blog.darkthread.net/img/icon512x512.png"/>
 <item>
+    <title><![CDATA[程式專案關鍵字搜尋神器 - ripgrep / rg]]></title>
+    <link>https://blog.darkthread.net/blog/ripgrep/</link>
+    <itunes:title><![CDATA[程式專案關鍵字搜尋神器 - ripgrep / rg]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<div data-version="2"><p>有些人 AI Coding 習慣講完需求等結果，過程會去泡茶喝咖啡或做其他事，等結果出爐再回來看。我因為過去學程式寫了幾十年，罹患求知若渴重症，在 AI 寫程式的過程會忍不住趴在聊天視窗前偷看 AI 如何解題，藉以舒緩沒東西可學的焦慮，意外學到好多高級技巧，未來會陸續找時間整理成筆記，分享給在這個時代還放不下學習程式的病友們。</p> <p>起因是我發現 Claude 搜尋專案檔案找特定關鍵字時很愛先呼叫名為 <code>rg</code> 的指令，當發現我的電腦沒裝才再改寫成 PowerShell 腳本。這讓我十分好奇，想了解 <code>rg</code> 到底是何方神聖，能成為 AI 找關鍵字的首選。</p> <p>爬文學到 ripgrep (指令名稱為 <code>rg</code>) 是 Andrew Gallant (GitHub 帳號 BurntSushi) 用 Rust 開發的命令列搜尋工具，發表於 2016 年 9 月，他也是 Rust regex crate 的作者，ripgrep 的 Regex 引擎亦出自他手。rg 的定位是結合 <a href="https://shengyu7697.github.io/linux-ag/" target="_blank">The Silver Searcher (ag)</a> 的易用性與 GNU grep 的速度，可遞迴搜尋目錄並自動跳過 <code>.gitignore</code> 列舉檔案清單、隱藏檔與二進位檔，完全符合搜索程式碼的期望行為，這是 AI 每次總會優先想到它的理由。</p> <p>至於 <code>rg</code> 為什麼快，<a href="https://github.com/BurntSushi/ripgrep/blob/master/FAQ.md" target="_blank">FAQ</a> 的說法是 <code>rg</code> 預設採用平行搜尋，加上 Regex 引擎以有限狀態機實作，最差情況也是線性時間。（延伸閱讀：效能比較 <a href="https://burntsushi.net/ripgrep/" target="_blank">ripgrep is faster than {grep, ag, git grep, ucg, pt, sift}</a>）</p> <p>一件有趣的事也是我的疑惑：作者命名 <code>ripgrep</code> 的 rip 原本是取「快速撕過文字」之意，但發表後才意識到 RIP 也是安息(Rest in Peace)的縮寫，我猜 99% 人都會先想到這個吧，噗～</p> <p>事實上，VS Code 的全文搜尋 (Ctrl+Shift+F) 背後也是用 ripgrep，安裝目錄便有自帶 <code>rg.exe</code>，但不在 PATH 上，終端機直接打 <code>rg</code> 找不到。這個 <code>rg.exe</code> 的位置曾隨版本搬家，例如 1.122 版由 <code>node_modules\@vscode\ripgrep\bin\</code> 移到 <code>@vscode\ripgrep-universal\bin\</code> 下，造成一些依賴它的擴充套件找不到檔案，故不建議借用。</p> <p>ripgrep 官方有提供 Windows 原生 <code>rg.exe</code>，不需要 WSL 或 Cygwin，但 Windows 未內建得自己裝，安裝可用 winget、Scoop 或 Chocolatey：</p> <pre><code>winget install BurntSushi.ripgrep.MSVC
+<span># 或</span>
+scoop install ripgrep
+choco install ripgrep
+</code></pre> <p>另外，也可以從 <a href="https://github.com/BurntSushi/ripgrep/releases" target="_blank">GitHub Releases</a> 下載 zip 解壓放進 PATH 所列的資料夾手動安裝。</p> <p>裝完確認電腦上是否已能找到 <code>rg</code>：</p> <pre><code><span>Get-Command</span> rg <span>-All</span>
+rg <span>--version</span>
+</code></pre> <p>以下是在 Windows 使用的一些眉角：</p> <ul><li>編碼：預設以 UTF-8 處理，檔案開頭有 UTF-16 BOM 時會先轉碼再搜尋。Big5 舊檔要加 <code>-E big5</code>，否則搜不到中文(<code>-E</code> 接受 WHATWG Encoding Standard 定義的編碼名稱，big5 是其中之一)。</li> <li>CRLF：ripgrep 的 <code>$</code> 不認 Windows 換行，比對行尾找不到時要加上 <code>--crlf</code>，讓 <code>\r
+</code> 被當成一個換行。</li> <li>忽略規則：預設跳過 <code>.gitignore</code>、<code>.ignore</code>、<code>.rgignore</code> 列出的檔案以及隱藏檔、二進位檔，覺得漏找時用 <code>-uuu</code> 全部納入(<code>-u</code> 忽略 ignore 規則，<code>-uu</code> 增加隱藏檔，<code>-uuu</code> 再加二進位檔)。</li> <li>萬用字元：Unix 的 shell 會先將 <code>*.cs</code> 展開成檔名清單，cmd 與 Windows 上的 PowerShell 則原封不動傳給 <code>rg</code> (PowerShell 7 只在 Unix 平台替原生指令展開)，故要改用 <code>-g</code> 或 <code>-t</code> 交給 <code>rg</code> 自己過濾。</li> <li>引號：在 PowerShell 中，pattern 建議用單引號，避免 <code>$</code> 被當成變數；cmd 不認單引號，在 cmd 要改用雙引號。</li> <li>管線：Windows PowerShell 5.1 用管線將資料傳給原生程式時，編碼由 <code>$OutputEncoding</code> 決定，預設是 ASCII，中文會變成 <code>?</code>，PowerShell 7 已改為 UTF-8。在 5.1 要先執行 <code>$OutputEncoding = [System.Text.UTF8Encoding]::new($false)</code>。</li></ul> <p>.NET 專案常用的例子：</p> <pre><code>rg <span>-t</span> cs <span>'async void'</span>                        <span># 只搜 C#</span>
+rg <span>-g</span> <span>'*.{cs,cshtml,vue}'</span> <span>'UserService'</span>      <span># 指定多種副檔名</span>
+rg <span>-F</span> <span>'List&lt;string&gt;'</span>                         <span># 純文字，不當成 regex</span>
+rg <span>-l</span> <span>'ConnectionString'</span> <span>-g</span> <span>'!**/bin/**'</span>     <span># 只列檔名並排除 bin</span>
+rg <span>-E</span> big5 <span>'客戶編號'</span> D:\Legacy               <span># 搜 Big5 舊檔</span>
+</code></pre> <p>就醬，兵器庫再添神兵利器一把。</p> <p data-slug="ripgrep" data-fbimg="https://cdn.pixabay.com/photo/2015/01/08/13/01/kettle-bell-592905_960_720.jpg#960#720"></p> </div>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<div data-version="2"><p>有些人 AI Coding 習慣講完需求等結果，過程會去泡茶喝咖啡或做其他事，等結果出爐再回來看。我因為過去學程式寫了幾十年，罹患求知若渴重症，在 AI 寫程式的過程會忍不住趴在聊天視窗前偷看 AI 如何解題，藉以舒緩沒東西可學的焦慮，意外學到好多高級技巧，未來會陸續找時間整理成筆記，分享給在這個時代還放不下學習程式的病友們。</p> <p>起因是我發現 Claude 搜尋專案檔案找特定關鍵字時很愛先呼叫名為 <code>rg</code> 的指令，當發現我的電腦沒裝才再改寫成 PowerShell 腳本。這讓我十分好奇，想了解 <code>rg</code> 到底是何方神聖，能成為 AI 找關鍵字的首選。</p> <p>爬文學到 ripgrep (指令名稱為 <code>rg</code>) 是 Andrew Gallant (GitHub 帳號 BurntSushi) 用 Rust 開發的命令列搜尋工具，發表於 2016 年 9 月，他也是 Rust regex crate 的作者，ripgrep 的 Regex 引擎亦出自他手。rg 的定位是結合 <a href="https://shengyu7697.github.io/linux-ag/" target="_blank">The Silver Searcher (ag)</a> 的易用性與 GNU grep 的速度，可遞迴搜尋目錄並自動跳過 <code>.gitignore</code> 列舉檔案清單、隱藏檔與二進位檔，完全符合搜索程式碼的期望行為，這是 AI 每次總會優先想到它的理由。</p> <p>至於 <code>rg</code> 為什麼快，<a href="https://github.com/BurntSushi/ripgrep/blob/master/FAQ.md" target="_blank">FAQ</a> 的說法是 <code>rg</code> 預設採用平行搜尋，加上 Regex 引擎以有限狀態機實作，最差情況也是線性時間。（延伸閱讀：效能比較 <a href="https://burntsushi.net/ripgrep/" target="_blank">ripgrep is faster than {grep, ag, git grep, ucg, pt, sift}</a>）</p> <p>一件有趣的事也是我的疑惑：作者命名 <code>ripgrep</code> 的 rip 原本是取「快速撕過文字」之意，但發表後才意識到 RIP 也是安息(Rest in Peace)的縮寫，我猜 99% 人都會先想到這個吧，噗～</p> <p>事實上，VS Code 的全文搜尋 (Ctrl+Shift+F) 背後也是用 ripgrep，安裝目錄便有自帶 <code>rg.exe</code>，但不在 PATH 上，終端機直接打 <code>rg</code> 找不到。這個 <code>rg.exe</code> 的位置曾隨版本搬家，例如 1.122 版由 <code>node_modules\@vscode\ripgrep\bin\</code> 移到 <code>@vscode\ripgrep-universal\bin\</code> 下，造成一些依賴它的擴充套件找不到檔案，故不建議借用。</p> <p>ripgrep 官方有提供 Windows 原生 <code>rg.exe</code>，不需要 WSL 或 Cygwin，但 Windows 未內建得自己裝，安裝可用 winget、Scoop 或 Chocolatey：</p> <pre><code>winget install BurntSushi.ripgrep.MSVC
+<span># 或</span>
+scoop install ripgrep
+choco install ripgrep
+</code></pre> <p>另外，也可以從 <a href="https://github.com/BurntSushi/ripgrep/releases" target="_blank">GitHub Releases</a> 下載 zip 解壓放進 PATH 所列的資料夾手動安裝。</p> <p>裝完確認電腦上是否已能找到 <code>rg</code>：</p> <pre><code><span>Get-Command</span> rg <span>-All</span>
+rg <span>--version</span>
+</code></pre> <p>以下是在 Windows 使用的一些眉角：</p> <ul><li>編碼：預設以 UTF-8 處理，檔案開頭有 UTF-16 BOM 時會先轉碼再搜尋。Big5 舊檔要加 <code>-E big5</code>，否則搜不到中文(<code>-E</code> 接受 WHATWG Encoding Standard 定義的編碼名稱，big5 是其中之一)。</li> <li>CRLF：ripgrep 的 <code>$</code> 不認 Windows 換行，比對行尾找不到時要加上 <code>--crlf</code>，讓 <code>\r
+</code> 被當成一個換行。</li> <li>忽略規則：預設跳過 <code>.gitignore</code>、<code>.ignore</code>、<code>.rgignore</code> 列出的檔案以及隱藏檔、二進位檔，覺得漏找時用 <code>-uuu</code> 全部納入(<code>-u</code> 忽略 ignore 規則，<code>-uu</code> 增加隱藏檔，<code>-uuu</code> 再加二進位檔)。</li> <li>萬用字元：Unix 的 shell 會先將 <code>*.cs</code> 展開成檔名清單，cmd 與 Windows 上的 PowerShell 則原封不動傳給 <code>rg</code> (PowerShell 7 只在 Unix 平台替原生指令展開)，故要改用 <code>-g</code> 或 <code>-t</code> 交給 <code>rg</code> 自己過濾。</li> <li>引號：在 PowerShell 中，pattern 建議用單引號，避免 <code>$</code> 被當成變數；cmd 不認單引號，在 cmd 要改用雙引號。</li> <li>管線：Windows PowerShell 5.1 用管線將資料傳給原生程式時，編碼由 <code>$OutputEncoding</code> 決定，預設是 ASCII，中文會變成 <code>?</code>，PowerShell 7 已改為 UTF-8。在 5.1 要先執行 <code>$OutputEncoding = [System.Text.UTF8Encoding]::new($false)</code>。</li></ul> <p>.NET 專案常用的例子：</p> <pre><code>rg <span>-t</span> cs <span>'async void'</span>                        <span># 只搜 C#</span>
+rg <span>-g</span> <span>'*.{cs,cshtml,vue}'</span> <span>'UserService'</span>      <span># 指定多種副檔名</span>
+rg <span>-F</span> <span>'List&lt;string&gt;'</span>                         <span># 純文字，不當成 regex</span>
+rg <span>-l</span> <span>'ConnectionString'</span> <span>-g</span> <span>'!**/bin/**'</span>     <span># 只列檔名並排除 bin</span>
+rg <span>-E</span> big5 <span>'客戶編號'</span> D:\Legacy               <span># 搜 Big5 舊檔</span>
+</code></pre> <p>就醬，兵器庫再添神兵利器一把。</p> <p data-slug="ripgrep" data-fbimg="https://cdn.pixabay.com/photo/2015/01/08/13/01/kettle-bell-592905_960_720.jpg#960#720"></p> </div>]]>
+    </description>
+    <content:encoded><![CDATA[<div data-version="2"><p>有些人 AI Coding 習慣講完需求等結果，過程會去泡茶喝咖啡或做其他事，等結果出爐再回來看。我因為過去學程式寫了幾十年，罹患求知若渴重症，在 AI 寫程式的過程會忍不住趴在聊天視窗前偷看 AI 如何解題，藉以舒緩沒東西可學的焦慮，意外學到好多高級技巧，未來會陸續找時間整理成筆記，分享給在這個時代還放不下學習程式的病友們。</p> <p>起因是我發現 Claude 搜尋專案檔案找特定關鍵字時很愛先呼叫名為 <code>rg</code> 的指令，當發現我的電腦沒裝才再改寫成 PowerShell 腳本。這讓我十分好奇，想了解 <code>rg</code> 到底是何方神聖，能成為 AI 找關鍵字的首選。</p> <p>爬文學到 ripgrep (指令名稱為 <code>rg</code>) 是 Andrew Gallant (GitHub 帳號 BurntSushi) 用 Rust 開發的命令列搜尋工具，發表於 2016 年 9 月，他也是 Rust regex crate 的作者，ripgrep 的 Regex 引擎亦出自他手。rg 的定位是結合 <a href="https://shengyu7697.github.io/linux-ag/" target="_blank">The Silver Searcher (ag)</a> 的易用性與 GNU grep 的速度，可遞迴搜尋目錄並自動跳過 <code>.gitignore</code> 列舉檔案清單、隱藏檔與二進位檔，完全符合搜索程式碼的期望行為，這是 AI 每次總會優先想到它的理由。</p> <p>至於 <code>rg</code> 為什麼快，<a href="https://github.com/BurntSushi/ripgrep/blob/master/FAQ.md" target="_blank">FAQ</a> 的說法是 <code>rg</code> 預設採用平行搜尋，加上 Regex 引擎以有限狀態機實作，最差情況也是線性時間。（延伸閱讀：效能比較 <a href="https://burntsushi.net/ripgrep/" target="_blank">ripgrep is faster than {grep, ag, git grep, ucg, pt, sift}</a>）</p> <p>一件有趣的事也是我的疑惑：作者命名 <code>ripgrep</code> 的 rip 原本是取「快速撕過文字」之意，但發表後才意識到 RIP 也是安息(Rest in Peace)的縮寫，我猜 99% 人都會先想到這個吧，噗～</p> <p>事實上，VS Code 的全文搜尋 (Ctrl+Shift+F) 背後也是用 ripgrep，安裝目錄便有自帶 <code>rg.exe</code>，但不在 PATH 上，終端機直接打 <code>rg</code> 找不到。這個 <code>rg.exe</code> 的位置曾隨版本搬家，例如 1.122 版由 <code>node_modules\@vscode\ripgrep\bin\</code> 移到 <code>@vscode\ripgrep-universal\bin\</code> 下，造成一些依賴它的擴充套件找不到檔案，故不建議借用。</p> <p>ripgrep 官方有提供 Windows 原生 <code>rg.exe</code>，不需要 WSL 或 Cygwin，但 Windows 未內建得自己裝，安裝可用 winget、Scoop 或 Chocolatey：</p> <pre><code>winget install BurntSushi.ripgrep.MSVC
+<span># 或</span>
+scoop install ripgrep
+choco install ripgrep
+</code></pre> <p>另外，也可以從 <a href="https://github.com/BurntSushi/ripgrep/releases" target="_blank">GitHub Releases</a> 下載 zip 解壓放進 PATH 所列的資料夾手動安裝。</p> <p>裝完確認電腦上是否已能找到 <code>rg</code>：</p> <pre><code><span>Get-Command</span> rg <span>-All</span>
+rg <span>--version</span>
+</code></pre> <p>以下是在 Windows 使用的一些眉角：</p> <ul><li>編碼：預設以 UTF-8 處理，檔案開頭有 UTF-16 BOM 時會先轉碼再搜尋。Big5 舊檔要加 <code>-E big5</code>，否則搜不到中文(<code>-E</code> 接受 WHATWG Encoding Standard 定義的編碼名稱，big5 是其中之一)。</li> <li>CRLF：ripgrep 的 <code>$</code> 不認 Windows 換行，比對行尾找不到時要加上 <code>--crlf</code>，讓 <code>\r
+</code> 被當成一個換行。</li> <li>忽略規則：預設跳過 <code>.gitignore</code>、<code>.ignore</code>、<code>.rgignore</code> 列出的檔案以及隱藏檔、二進位檔，覺得漏找時用 <code>-uuu</code> 全部納入(<code>-u</code> 忽略 ignore 規則，<code>-uu</code> 增加隱藏檔，<code>-uuu</code> 再加二進位檔)。</li> <li>萬用字元：Unix 的 shell 會先將 <code>*.cs</code> 展開成檔名清單，cmd 與 Windows 上的 PowerShell 則原封不動傳給 <code>rg</code> (PowerShell 7 只在 Unix 平台替原生指令展開)，故要改用 <code>-g</code> 或 <code>-t</code> 交給 <code>rg</code> 自己過濾。</li> <li>引號：在 PowerShell 中，pattern 建議用單引號，避免 <code>$</code> 被當成變數；cmd 不認單引號，在 cmd 要改用雙引號。</li> <li>管線：Windows PowerShell 5.1 用管線將資料傳給原生程式時，編碼由 <code>$OutputEncoding</code> 決定，預設是 ASCII，中文會變成 <code>?</code>，PowerShell 7 已改為 UTF-8。在 5.1 要先執行 <code>$OutputEncoding = [System.Text.UTF8Encoding]::new($false)</code>。</li></ul> <p>.NET 專案常用的例子：</p> <pre><code>rg <span>-t</span> cs <span>'async void'</span>                        <span># 只搜 C#</span>
+rg <span>-g</span> <span>'*.{cs,cshtml,vue}'</span> <span>'UserService'</span>      <span># 指定多種副檔名</span>
+rg <span>-F</span> <span>'List&lt;string&gt;'</span>                         <span># 純文字，不當成 regex</span>
+rg <span>-l</span> <span>'ConnectionString'</span> <span>-g</span> <span>'!**/bin/**'</span>     <span># 只列檔名並排除 bin</span>
+rg <span>-E</span> big5 <span>'客戶編號'</span> D:\Legacy               <span># 搜 Big5 舊檔</span>
+</code></pre> <p>就醬，兵器庫再添神兵利器一把。</p> <p data-slug="ripgrep" data-fbimg="https://cdn.pixabay.com/photo/2015/01/08/13/01/kettle-bell-592905_960_720.jpg#960#720"></p> </div>]]></content:encoded>
+    
+    <pubDate>Thu, 31 Dec 2026 00:44:07 GMT</pubDate>
+  </item><item>
     <title><![CDATA[要求 Azure GPT/Claude API 上網查資料再回答]]></title>
     <link>https://blog.darkthread.net/blog/aoai-w-websearch/</link>
     <itunes:title><![CDATA[要求 Azure GPT/Claude API 上網查資料再回答]]></itunes:title>
@@ -766,56 +816,5 @@ e \approx</code></td><td><math><mrow><mo rspace="0em">≤</mo><mo rspace="0em" l
     <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"/>
           <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp" medium="image"/>
     <pubDate>Wed, 16 Dec 2026 06:45:33 GMT</pubDate>
-  </item><item>
-    <title><![CDATA[GitHub Copilot 的 Token 都花到哪裡去？]]></title>
-    <link>https://blog.darkthread.net/blog/ghc-cli-dashboard/</link>
-    <itunes:title><![CDATA[GitHub Copilot 的 Token 都花到哪裡去？]]></itunes:title>
-    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p>覺得 Github Copilot 的 Token 一下就花完，卻不知道都花到哪裡去？</p> <p>Github Copilot 將 Chat 所有歷程都保存在 <code>%UserProfile%\.copilot\session-state\*\events.jsonl</code> (Unix 系統為 <code>~/.copilot/session-state/</code>) 裡，Chat 視窗可回顧所有 Session：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639328574329158848.webp"></p> <p>而將滑鼠滑到每段對話的最下方，也會浮現該次使用的模型種類及耗費的 Token：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639328574333015939.webp"></p> <p>利用上述 VS Code 的內建功能，我們可以深入追究每次交談，每段對話耗用的 Token。至於想知道整週、整個月的用量統計，各模型使用的比例，則需要額外工具。</p> <p>這方面已有不少第三方開發的工具，如果你對非官方工具不放心，微軟也用 Python 做了一個簡單版工具 - <a href="https://github.com/microsoft/ghc-cli-dashboard">Copilot CLI Usage Dashboard</a>，功能偏陽春但貴在官方出品，使用上較無疑慮。</p> <p>小工具目前屬實驗性質，安裝及使用談不上友善，需要懂 git 及 Python 的基本指令 (我打算找時間寫個 GUI 把它包起來)。官方文件是用 python 及 pip，我建議改用 <a href="/blog/uv/">uv</a> 並建立 venv 虛擬環境，指令如下：(要先安裝好 uv)</p> <pre><code># 下載專案
-git clone https://github.com/microsoft/ghc-cli-dashboard.git
-# 進入資料夾
-cd ghc-cli-dashboard
-# 建立虛擬環境
-uv venv
-# 安裝所需套件
-uv pip install -r requirements.txt
-# 查詢 "%UserProfile%\.copilot\session-store.db" 資料庫，統計 Token 使用狀況寫入 copilot_usage_&lt;username&gt;_yyyy-MM-dd.csv
-uv run extract_usage.py
-# 讀入 .csv 產生互動式查詢報表
-uv run dashboard.py --in "copilot_usage_*.csv" --out usage_dashboard.html
-</code></pre> <p>報表可查詢最近 7 天、14 天、30 天或 90 天的 Token 使用量統計，並可依專案、使用模型、模型廠商 (OpenAI、Anthropic...) 分類統計及篩選：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639328574338288469.webp"></p> <p>另外也可依 Explore &amp; learn、Analyze &amp; decide、Plan &amp; organize、Build &amp; implement、Review &amp; communicate 等任務性質統計，但我覺得分類定義不太精準，超過 76% 被歸到其他：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639328574340412518.webp"></p> <p>最後的 Task detail 很有用，可以幫忙抓出吃 Token 大戶，找出用量最大的前幾名，再用 Chat 視窗開啟細究來源：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639328594944931283.webp"></p> <p>排行榜第一名的 Session 是一次 OpenSpec 的 Apply Change，相當於依據規格將程式寫好測完，我猜前一張的任務分類無法拆解識別這種任務，應該是其他類變成大宗的原因。可惜無法點 Session 連動 VS Code 檢視交談細節，但技術上應該不難實現，先放入 TODO Queue，再找機會研究。</p> <p data-slug="ghc-cli-dashboard" data-fbimg="https://cdn.pixabay.com/photo/2014/02/01/18/00/money-256312_1280.jpg#1280#720"> </p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p>覺得 Github Copilot 的 Token 一下就花完，卻不知道都花到哪裡去？</p> <p>Github Copilot 將 Chat 所有歷程都保存在 <code>%UserProfile%\.copilot\session-state\*\events.jsonl</code> (Unix 系統為 <code>~/.copilot/session-state/</code>) 裡，Chat 視窗可回顧所有 Session：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639328574329158848.webp"></p> <p>而將滑鼠滑到每段對話的最下方，也會浮現該次使用的模型種類及耗費的 Token：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639328574333015939.webp"></p> <p>利用上述 VS Code 的內建功能，我們可以深入追究每次交談，每段對話耗用的 Token。至於想知道整週、整個月的用量統計，各模型使用的比例，則需要額外工具。</p> <p>這方面已有不少第三方開發的工具，如果你對非官方工具不放心，微軟也用 Python 做了一個簡單版工具 - <a href="https://github.com/microsoft/ghc-cli-dashboard">Copilot CLI Usage Dashboard</a>，功能偏陽春但貴在官方出品，使用上較無疑慮。</p> <p>小工具目前屬實驗性質，安裝及使用談不上友善，需要懂 git 及 Python 的基本指令 (我打算找時間寫個 GUI 把它包起來)。官方文件是用 python 及 pip，我建議改用 <a href="/blog/uv/">uv</a> 並建立 venv 虛擬環境，指令如下：(要先安裝好 uv)</p> <pre><code># 下載專案
-git clone https://github.com/microsoft/ghc-cli-dashboard.git
-# 進入資料夾
-cd ghc-cli-dashboard
-# 建立虛擬環境
-uv venv
-# 安裝所需套件
-uv pip install -r requirements.txt
-# 查詢 "%UserProfile%\.copilot\session-store.db" 資料庫，統計 Token 使用狀況寫入 copilot_usage_&lt;username&gt;_yyyy-MM-dd.csv
-uv run extract_usage.py
-# 讀入 .csv 產生互動式查詢報表
-uv run dashboard.py --in "copilot_usage_*.csv" --out usage_dashboard.html
-</code></pre> <p>報表可查詢最近 7 天、14 天、30 天或 90 天的 Token 使用量統計，並可依專案、使用模型、模型廠商 (OpenAI、Anthropic...) 分類統計及篩選：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639328574338288469.webp"></p> <p>另外也可依 Explore &amp; learn、Analyze &amp; decide、Plan &amp; organize、Build &amp; implement、Review &amp; communicate 等任務性質統計，但我覺得分類定義不太精準，超過 76% 被歸到其他：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639328574340412518.webp"></p> <p>最後的 Task detail 很有用，可以幫忙抓出吃 Token 大戶，找出用量最大的前幾名，再用 Chat 視窗開啟細究來源：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639328594944931283.webp"></p> <p>排行榜第一名的 Session 是一次 OpenSpec 的 Apply Change，相當於依據規格將程式寫好測完，我猜前一張的任務分類無法拆解識別這種任務，應該是其他類變成大宗的原因。可惜無法點 Session 連動 VS Code 檢視交談細節，但技術上應該不難實現，先放入 TODO Queue，再找機會研究。</p> <p data-slug="ghc-cli-dashboard" data-fbimg="https://cdn.pixabay.com/photo/2014/02/01/18/00/money-256312_1280.jpg#1280#720"> </p>]]>
-    </description>
-    <content:encoded><![CDATA[<p>覺得 Github Copilot 的 Token 一下就花完，卻不知道都花到哪裡去？</p> <p>Github Copilot 將 Chat 所有歷程都保存在 <code>%UserProfile%\.copilot\session-state\*\events.jsonl</code> (Unix 系統為 <code>~/.copilot/session-state/</code>) 裡，Chat 視窗可回顧所有 Session：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639328574329158848.webp"></p> <p>而將滑鼠滑到每段對話的最下方，也會浮現該次使用的模型種類及耗費的 Token：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639328574333015939.webp"></p> <p>利用上述 VS Code 的內建功能，我們可以深入追究每次交談，每段對話耗用的 Token。至於想知道整週、整個月的用量統計，各模型使用的比例，則需要額外工具。</p> <p>這方面已有不少第三方開發的工具，如果你對非官方工具不放心，微軟也用 Python 做了一個簡單版工具 - <a href="https://github.com/microsoft/ghc-cli-dashboard">Copilot CLI Usage Dashboard</a>，功能偏陽春但貴在官方出品，使用上較無疑慮。</p> <p>小工具目前屬實驗性質，安裝及使用談不上友善，需要懂 git 及 Python 的基本指令 (我打算找時間寫個 GUI 把它包起來)。官方文件是用 python 及 pip，我建議改用 <a href="/blog/uv/">uv</a> 並建立 venv 虛擬環境，指令如下：(要先安裝好 uv)</p> <pre><code># 下載專案
-git clone https://github.com/microsoft/ghc-cli-dashboard.git
-# 進入資料夾
-cd ghc-cli-dashboard
-# 建立虛擬環境
-uv venv
-# 安裝所需套件
-uv pip install -r requirements.txt
-# 查詢 "%UserProfile%\.copilot\session-store.db" 資料庫，統計 Token 使用狀況寫入 copilot_usage_&lt;username&gt;_yyyy-MM-dd.csv
-uv run extract_usage.py
-# 讀入 .csv 產生互動式查詢報表
-uv run dashboard.py --in "copilot_usage_*.csv" --out usage_dashboard.html
-</code></pre> <p>報表可查詢最近 7 天、14 天、30 天或 90 天的 Token 使用量統計，並可依專案、使用模型、模型廠商 (OpenAI、Anthropic...) 分類統計及篩選：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639328574338288469.webp"></p> <p>另外也可依 Explore &amp; learn、Analyze &amp; decide、Plan &amp; organize、Build &amp; implement、Review &amp; communicate 等任務性質統計，但我覺得分類定義不太精準，超過 76% 被歸到其他：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639328574340412518.webp"></p> <p>最後的 Task detail 很有用，可以幫忙抓出吃 Token 大戶，找出用量最大的前幾名，再用 Chat 視窗開啟細究來源：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639328594944931283.webp"></p> <p>排行榜第一名的 Session 是一次 OpenSpec 的 Apply Change，相當於依據規格將程式寫好測完，我猜前一張的任務分類無法拆解識別這種任務，應該是其他類變成大宗的原因。可惜無法點 Session 連動 VS Code 檢視交談細節，但技術上應該不難實現，先放入 TODO Queue，再找機會研究。</p> <p data-slug="ghc-cli-dashboard" data-fbimg="https://cdn.pixabay.com/photo/2014/02/01/18/00/money-256312_1280.jpg#1280#720"> </p>]]></content:encoded>
-    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639328574329158848.webp"/>
-          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639328574329158848.webp" medium="image"/>
-    <pubDate>Mon, 14 Dec 2026 07:00:02 GMT</pubDate>
   </item></channel>
 </rss>
