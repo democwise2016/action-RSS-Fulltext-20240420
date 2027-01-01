@@ -30,6 +30,207 @@
     </itunes:owner>
     <itunes:image href="https://blog.darkthread.net/img/icon512x512.png"/>
 <item>
+    <title><![CDATA[使用 ESP32 控制 42 步進馬達]]></title>
+    <link>https://blog.darkthread.net/blog/42-stepper-motor/</link>
+    <itunes:title><![CDATA[使用 ESP32 控制 42 步進馬達]]></itunes:title>
+    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
+    <itunes:summary>
+      <![CDATA[<div data-version="2"><p>上回<a href="/blog/mp3-speaker-upgrade/">手作藍牙音箱改造</a>文末展示影片有個用掃地機器人輪子馬達弄的旋轉展示台，其實速度有點偏快，它只能用電壓控制轉速，這是我能調出來的最低轉速，電壓再降就停了，坦白說效果沒有很理想。這陣子報廢了家裡的舊 3D 印表機，拆了幾顆步進馬達下來，決定接 ESP32 來玩看看，體驗以角度為單位的精準控制度。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig2_639343814791486730.jpg" alt="thumbnail"></p> <p>查了一下，這款馬達叫 42 步進馬達，是所謂 NEMA 17 規格（42 步進馬達以外框 42 mm 見方得名，有不同機身長度，愈長扭力愈大，額定電流也愈大），常見為兩相四線雙極式，步距角 1.8 度，一圈 200 步，算是 3D 印表機、小型 CNC 的標配。</p> <p>一般馬達得靠驅動晶片轉動，平價驅動晶片有 A4988、DRV8825、TMC2208、TMC2209 等選擇。TMC2209 工作電壓 4.75 到 29V，線圈電流 2A RMS (峰值 2.8A)，透過 STEP/DIR 脈衝控制轉動，可內插達 256 微步，支援 StealthChop2 可使馬達運轉近乎無聲，還有 StallGuard4 可偵測堵轉省掉歸零限位開關，並可使用單線 UART 即時設定或讀取電流與其他參數。TMC2209 晶片網拍上不到兩百元可以買到，參考資源也多，若沒其他考量，無腦選 2209 就好。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig1_639343814799001324.webp"></p> <p>TMC2209 的馬達供電端 (VM) 可吃 4.75 到 29V，3D 印表機原本用 24V 驅動，手邊有不少閒置的筆電電源，電壓 19.5V 剛好廢物利用。TMC2209 的接線挺單純，右側接馬達供電、步進馬達的兩組線圈以及 ESP32 的 3.3V 及接地。左側 EN 控制啟用及停用，MS1/MS2 決定細分的微步，指一個 STEP 脈波讓馬達走多少角度，馬達的一個整步是 1.8°（200 步一圈），設成 1/8 時，每個脈波只走 0.225°，等於 1600 個脈波走一圈。</p> <table><thead><tr><th>MS1</th><th>MS2</th><th>細分</th><th>一圈脈波數</th></tr></thead><tbody><tr><td>GND</td><td>GND</td><td>1/8</td><td>1600</td></tr><tr><td>3.3V</td><td>GND</td><td>1/32</td><td>6400</td></tr><tr><td>GND</td><td>3.3V</td><td>1/64</td><td>12800</td></tr><tr><td>3.3V</td><td>3.3V</td><td>1/16</td><td>3200</td></tr></tbody></table> <p>PDN（完整名稱為 PDN_UART），一腳兩用：</p> <ul><li>待機降電流：接 GND 時，馬達停止一段時間後自動降低保持電流，減少馬達和驅動板發熱，代價是靜止時的保持力變小。接高電位則維持全電流。</li> <li>UART 通訊：ESP32 可以從這腳用程式設定電流、細分，以及讀取溫度警告、負載（StallGuard）等狀態。採單線雙向，常見接法是 RX 直接接 PDN，TX 串一顆 1k 電阻再接 PDN。</li></ul> <p>CLK 為晶片時脈輸入，需更精準的時脈（例如多顆驅動器要嚴格一致）可從外部輸入時脈，否則會使用晶片內部 12MHz 振盪器。</p> <p>馬達供電 VM/GND 依 AI 建議我接了一顆 100uF 100V 電容（理論上耐壓 35V 即可，但我只有 100V 的），主要用來保護驅動 IC。電源線有電感，插電瞬間或電流突變時，VM 會出現高於電源電壓的尖峰，可能超過 TMC2209 的 29V 上限燒毀晶片。電容能吸收這些尖峰。另外，驅動器以數十 kHz 的頻率切換線圈電流，來不及反應時可由電容供電，避免 VM 瞬間下陷造成失步或重置。</p> <p>接線完成長這樣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig3_639343814809264935.jpg" alt="thumbnail"></p> <p>手邊有閒置的數字鍵盤，一併接上用來控制方向跟速度。程式部分建議使用 AccelStepper 類別來控制步進馬達，它負責產生 STEP/DIR 訊號：指定速度 (步/秒) 後會計算脈波間隔，時間到送出一步，省去自己 delayMicrosencods 算時機。1 ~ 9 決定轉動速度、按 0 停止，A/B 用來指定正轉反轉。程式如下：</p> <pre><code><span>#<span>include</span> <span>&lt;Arduino.h&gt;</span></span>
+<span>#<span>include</span> <span>&lt;AccelStepper.h&gt;</span></span>
+<span>#<span>include</span> <span>&lt;Keypad.h&gt;</span></span>
+<span>constexpr</span> <span>int</span> STEP_PIN = <span>26</span>, DIR_PIN = <span>27</span>, EN_PIN = <span>25</span>;
+<span>constexpr</span> <span>float</span> SPEED_PER_LEVEL = <span>400</span>;    <span>// 步/秒，一圈 1600 步 (200 步 × 1/8 細分)</span>
+<span>constexpr</span> <span>float</span> ACCELERATION = <span>800</span>;       <span>// 步/秒²</span>
+<span>constexpr</span> <span>unsigned</span> <span>long</span> RAMP_INTERVAL_US = <span>5000</span>;
+<span>char</span> keys[<span>4</span>][<span>4</span>] = {
+{<span>'1'</span>, <span>'2'</span>, <span>'3'</span>, <span>'A'</span>},
+{<span>'4'</span>, <span>'5'</span>, <span>'6'</span>, <span>'B'</span>},
+{<span>'7'</span>, <span>'8'</span>, <span>'9'</span>, <span>'C'</span>},
+{<span>'*'</span>, <span>'0'</span>, <span>'#'</span>, <span>'D'</span>}
+};
+byte rowPins[<span>4</span>] = {<span>19</span>, <span>18</span>, <span>5</span>, <span>17</span>};
+byte colPins[<span>4</span>] = {<span>16</span>, <span>4</span>, <span>0</span>, <span>2</span>};
+<span>// Keypad 函式庫以欄為輸出、列為上拉輸入；不可對調，GPIO2 的板載 LED 會干擾讀取</span>
+<span>Keypad <span>keypad</span><span>(makeKeymap(keys), rowPins, colPins, <span>4</span>, <span>4</span>)</span></span>;
+<span>AccelStepper <span>stepper</span><span>(AccelStepper::DRIVER, STEP_PIN, DIR_PIN)</span></span>;
+<span>int</span> direction = <span>1</span>;                        <span>// 1=正轉 -1=反轉</span>
+<span>int</span> level = <span>0</span>;                            <span>// 0=停止，1~9=速度</span>
+<span>float</span> speed = <span>0</span>;                          <span>// 目前速度，負值為反轉</span>
+<span>bool</span> enabled = <span>false</span>;
+<span><span>void</span> <span>handleKey</span><span>(<span>char</span> key)</span> </span>{
+<span>if</span> (key == <span>'A'</span>) direction = <span>1</span>;
+<span>else</span> <span>if</span> (key == <span>'B'</span>) direction = <span>-1</span>;
+<span>else</span> <span>if</span> (key &gt;= <span>'0'</span> &amp;&amp; key &lt;= <span>'9'</span>) level = key - <span>'0'</span>;
+<span>else</span> <span>return</span>;
+<span>if</span> (level &gt; <span>0</span> &amp;&amp; !enabled) {
+<span>digitalWrite</span>(EN_PIN, LOW);
+enabled = <span>true</span>;
+<span>delay</span>(<span>2</span>);                             <span>// 等驅動器就緒</span>
+}
+}
+<span>// 讓目前速度逐步逼近目標，加速、減速、換向共用同一套</span>
+<span><span>void</span> <span>updateSpeed</span><span>()</span> </span>{
+<span>static</span> <span>unsigned</span> <span>long</span> last = <span>0</span>;
+<span>unsigned</span> <span>long</span> now = <span>micros</span>();
+<span>if</span> (now - last &lt; RAMP_INTERVAL_US) <span>return</span>;
+last = now;
+<span>float</span> target = direction * level * SPEED_PER_LEVEL;
+<span>float</span> delta = ACCELERATION * RAMP_INTERVAL_US / <span>1e6f</span>;
+<span>if</span> (<span>fabsf</span>(target - speed) &lt;= delta) speed = target;
+<span>else</span> speed += target &gt; speed ? delta : -delta;
+stepper.<span>setSpeed</span>(speed);
+<span>if</span> (enabled &amp;&amp; level == <span>0</span> &amp;&amp; speed == <span>0</span>) {
+<span>digitalWrite</span>(EN_PIN, HIGH);           <span>// 停妥後停用，避免發熱</span>
+enabled = <span>false</span>;
+}
+}
+<span><span>void</span> <span>setup</span><span>()</span> </span>{
+<span>digitalWrite</span>(EN_PIN, HIGH);             <span>// 先停用</span>
+<span>pinMode</span>(EN_PIN, OUTPUT);
+stepper.<span>setMinPulseWidth</span>(<span>10</span>);
+stepper.<span>setMaxSpeed</span>(<span>9</span> * SPEED_PER_LEVEL);
+Serial.<span>begin</span>(<span>115200</span>);
+}
+<span><span>void</span> <span>loop</span><span>()</span> </span>{
+<span>char</span> key = keypad.<span>getKey</span>();
+<span>if</span> (key) <span>handleKey</span>(key);
+<span>updateSpeed</span>();
+stepper.<span>runSpeed</span>();                     <span>// 到時間送出一步，未到時立刻返回</span>
+}
+</code></pre> <p><a href="https://www.youtube.com/watch?v=Fcv2NwCB140" target="_blank">操作展示</a></p> <p>這組驅動馬達運作方式十分有力，但發熱量也偏高，實測轉一分多鐘就上升到 42 度，長時間使用時要留意散熱。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig5_639343814817870689.jpg" alt="thumbnail"></p> <p data-slug="42-stepper-motor" data-fbimg="https://i.postimg.cc/0NKsZt4L/thumbnail.jpg#1280#720"></p> </div>]]>
+    </itunes:summary>
+    <description>
+      <![CDATA[<div data-version="2"><p>上回<a href="/blog/mp3-speaker-upgrade/">手作藍牙音箱改造</a>文末展示影片有個用掃地機器人輪子馬達弄的旋轉展示台，其實速度有點偏快，它只能用電壓控制轉速，這是我能調出來的最低轉速，電壓再降就停了，坦白說效果沒有很理想。這陣子報廢了家裡的舊 3D 印表機，拆了幾顆步進馬達下來，決定接 ESP32 來玩看看，體驗以角度為單位的精準控制度。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig2_639343814791486730.jpg" alt="thumbnail"></p> <p>查了一下，這款馬達叫 42 步進馬達，是所謂 NEMA 17 規格（42 步進馬達以外框 42 mm 見方得名，有不同機身長度，愈長扭力愈大，額定電流也愈大），常見為兩相四線雙極式，步距角 1.8 度，一圈 200 步，算是 3D 印表機、小型 CNC 的標配。</p> <p>一般馬達得靠驅動晶片轉動，平價驅動晶片有 A4988、DRV8825、TMC2208、TMC2209 等選擇。TMC2209 工作電壓 4.75 到 29V，線圈電流 2A RMS (峰值 2.8A)，透過 STEP/DIR 脈衝控制轉動，可內插達 256 微步，支援 StealthChop2 可使馬達運轉近乎無聲，還有 StallGuard4 可偵測堵轉省掉歸零限位開關，並可使用單線 UART 即時設定或讀取電流與其他參數。TMC2209 晶片網拍上不到兩百元可以買到，參考資源也多，若沒其他考量，無腦選 2209 就好。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig1_639343814799001324.webp"></p> <p>TMC2209 的馬達供電端 (VM) 可吃 4.75 到 29V，3D 印表機原本用 24V 驅動，手邊有不少閒置的筆電電源，電壓 19.5V 剛好廢物利用。TMC2209 的接線挺單純，右側接馬達供電、步進馬達的兩組線圈以及 ESP32 的 3.3V 及接地。左側 EN 控制啟用及停用，MS1/MS2 決定細分的微步，指一個 STEP 脈波讓馬達走多少角度，馬達的一個整步是 1.8°（200 步一圈），設成 1/8 時，每個脈波只走 0.225°，等於 1600 個脈波走一圈。</p> <table><thead><tr><th>MS1</th><th>MS2</th><th>細分</th><th>一圈脈波數</th></tr></thead><tbody><tr><td>GND</td><td>GND</td><td>1/8</td><td>1600</td></tr><tr><td>3.3V</td><td>GND</td><td>1/32</td><td>6400</td></tr><tr><td>GND</td><td>3.3V</td><td>1/64</td><td>12800</td></tr><tr><td>3.3V</td><td>3.3V</td><td>1/16</td><td>3200</td></tr></tbody></table> <p>PDN（完整名稱為 PDN_UART），一腳兩用：</p> <ul><li>待機降電流：接 GND 時，馬達停止一段時間後自動降低保持電流，減少馬達和驅動板發熱，代價是靜止時的保持力變小。接高電位則維持全電流。</li> <li>UART 通訊：ESP32 可以從這腳用程式設定電流、細分，以及讀取溫度警告、負載（StallGuard）等狀態。採單線雙向，常見接法是 RX 直接接 PDN，TX 串一顆 1k 電阻再接 PDN。</li></ul> <p>CLK 為晶片時脈輸入，需更精準的時脈（例如多顆驅動器要嚴格一致）可從外部輸入時脈，否則會使用晶片內部 12MHz 振盪器。</p> <p>馬達供電 VM/GND 依 AI 建議我接了一顆 100uF 100V 電容（理論上耐壓 35V 即可，但我只有 100V 的），主要用來保護驅動 IC。電源線有電感，插電瞬間或電流突變時，VM 會出現高於電源電壓的尖峰，可能超過 TMC2209 的 29V 上限燒毀晶片。電容能吸收這些尖峰。另外，驅動器以數十 kHz 的頻率切換線圈電流，來不及反應時可由電容供電，避免 VM 瞬間下陷造成失步或重置。</p> <p>接線完成長這樣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig3_639343814809264935.jpg" alt="thumbnail"></p> <p>手邊有閒置的數字鍵盤，一併接上用來控制方向跟速度。程式部分建議使用 AccelStepper 類別來控制步進馬達，它負責產生 STEP/DIR 訊號：指定速度 (步/秒) 後會計算脈波間隔，時間到送出一步，省去自己 delayMicrosencods 算時機。1 ~ 9 決定轉動速度、按 0 停止，A/B 用來指定正轉反轉。程式如下：</p> <pre><code><span>#<span>include</span> <span>&lt;Arduino.h&gt;</span></span>
+<span>#<span>include</span> <span>&lt;AccelStepper.h&gt;</span></span>
+<span>#<span>include</span> <span>&lt;Keypad.h&gt;</span></span>
+<span>constexpr</span> <span>int</span> STEP_PIN = <span>26</span>, DIR_PIN = <span>27</span>, EN_PIN = <span>25</span>;
+<span>constexpr</span> <span>float</span> SPEED_PER_LEVEL = <span>400</span>;    <span>// 步/秒，一圈 1600 步 (200 步 × 1/8 細分)</span>
+<span>constexpr</span> <span>float</span> ACCELERATION = <span>800</span>;       <span>// 步/秒²</span>
+<span>constexpr</span> <span>unsigned</span> <span>long</span> RAMP_INTERVAL_US = <span>5000</span>;
+<span>char</span> keys[<span>4</span>][<span>4</span>] = {
+{<span>'1'</span>, <span>'2'</span>, <span>'3'</span>, <span>'A'</span>},
+{<span>'4'</span>, <span>'5'</span>, <span>'6'</span>, <span>'B'</span>},
+{<span>'7'</span>, <span>'8'</span>, <span>'9'</span>, <span>'C'</span>},
+{<span>'*'</span>, <span>'0'</span>, <span>'#'</span>, <span>'D'</span>}
+};
+byte rowPins[<span>4</span>] = {<span>19</span>, <span>18</span>, <span>5</span>, <span>17</span>};
+byte colPins[<span>4</span>] = {<span>16</span>, <span>4</span>, <span>0</span>, <span>2</span>};
+<span>// Keypad 函式庫以欄為輸出、列為上拉輸入；不可對調，GPIO2 的板載 LED 會干擾讀取</span>
+<span>Keypad <span>keypad</span><span>(makeKeymap(keys), rowPins, colPins, <span>4</span>, <span>4</span>)</span></span>;
+<span>AccelStepper <span>stepper</span><span>(AccelStepper::DRIVER, STEP_PIN, DIR_PIN)</span></span>;
+<span>int</span> direction = <span>1</span>;                        <span>// 1=正轉 -1=反轉</span>
+<span>int</span> level = <span>0</span>;                            <span>// 0=停止，1~9=速度</span>
+<span>float</span> speed = <span>0</span>;                          <span>// 目前速度，負值為反轉</span>
+<span>bool</span> enabled = <span>false</span>;
+<span><span>void</span> <span>handleKey</span><span>(<span>char</span> key)</span> </span>{
+<span>if</span> (key == <span>'A'</span>) direction = <span>1</span>;
+<span>else</span> <span>if</span> (key == <span>'B'</span>) direction = <span>-1</span>;
+<span>else</span> <span>if</span> (key &gt;= <span>'0'</span> &amp;&amp; key &lt;= <span>'9'</span>) level = key - <span>'0'</span>;
+<span>else</span> <span>return</span>;
+<span>if</span> (level &gt; <span>0</span> &amp;&amp; !enabled) {
+<span>digitalWrite</span>(EN_PIN, LOW);
+enabled = <span>true</span>;
+<span>delay</span>(<span>2</span>);                             <span>// 等驅動器就緒</span>
+}
+}
+<span>// 讓目前速度逐步逼近目標，加速、減速、換向共用同一套</span>
+<span><span>void</span> <span>updateSpeed</span><span>()</span> </span>{
+<span>static</span> <span>unsigned</span> <span>long</span> last = <span>0</span>;
+<span>unsigned</span> <span>long</span> now = <span>micros</span>();
+<span>if</span> (now - last &lt; RAMP_INTERVAL_US) <span>return</span>;
+last = now;
+<span>float</span> target = direction * level * SPEED_PER_LEVEL;
+<span>float</span> delta = ACCELERATION * RAMP_INTERVAL_US / <span>1e6f</span>;
+<span>if</span> (<span>fabsf</span>(target - speed) &lt;= delta) speed = target;
+<span>else</span> speed += target &gt; speed ? delta : -delta;
+stepper.<span>setSpeed</span>(speed);
+<span>if</span> (enabled &amp;&amp; level == <span>0</span> &amp;&amp; speed == <span>0</span>) {
+<span>digitalWrite</span>(EN_PIN, HIGH);           <span>// 停妥後停用，避免發熱</span>
+enabled = <span>false</span>;
+}
+}
+<span><span>void</span> <span>setup</span><span>()</span> </span>{
+<span>digitalWrite</span>(EN_PIN, HIGH);             <span>// 先停用</span>
+<span>pinMode</span>(EN_PIN, OUTPUT);
+stepper.<span>setMinPulseWidth</span>(<span>10</span>);
+stepper.<span>setMaxSpeed</span>(<span>9</span> * SPEED_PER_LEVEL);
+Serial.<span>begin</span>(<span>115200</span>);
+}
+<span><span>void</span> <span>loop</span><span>()</span> </span>{
+<span>char</span> key = keypad.<span>getKey</span>();
+<span>if</span> (key) <span>handleKey</span>(key);
+<span>updateSpeed</span>();
+stepper.<span>runSpeed</span>();                     <span>// 到時間送出一步，未到時立刻返回</span>
+}
+</code></pre> <p><a href="https://www.youtube.com/watch?v=Fcv2NwCB140" target="_blank">操作展示</a></p> <p>這組驅動馬達運作方式十分有力，但發熱量也偏高，實測轉一分多鐘就上升到 42 度，長時間使用時要留意散熱。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig5_639343814817870689.jpg" alt="thumbnail"></p> <p data-slug="42-stepper-motor" data-fbimg="https://i.postimg.cc/0NKsZt4L/thumbnail.jpg#1280#720"></p> </div>]]>
+    </description>
+    <content:encoded><![CDATA[<div data-version="2"><p>上回<a href="/blog/mp3-speaker-upgrade/">手作藍牙音箱改造</a>文末展示影片有個用掃地機器人輪子馬達弄的旋轉展示台，其實速度有點偏快，它只能用電壓控制轉速，這是我能調出來的最低轉速，電壓再降就停了，坦白說效果沒有很理想。這陣子報廢了家裡的舊 3D 印表機，拆了幾顆步進馬達下來，決定接 ESP32 來玩看看，體驗以角度為單位的精準控制度。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig2_639343814791486730.jpg" alt="thumbnail"></p> <p>查了一下，這款馬達叫 42 步進馬達，是所謂 NEMA 17 規格（42 步進馬達以外框 42 mm 見方得名，有不同機身長度，愈長扭力愈大，額定電流也愈大），常見為兩相四線雙極式，步距角 1.8 度，一圈 200 步，算是 3D 印表機、小型 CNC 的標配。</p> <p>一般馬達得靠驅動晶片轉動，平價驅動晶片有 A4988、DRV8825、TMC2208、TMC2209 等選擇。TMC2209 工作電壓 4.75 到 29V，線圈電流 2A RMS (峰值 2.8A)，透過 STEP/DIR 脈衝控制轉動，可內插達 256 微步，支援 StealthChop2 可使馬達運轉近乎無聲，還有 StallGuard4 可偵測堵轉省掉歸零限位開關，並可使用單線 UART 即時設定或讀取電流與其他參數。TMC2209 晶片網拍上不到兩百元可以買到，參考資源也多，若沒其他考量，無腦選 2209 就好。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig1_639343814799001324.webp"></p> <p>TMC2209 的馬達供電端 (VM) 可吃 4.75 到 29V，3D 印表機原本用 24V 驅動，手邊有不少閒置的筆電電源，電壓 19.5V 剛好廢物利用。TMC2209 的接線挺單純，右側接馬達供電、步進馬達的兩組線圈以及 ESP32 的 3.3V 及接地。左側 EN 控制啟用及停用，MS1/MS2 決定細分的微步，指一個 STEP 脈波讓馬達走多少角度，馬達的一個整步是 1.8°（200 步一圈），設成 1/8 時，每個脈波只走 0.225°，等於 1600 個脈波走一圈。</p> <table><thead><tr><th>MS1</th><th>MS2</th><th>細分</th><th>一圈脈波數</th></tr></thead><tbody><tr><td>GND</td><td>GND</td><td>1/8</td><td>1600</td></tr><tr><td>3.3V</td><td>GND</td><td>1/32</td><td>6400</td></tr><tr><td>GND</td><td>3.3V</td><td>1/64</td><td>12800</td></tr><tr><td>3.3V</td><td>3.3V</td><td>1/16</td><td>3200</td></tr></tbody></table> <p>PDN（完整名稱為 PDN_UART），一腳兩用：</p> <ul><li>待機降電流：接 GND 時，馬達停止一段時間後自動降低保持電流，減少馬達和驅動板發熱，代價是靜止時的保持力變小。接高電位則維持全電流。</li> <li>UART 通訊：ESP32 可以從這腳用程式設定電流、細分，以及讀取溫度警告、負載（StallGuard）等狀態。採單線雙向，常見接法是 RX 直接接 PDN，TX 串一顆 1k 電阻再接 PDN。</li></ul> <p>CLK 為晶片時脈輸入，需更精準的時脈（例如多顆驅動器要嚴格一致）可從外部輸入時脈，否則會使用晶片內部 12MHz 振盪器。</p> <p>馬達供電 VM/GND 依 AI 建議我接了一顆 100uF 100V 電容（理論上耐壓 35V 即可，但我只有 100V 的），主要用來保護驅動 IC。電源線有電感，插電瞬間或電流突變時，VM 會出現高於電源電壓的尖峰，可能超過 TMC2209 的 29V 上限燒毀晶片。電容能吸收這些尖峰。另外，驅動器以數十 kHz 的頻率切換線圈電流，來不及反應時可由電容供電，避免 VM 瞬間下陷造成失步或重置。</p> <p>接線完成長這樣。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig3_639343814809264935.jpg" alt="thumbnail"></p> <p>手邊有閒置的數字鍵盤，一併接上用來控制方向跟速度。程式部分建議使用 AccelStepper 類別來控制步進馬達，它負責產生 STEP/DIR 訊號：指定速度 (步/秒) 後會計算脈波間隔，時間到送出一步，省去自己 delayMicrosencods 算時機。1 ~ 9 決定轉動速度、按 0 停止，A/B 用來指定正轉反轉。程式如下：</p> <pre><code><span>#<span>include</span> <span>&lt;Arduino.h&gt;</span></span>
+<span>#<span>include</span> <span>&lt;AccelStepper.h&gt;</span></span>
+<span>#<span>include</span> <span>&lt;Keypad.h&gt;</span></span>
+<span>constexpr</span> <span>int</span> STEP_PIN = <span>26</span>, DIR_PIN = <span>27</span>, EN_PIN = <span>25</span>;
+<span>constexpr</span> <span>float</span> SPEED_PER_LEVEL = <span>400</span>;    <span>// 步/秒，一圈 1600 步 (200 步 × 1/8 細分)</span>
+<span>constexpr</span> <span>float</span> ACCELERATION = <span>800</span>;       <span>// 步/秒²</span>
+<span>constexpr</span> <span>unsigned</span> <span>long</span> RAMP_INTERVAL_US = <span>5000</span>;
+<span>char</span> keys[<span>4</span>][<span>4</span>] = {
+{<span>'1'</span>, <span>'2'</span>, <span>'3'</span>, <span>'A'</span>},
+{<span>'4'</span>, <span>'5'</span>, <span>'6'</span>, <span>'B'</span>},
+{<span>'7'</span>, <span>'8'</span>, <span>'9'</span>, <span>'C'</span>},
+{<span>'*'</span>, <span>'0'</span>, <span>'#'</span>, <span>'D'</span>}
+};
+byte rowPins[<span>4</span>] = {<span>19</span>, <span>18</span>, <span>5</span>, <span>17</span>};
+byte colPins[<span>4</span>] = {<span>16</span>, <span>4</span>, <span>0</span>, <span>2</span>};
+<span>// Keypad 函式庫以欄為輸出、列為上拉輸入；不可對調，GPIO2 的板載 LED 會干擾讀取</span>
+<span>Keypad <span>keypad</span><span>(makeKeymap(keys), rowPins, colPins, <span>4</span>, <span>4</span>)</span></span>;
+<span>AccelStepper <span>stepper</span><span>(AccelStepper::DRIVER, STEP_PIN, DIR_PIN)</span></span>;
+<span>int</span> direction = <span>1</span>;                        <span>// 1=正轉 -1=反轉</span>
+<span>int</span> level = <span>0</span>;                            <span>// 0=停止，1~9=速度</span>
+<span>float</span> speed = <span>0</span>;                          <span>// 目前速度，負值為反轉</span>
+<span>bool</span> enabled = <span>false</span>;
+<span><span>void</span> <span>handleKey</span><span>(<span>char</span> key)</span> </span>{
+<span>if</span> (key == <span>'A'</span>) direction = <span>1</span>;
+<span>else</span> <span>if</span> (key == <span>'B'</span>) direction = <span>-1</span>;
+<span>else</span> <span>if</span> (key &gt;= <span>'0'</span> &amp;&amp; key &lt;= <span>'9'</span>) level = key - <span>'0'</span>;
+<span>else</span> <span>return</span>;
+<span>if</span> (level &gt; <span>0</span> &amp;&amp; !enabled) {
+<span>digitalWrite</span>(EN_PIN, LOW);
+enabled = <span>true</span>;
+<span>delay</span>(<span>2</span>);                             <span>// 等驅動器就緒</span>
+}
+}
+<span>// 讓目前速度逐步逼近目標，加速、減速、換向共用同一套</span>
+<span><span>void</span> <span>updateSpeed</span><span>()</span> </span>{
+<span>static</span> <span>unsigned</span> <span>long</span> last = <span>0</span>;
+<span>unsigned</span> <span>long</span> now = <span>micros</span>();
+<span>if</span> (now - last &lt; RAMP_INTERVAL_US) <span>return</span>;
+last = now;
+<span>float</span> target = direction * level * SPEED_PER_LEVEL;
+<span>float</span> delta = ACCELERATION * RAMP_INTERVAL_US / <span>1e6f</span>;
+<span>if</span> (<span>fabsf</span>(target - speed) &lt;= delta) speed = target;
+<span>else</span> speed += target &gt; speed ? delta : -delta;
+stepper.<span>setSpeed</span>(speed);
+<span>if</span> (enabled &amp;&amp; level == <span>0</span> &amp;&amp; speed == <span>0</span>) {
+<span>digitalWrite</span>(EN_PIN, HIGH);           <span>// 停妥後停用，避免發熱</span>
+enabled = <span>false</span>;
+}
+}
+<span><span>void</span> <span>setup</span><span>()</span> </span>{
+<span>digitalWrite</span>(EN_PIN, HIGH);             <span>// 先停用</span>
+<span>pinMode</span>(EN_PIN, OUTPUT);
+stepper.<span>setMinPulseWidth</span>(<span>10</span>);
+stepper.<span>setMaxSpeed</span>(<span>9</span> * SPEED_PER_LEVEL);
+Serial.<span>begin</span>(<span>115200</span>);
+}
+<span><span>void</span> <span>loop</span><span>()</span> </span>{
+<span>char</span> key = keypad.<span>getKey</span>();
+<span>if</span> (key) <span>handleKey</span>(key);
+<span>updateSpeed</span>();
+stepper.<span>runSpeed</span>();                     <span>// 到時間送出一步，未到時立刻返回</span>
+}
+</code></pre> <p><a href="https://www.youtube.com/watch?v=Fcv2NwCB140" target="_blank">操作展示</a></p> <p>這組驅動馬達運作方式十分有力，但發熱量也偏高，實測轉一分多鐘就上升到 42 度，長時間使用時要留意散熱。</p> <p><img src="https://blog.darkthread.net/Posts/files/2027/Fig5_639343814817870689.jpg" alt="thumbnail"></p> <p data-slug="42-stepper-motor" data-fbimg="https://i.postimg.cc/0NKsZt4L/thumbnail.jpg#1280#720"></p> </div>]]></content:encoded>
+    <itunes:image href="https://blog.darkthread.net/Posts/files/2027/Fig2_639343814791486730.jpg"/>
+          <media:content url="https://blog.darkthread.net/Posts/files/2027/Fig2_639343814791486730.jpg" medium="image"/>
+    <pubDate>Thu, 31 Dec 2026 22:24:42 GMT</pubDate>
+  </item><item>
     <title><![CDATA[程式專案關鍵字搜尋神器 - ripgrep / rg]]></title>
     <link>https://blog.darkthread.net/blog/ripgrep/</link>
     <itunes:title><![CDATA[程式專案關鍵字搜尋神器 - ripgrep / rg]]></itunes:title>
@@ -801,20 +1002,5 @@ e \approx</code></td><td><math><mrow><mo rspace="0em">≤</mo><mo rspace="0em" l
     <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639331984927458491.jpg"/>
           <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639331984927458491.jpg" medium="image"/>
     <pubDate>Fri, 18 Dec 2026 05:47:22 GMT</pubDate>
-  </item><item>
-    <title><![CDATA[GitHub Copilot Token 使用量深入分析小工具]]></title>
-    <link>https://blog.darkthread.net/blog/ghc-token-report/</link>
-    <itunes:title><![CDATA[GitHub Copilot Token 使用量深入分析小工具]]></itunes:title>
-    <itunes:author><![CDATA[service@darkthread.net (Jeffrey Lee)]]></itunes:author>
-    <itunes:summary>
-      <![CDATA[<p>前天介紹過微軟有個 <a href="/blog/ghc-cli-dashboard/">Copilot CLI Usage Dashboard</a> 工具可以分析 GitHub Copilot 交談資料，統計各專案、各模型的 Token 使用量及成本分析，有助於了解不同任務類別、工作方式的 Token 消耗速度，找出更省錢更有效率的使用方式。</p> <p>但這個工具依賴 Python，未必所有環境都有安裝，而操作時要分兩次下指令再自己開 HTML 檔看結果，稱不上方便好用。最要命的是，它雖然有列出消耗 Token 最多的前 20 次交談，卻無法直接檢視交談內容，深入分析過程做了哪些動作這麼燒 Token。真想了解，必須用 VS Code 找到對應專案的 Chat 歷史清單再點開查看。</p> <p>我理想中的分析方式，應該是從排行榜看到某次任務消耗大量 Token，點開便能查看詳細內容，這樣才稱得上方便。</p> <p>那就自己寫一個吧，不，是自己叫 AI 寫一個。於是我用 .NET 寫了一個桌面版 GitHub Copilot Token 分析報表，用的是先前介紹過的 <a href="/blog/hello-photino-net/">Photino.NET</a>，編譯成 Self-Contained 單一檔案只有 39.7MB 大小，客戶端不需要安裝 .NET Runtime 或 .NET SDK，複製單一檔案即可使用，蠻方便的。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"></p> <p>Photino.NET 封裝了 WebView2 (Windows 10 / Windows 11 都有內建)，使用體驗跟 Tauri 相近，重點是只需 .NET SDK、可下載 NuGet 就能建置，不必為了裝 Rust 工具鏈額外申請，對一些上網受限制但已有 .NET 開發工具的企業環境格外友善。而編譯只需幾秒鐘，不會狂吃 CPU 也不會吃掉 GB 級的 SSD 空間，跟 Tauri 相比是一大優點。</p> <p>報表部分原則上照搬 Python 版邏輯及呈現，但是改成程式一啟動就自動掃描、分析、看報表：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639330294629360508.webp"></p> <p>順手加上中英文雙語系，以及淺色深色主題切換：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639330294633243701.webp"></p> <p>最值得一提的是任務清單的項目名稱加上了連結，點選檢視詳細交談內容：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639330294635361083.webp"></p> <p>每組交談任務可分為多回合，我加了一個浮動式清單顯示各回合的 Token 用量，方便找出 Token 大戶優先檢查：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639330294637671224.webp"></p> <p>各回合的內容呈現則是仿照 VS Code Chat 視窗的解析呈現邏輯，每回合結尾有該回合使用的模型以及 Token 用量統計，而內容包含工具呼叫、思考內心戲、執行指令等所有細節，可用以拼湊推敲哪些作業會耗用較多 Token。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig6_639330294640063323.webp"></p> <p>這是個出錯不會出人命的簡單應用，結果正確與否肉眼可辨，所以就放心大膽不看 Code 全丟給 AI 寫，我負責努力天馬行空亂出點子叫 AI 生出來。原來，這就是當慣老闆的美妙感覺... XD</p> <p>專案已推上 <a href="https://github.com/darkthread/ghc-token-report">GitHub</a>，需要的同學請自取，發現問題或有想到建議可發 Issue。</p> <p data-slug="ghc-token-report" data-title-en="Drill Into Every Token: A .NET Desktop GitHub Copilot Token Report Built with Photino.NET" data-catg=".NET" data-fbimg="https://i.postimg.cc/mgq0xFqS/thumbnail.webp#1280#720">Microsoft's Python-based Copilot CLI Usage Dashboard can't show conversation details. I had AI build a .NET desktop alternative with Photino.NET. It's a 39.7MB single-file app that scans automatically on launch, offers a bilingual UI and dark mode, and lets you open each session round by round to see what consumed tokens.</p>]]>
-    </itunes:summary>
-    <description>
-      <![CDATA[<p>前天介紹過微軟有個 <a href="/blog/ghc-cli-dashboard/">Copilot CLI Usage Dashboard</a> 工具可以分析 GitHub Copilot 交談資料，統計各專案、各模型的 Token 使用量及成本分析，有助於了解不同任務類別、工作方式的 Token 消耗速度，找出更省錢更有效率的使用方式。</p> <p>但這個工具依賴 Python，未必所有環境都有安裝，而操作時要分兩次下指令再自己開 HTML 檔看結果，稱不上方便好用。最要命的是，它雖然有列出消耗 Token 最多的前 20 次交談，卻無法直接檢視交談內容，深入分析過程做了哪些動作這麼燒 Token。真想了解，必須用 VS Code 找到對應專案的 Chat 歷史清單再點開查看。</p> <p>我理想中的分析方式，應該是從排行榜看到某次任務消耗大量 Token，點開便能查看詳細內容，這樣才稱得上方便。</p> <p>那就自己寫一個吧，不，是自己叫 AI 寫一個。於是我用 .NET 寫了一個桌面版 GitHub Copilot Token 分析報表，用的是先前介紹過的 <a href="/blog/hello-photino-net/">Photino.NET</a>，編譯成 Self-Contained 單一檔案只有 39.7MB 大小，客戶端不需要安裝 .NET Runtime 或 .NET SDK，複製單一檔案即可使用，蠻方便的。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"></p> <p>Photino.NET 封裝了 WebView2 (Windows 10 / Windows 11 都有內建)，使用體驗跟 Tauri 相近，重點是只需 .NET SDK、可下載 NuGet 就能建置，不必為了裝 Rust 工具鏈額外申請，對一些上網受限制但已有 .NET 開發工具的企業環境格外友善。而編譯只需幾秒鐘，不會狂吃 CPU 也不會吃掉 GB 級的 SSD 空間，跟 Tauri 相比是一大優點。</p> <p>報表部分原則上照搬 Python 版邏輯及呈現，但是改成程式一啟動就自動掃描、分析、看報表：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639330294629360508.webp"></p> <p>順手加上中英文雙語系，以及淺色深色主題切換：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639330294633243701.webp"></p> <p>最值得一提的是任務清單的項目名稱加上了連結，點選檢視詳細交談內容：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639330294635361083.webp"></p> <p>每組交談任務可分為多回合，我加了一個浮動式清單顯示各回合的 Token 用量，方便找出 Token 大戶優先檢查：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639330294637671224.webp"></p> <p>各回合的內容呈現則是仿照 VS Code Chat 視窗的解析呈現邏輯，每回合結尾有該回合使用的模型以及 Token 用量統計，而內容包含工具呼叫、思考內心戲、執行指令等所有細節，可用以拼湊推敲哪些作業會耗用較多 Token。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig6_639330294640063323.webp"></p> <p>這是個出錯不會出人命的簡單應用，結果正確與否肉眼可辨，所以就放心大膽不看 Code 全丟給 AI 寫，我負責努力天馬行空亂出點子叫 AI 生出來。原來，這就是當慣老闆的美妙感覺... XD</p> <p>專案已推上 <a href="https://github.com/darkthread/ghc-token-report">GitHub</a>，需要的同學請自取，發現問題或有想到建議可發 Issue。</p> <p data-slug="ghc-token-report" data-title-en="Drill Into Every Token: A .NET Desktop GitHub Copilot Token Report Built with Photino.NET" data-catg=".NET" data-fbimg="https://i.postimg.cc/mgq0xFqS/thumbnail.webp#1280#720">Microsoft's Python-based Copilot CLI Usage Dashboard can't show conversation details. I had AI build a .NET desktop alternative with Photino.NET. It's a 39.7MB single-file app that scans automatically on launch, offers a bilingual UI and dark mode, and lets you open each session round by round to see what consumed tokens.</p>]]>
-    </description>
-    <content:encoded><![CDATA[<p>前天介紹過微軟有個 <a href="/blog/ghc-cli-dashboard/">Copilot CLI Usage Dashboard</a> 工具可以分析 GitHub Copilot 交談資料，統計各專案、各模型的 Token 使用量及成本分析，有助於了解不同任務類別、工作方式的 Token 消耗速度，找出更省錢更有效率的使用方式。</p> <p>但這個工具依賴 Python，未必所有環境都有安裝，而操作時要分兩次下指令再自己開 HTML 檔看結果，稱不上方便好用。最要命的是，它雖然有列出消耗 Token 最多的前 20 次交談，卻無法直接檢視交談內容，深入分析過程做了哪些動作這麼燒 Token。真想了解，必須用 VS Code 找到對應專案的 Chat 歷史清單再點開查看。</p> <p>我理想中的分析方式，應該是從排行榜看到某次任務消耗大量 Token，點開便能查看詳細內容，這樣才稱得上方便。</p> <p>那就自己寫一個吧，不，是自己叫 AI 寫一個。於是我用 .NET 寫了一個桌面版 GitHub Copilot Token 分析報表，用的是先前介紹過的 <a href="/blog/hello-photino-net/">Photino.NET</a>，編譯成 Self-Contained 單一檔案只有 39.7MB 大小，客戶端不需要安裝 .NET Runtime 或 .NET SDK，複製單一檔案即可使用，蠻方便的。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"></p> <p>Photino.NET 封裝了 WebView2 (Windows 10 / Windows 11 都有內建)，使用體驗跟 Tauri 相近，重點是只需 .NET SDK、可下載 NuGet 就能建置，不必為了裝 Rust 工具鏈額外申請，對一些上網受限制但已有 .NET 開發工具的企業環境格外友善。而編譯只需幾秒鐘，不會狂吃 CPU 也不會吃掉 GB 級的 SSD 空間，跟 Tauri 相比是一大優點。</p> <p>報表部分原則上照搬 Python 版邏輯及呈現，但是改成程式一啟動就自動掃描、分析、看報表：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig2_639330294629360508.webp"></p> <p>順手加上中英文雙語系，以及淺色深色主題切換：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig3_639330294633243701.webp"></p> <p>最值得一提的是任務清單的項目名稱加上了連結，點選檢視詳細交談內容：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig4_639330294635361083.webp"></p> <p>每組交談任務可分為多回合，我加了一個浮動式清單顯示各回合的 Token 用量，方便找出 Token 大戶優先檢查：</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig5_639330294637671224.webp"></p> <p>各回合的內容呈現則是仿照 VS Code Chat 視窗的解析呈現邏輯，每回合結尾有該回合使用的模型以及 Token 用量統計，而內容包含工具呼叫、思考內心戲、執行指令等所有細節，可用以拼湊推敲哪些作業會耗用較多 Token。</p> <p><img src="https://blog.darkthread.net/Posts/files/2026/Fig6_639330294640063323.webp"></p> <p>這是個出錯不會出人命的簡單應用，結果正確與否肉眼可辨，所以就放心大膽不看 Code 全丟給 AI 寫，我負責努力天馬行空亂出點子叫 AI 生出來。原來，這就是當慣老闆的美妙感覺... XD</p> <p>專案已推上 <a href="https://github.com/darkthread/ghc-token-report">GitHub</a>，需要的同學請自取，發現問題或有想到建議可發 Issue。</p> <p data-slug="ghc-token-report" data-title-en="Drill Into Every Token: A .NET Desktop GitHub Copilot Token Report Built with Photino.NET" data-catg=".NET" data-fbimg="https://i.postimg.cc/mgq0xFqS/thumbnail.webp#1280#720">Microsoft's Python-based Copilot CLI Usage Dashboard can't show conversation details. I had AI build a .NET desktop alternative with Photino.NET. It's a 39.7MB single-file app that scans automatically on launch, offers a bilingual UI and dark mode, and lets you open each session round by round to see what consumed tokens.</p>]]></content:encoded>
-    <itunes:image href="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp"/>
-          <media:content url="https://blog.darkthread.net/Posts/files/2026/Fig1_639330294624837825.webp" medium="image"/>
-    <pubDate>Wed, 16 Dec 2026 06:45:33 GMT</pubDate>
   </item></channel>
 </rss>
